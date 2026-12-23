@@ -13,7 +13,7 @@ Cat OS turns a Windows 10/11 desktop into a cat-themed environment for cat lover
 ### Requirement 1: Rebranded Cat OS shell
 **Objective:** As a cat lover, I want the shell to be Cat OS, so that it never looks or behaves like stock Seelen.
 #### Acceptance Criteria
-1. The Cat OS app shall use its own product name, app identifier, icon, deep-link scheme and data folder, so it can install side by side with Seelen UI without clashing.
+1. The Cat OS app shall use its own product name, app identifier, icon, deep-link scheme and data folder. (v1 note: internal exe/service names are still Seelen's, so Cat OS replaces Seelen UI rather than installing side by side.)
 2. The Cat OS app shall not send telemetry to Seelen endpoints; telemetry shall be off unless a Cat OS endpoint is configured.
 3. The Cat OS app shall not auto-update from Seelen release feeds; updates shall come only from Cat OS releases.
 4. The about screen and README shall credit Seelen UI and state AGPL-3.0 with a link to the source.

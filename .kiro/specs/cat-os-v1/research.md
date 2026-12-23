@@ -25,3 +25,10 @@ Not yet verified (check during build):
 - Whether `Windows.System.UserProfile.LockScreen.SetImageFileAsync` works from an unpackaged app on Win10 22H2/Win11; fallback = open Settings > Lock screen with the image ready.
 - Real RAM use of Seelen + cat theme on his 8 GB laptop.
 - GitHub Actions minutes for a private repo on his plan (Windows runners count extra).
+
+Build results (23 Dec 2026):
+- Core tests 30/30 on Linux and Windows CI (incl. new test that the cat theme, both cat wallpapers and the defaults load).
+- CatPet v2 `--selftest` passed on windows-2025 (8 breeds x 20 frames, photo palette, sounds, activity watcher).
+- Windows build (Tauri NSIS) succeeded; installer listed on CI: CatPet, windows-theme, cat theme, wallpapers, SHA256SUMS(+sig), hook DLL, service all present.
+- Fixes needed on the way: @tauri-apps/api pinned to 2.12.x (upstream lock had 2.13 vs tauri crate 2.12); wallpaper names with ':' quoted.
+- Still unverified until he installs: app starts and passes its integrity check with the per-build key; theme apply/undo; UAC/flash alerts; RAM on his laptop.
