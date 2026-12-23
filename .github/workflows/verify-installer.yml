@@ -1,0 +1,35 @@
+name: Verify Cat OS installer
+
+# Cheap Linux check of an installer built by "Build Cat OS": lists the NSIS contents.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the Build Cat OS run"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cat-os-installer
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+      - name: List and check installer contents
+        run: |
+          sudo apt-get install -y -q p7zip-full > /dev/null
+          f=$(ls out/*setup.exe | head -1); echo "Installer: $f ($(stat -c%s "$f") bytes)"
+          7z l "$f" > list.txt
+          grep -E "\.exe|catpet|windows-theme|themes[/\\]cat|wallpapers[/\\]cat|SHA256SUMS" list.txt | awk '{print $NF}' | sort | head -80
+          for p in "catpet/CatPet.exe" "windows-theme/Apply-CatOSTheme.ps1" "windows-theme/CatOS.theme.template" "windows-theme/cursors/arrow.cur" "windows-theme/sounds/meow.wav" "static/themes/cat/metadata.yml" "static/wallpapers/cat-day/bg.html" "static/wallpapers/cat-night/bg.html"; do
+            q=$(echo "$p" | sed 's#/#[/\\\\]#g')
+            if grep -Eq "$q" list.txt; then echo "OK   $p"; else echo "MISS $p"; miss=1; fi
+          done
+          test -z "$miss"
