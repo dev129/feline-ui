@@ -49,7 +49,7 @@ jobs:
       - name: Core tests (cat theme, wallpapers, defaults)
         run: cargo test -p seelen-core --lib
       - name: Install frontend dependencies
-        run: npm install
+        run: npm ci
       - name: One-off build signing key (signs the bundle checksums; public key is compiled in)
         shell: pwsh
         run: |
