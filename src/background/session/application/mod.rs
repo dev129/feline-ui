@@ -247,7 +247,7 @@ impl SessionManager {
         Self::instance().lock().pending_state = Some(state.clone());
         let url = format!(
             "{WEBSITE_BASE_URL}/signin?app_redirect={}&state={state}",
-            urlencoding::encode("seelen-ui.uri://auth/callback"),
+            urlencoding::encode("cat-os.uri://auth/callback"),
         );
         open::that(url)?;
         Ok(())

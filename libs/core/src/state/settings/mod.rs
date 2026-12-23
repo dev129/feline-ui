@@ -547,15 +547,19 @@ pub struct Settings {
     pub unlock_shortcuts: bool,
 }
 
+/// Cat OS: fixed id of the bundled "Cats" wallpaper collection used on first run.
+pub const CATOS_WALLPAPER_COLLECTION: uuid::Uuid = uuid::Uuid::from_u128(0x6361_745f_6f73_5f77_616c_6c70_6170_6572);
+
 impl Default for Settings {
     fn default() -> Self {
-        Self {
+        let mut settings = Self {
             by_app: AppsConfigurationList::default(),
             performance_mode: PerformanceModeSettings::default(),
             shortcuts: SluShortcutsSettings::default(),
             drpc: false,
             old_active_themes: Vec::new(),
-            active_themes: vec!["@default/theme".into()],
+            // Cat OS: cat theme on by default (cat icons live in the bundled system pack)
+            active_themes: vec!["@default/theme".into(), "@catos/theme".into()],
             active_icon_packs: vec!["@system/icon-pack".into()],
             monitors_v3: HashMap::new(),
             dev_tools: false,
@@ -566,7 +570,12 @@ impl Default for Settings {
             by_widget: SettingsByWidget::default(),
             by_theme: HashMap::new(),
             by_wallpaper: HashMap::new(),
-            wallpaper_collections: Vec::new(),
+            wallpaper_collections: vec![WallpaperCollection {
+                id: CATOS_WALLPAPER_COLLECTION,
+                name: "Cats".to_string(),
+                wallpapers: vec!["@catos/wallpaper-day".into(), "@catos/wallpaper-night".into()],
+                hidden: false,
+            }],
             hardware_acceleration: true,
             unstable_optimizations: false,
             polling_interval: 3,
@@ -574,7 +583,9 @@ impl Default for Settings {
             backup_sync_enabled: true,
             suspend_on_game_mode: false,
             unlock_shortcuts: false,
-        }
+        };
+        settings.by_widget.wall.default_collection = Some(CATOS_WALLPAPER_COLLECTION);
+        settings
     }
 }
 

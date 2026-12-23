@@ -1,0 +1,16 @@
+.taskbar {
+  background-color: light-dark(rgb(255 244 230 / 0.88), rgb(30 27 58 / 0.88));
+  border: 2px solid rgb(242 140 56 / 0.45);
+  overflow: visible;
+}
+/* the dock wears cat ears */
+.taskbar.horizontal::before {
+  content: ""; position: absolute; top: -14px; left: 50%; translate: -50% 0;
+  width: 84px; height: 28px; background: var(--cat-ears) center / contain no-repeat; pointer-events: none;
+}
+.weg-item { border-radius: 40% 40% 46% 46%; background-color: light-dark(#fff, rgb(59 47 99 / 0.9)); }
+.weg-item:hover { background-color: rgb(242 140 56 / 0.22); }
+/* open apps get a little paw instead of a dot */
+.weg-item-open-sign { background: var(--cat-paw) center / contain no-repeat !important; width: 8px !important; height: 8px !important; border-radius: 0 !important; }
+.weg-item-attention-indicator { background-color: var(--cat-pink) !important; }
+.weg-separator { border-color: rgb(242 140 56 / 0.5) !important; }

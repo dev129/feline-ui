@@ -1,0 +1,4 @@
+.ft-bar { background-color: light-dark(rgb(255 244 230 / 0.85), rgb(30 27 58 / 0.85)); border-bottom: 2px solid rgb(242 140 56 / 0.35); }
+.ft-bar::after { content: ""; position: absolute; right: 6px; bottom: -2px; width: 22px; height: 16px; background: var(--cat-tail) center / contain no-repeat; pointer-events: none; }
+.ft-bar-item { border-radius: 999px; }
+.ft-bar-item.ft-bar-item-clickable:hover { background-color: rgb(242 140 56 / 0.20); }

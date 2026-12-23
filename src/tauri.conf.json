@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Seelen UI",
-  "identifier": "com.seelen.seelen-ui",
+  "productName": "Cat OS",
+  "identifier": "io.github.dev129.catos",
   "version": "../package.json",
   "app": {
     "security": {
@@ -32,14 +32,14 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": true,
-    "publisher": "Seelen",
+    "createUpdaterArtifacts": false,
+    "publisher": "Cat OS",
     "category": "Utility",
-    "copyright": "Copyright © 2024",
-    "shortDescription": "Seelen UI",
-    "longDescription": "Seelen UI Fully Customizable Desktop Environment for Windows",
+    "copyright": "Cat OS (AGPL-3.0), based on Seelen UI © eythaann",
+    "shortDescription": "Cat OS",
+    "longDescription": "Cat OS: a cat-themed desktop for Windows, built on Seelen UI",
     "licenseFile": "../LICENSE",
-    "homepage": "https://github.com/eythaann/Seelen-UI",
+    "homepage": "https://github.com/dev129/cat-os",
     "resources": {
       "static": "static"
     },
@@ -105,7 +105,7 @@
       "mobile": [],
       "desktop": {
         "schemes": [
-          "seelen-ui.uri"
+          "cat-os.uri"
         ]
       }
     }

@@ -1,0 +1,24 @@
+id: "@catos/theme"
+metadata:
+  displayName: !extend i18n/display_name.yml
+  description: !extend i18n/description.yml
+  tags:
+    - cats
+    - weg
+    - toolbar
+accentOverride: { r: 242, g: 140, b: 56, a: 255 }
+sharedStyles: !include styles/shared.css
+styles:
+  "@seelen/weg": !include styles/weg.css
+  "@seelen/fancy-toolbar": !include styles/toolbar.css
+  "@seelen/apps-menu": !include styles/popup.css
+  "@seelen/power-menu": !include styles/popup.css
+  "@seelen/notifications": !include styles/popup.css
+  "@seelen/quick-settings": !include styles/popup.css
+  "@seelen/calendar-popup": !include styles/popup.css
+  "@seelen/media-popup": !include styles/popup.css
+  "@seelen/system-tray": !include styles/popup.css
+  "@seelen/user-menu": !include styles/popup.css
+  "@seelen/network-popup": !include styles/popup.css
+  "@seelen/bluetooth-popup": !include styles/popup.css
+  "@seelen/context-menu": !include styles/popup.css

@@ -1,0 +1,8 @@
+/* shared look for every popup: rounded, paw watermark */
+.apps-menu, .power-popup, .notifications-popup, .quick-settings, .calendar-popup, .media-popup, .system-tray, .user-menu {
+  background-image: var(--cat-paw-faint);
+  background-repeat: no-repeat; background-position: right 12px bottom 12px; background-size: 72px;
+}
+.apps-menu, .notifications-popup, .quick-settings, .calendar-popup, .media-popup, .system-tray { border-radius: 22px; border: 2px solid rgb(242 140 56 / 0.35); }
+.notifications-popup-empty::before { content: ""; display: block; margin: 8px auto; width: 64px; height: 64px; background: var(--cat-paw) center / contain no-repeat; opacity: .6; }
+.app-icon:hover, .quick-settings-item:hover { background-color: rgb(242 140 56 / 0.18); border-radius: 16px; }

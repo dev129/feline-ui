@@ -1,0 +1,76 @@
+; Cat OS Windows theme (per-user). {DIR} is replaced by Apply-CatOSTheme.ps1 with the install folder.
+[Theme]
+DisplayName=Cat OS
+SetLogonBackground=0
+
+[Control Panel\Desktop]
+Wallpaper={DIR}\images\cat-day.jpg
+TileWallpaper=0
+WallpaperStyle=10
+Pattern=
+
+[VisualStyles]
+Path=%SystemRoot%\resources\Themes\Aero\Aero.msstyles
+ColorStyle=NormalColor
+Size=NormalSize
+AutoColorization=0
+ColorizationColor=0XC4F28C38
+SystemMode=Dark
+AppMode=Light
+
+[Control Panel\Cursors]
+DefaultValue=Cat OS
+Arrow={DIR}\cursors\arrow.cur
+Help={DIR}\cursors\help.cur
+AppStarting={DIR}\cursors\working.ani
+Wait={DIR}\cursors\busy.ani
+Crosshair={DIR}\cursors\precision.cur
+IBeam={DIR}\cursors\text.cur
+NWPen={DIR}\cursors\pen.cur
+No={DIR}\cursors\unavailable.cur
+SizeNS={DIR}\cursors\size-ns.cur
+SizeWE={DIR}\cursors\size-ew.cur
+SizeNWSE={DIR}\cursors\size-nwse.cur
+SizeNESW={DIR}\cursors\size-nesw.cur
+SizeAll={DIR}\cursors\move.cur
+UpArrow={DIR}\cursors\up.cur
+Hand={DIR}\cursors\link.cur
+Pin={DIR}\cursors\pin.cur
+Person={DIR}\cursors\person.cur
+
+[Sounds]
+SchemeName=Cat OS
+
+[AppEvents\Schemes\Apps\.Default\.Default\.Current]
+DefaultValue={DIR}\sounds\mew.wav
+[AppEvents\Schemes\Apps\.Default\Notification.Default\.Current]
+DefaultValue={DIR}\sounds\meow.wav
+[AppEvents\Schemes\Apps\.Default\SystemAsterisk\.Current]
+DefaultValue={DIR}\sounds\mew.wav
+[AppEvents\Schemes\Apps\.Default\SystemExclamation\.Current]
+DefaultValue={DIR}\sounds\meow-alert.wav
+[AppEvents\Schemes\Apps\.Default\SystemHand\.Current]
+DefaultValue={DIR}\sounds\meow-sad.wav
+[AppEvents\Schemes\Apps\.Default\WindowsUAC\.Current]
+DefaultValue={DIR}\sounds\meow-alert.wav
+[AppEvents\Schemes\Apps\.Default\DeviceConnect\.Current]
+DefaultValue={DIR}\sounds\chirp.wav
+[AppEvents\Schemes\Apps\.Default\DeviceDisconnect\.Current]
+DefaultValue={DIR}\sounds\mrrp.wav
+[AppEvents\Schemes\Apps\.Default\Notification.Reminder\.Current]
+DefaultValue={DIR}\sounds\mrrp.wav
+[AppEvents\Schemes\Apps\.Default\WindowsLogon\.Current]
+DefaultValue={DIR}\sounds\purr.wav
+
+[CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon]
+DefaultValue={DIR}\icons\this-pc.ico
+[CLSID\{59031A47-3F72-44A7-89C5-5595FE6B30EE}\DefaultIcon]
+DefaultValue={DIR}\icons\user-folder.ico
+[CLSID\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon]
+DefaultValue={DIR}\icons\network.ico
+[CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon]
+Full={DIR}\icons\recycle-full.ico
+Empty={DIR}\icons\recycle-empty.ico
+
+[MasterThemeSelector]
+MTSM=RJSPBS

@@ -70,6 +70,10 @@ async fn send_event(install_id: Uuid) {
 ///
 /// Errors obtaining the install ID are logged but do not affect the rest of the app.
 pub fn start_telemetry() {
+    // Cat OS: telemetry to Seelen servers is disabled in this fork.
+    if option_env!("CATOS_TELEMETRY").is_none() {
+        return;
+    }
     let install_id = match crate::platform::install_id::get_or_create() {
         Ok(id) => id,
         Err(err) => {

@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-day"
+type: layered
+metadata:
+  displayName: "Cat OS: Sunny hill"
+  description: Original Cat OS wallpaper
+html: !include bg.html
+css: !include styles.css

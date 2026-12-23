@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-night"
+type: layered
+metadata:
+  displayName: "Cat OS: Rooftop moon"
+  description: Original Cat OS wallpaper
+html: !include bg.html
+css: !include styles.css

@@ -1,14 +1,1 @@
-<svg width="100%" height="100%" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg-gradient" x1="100%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" style="stop-color: #fa2317; stop-opacity: 1" />
-      <stop offset="50%" style="stop-color: #ac4ef4; stop-opacity: 1" />
-      <stop offset="100%" style="stop-color: #006cfa; stop-opacity: 1" />
-    </linearGradient>
-  </defs>
-
-  <rect width="100%" height="100%" rx="16%" ry="16%" fill="url(#bg-gradient)" />
-
-  <line x1="50%" y1="0%" x2="50%" y2="100%" stroke="#fafafa" stroke-width="4%" stroke-dasharray="10.9% 3.95%" />
-  <line x1="50%" y1="50%" x2="100%" y2="50%" stroke="#fafafa" stroke-width="4%" stroke-dasharray="9.5% 4%" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB38A"/><stop offset="1" stop-color="#F28C38"/></linearGradient></defs><rect x="16" y="16" width="480" height="480" rx="110" fill="url(#g)"/><g stroke-linejoin="round"><polygon points="104.2,258.8 127.3,105.3 226.3,171.3" fill="#FFF4E6" stroke="#FFF4E6" stroke-width="23.1"/><polygon points="407.8,258.8 384.7,105.3 285.7,171.3" fill="#FFF4E6" stroke="#FFF4E6" stroke-width="23.1"/><polygon points="127.3,225.8 140.5,138.3 196.6,177.9" fill="#FF8FAB"/><polygon points="384.7,225.8 371.5,138.3 315.4,177.9" fill="#FF8FAB"/><ellipse cx="256" cy="300" rx="165.0" ry="141.9" fill="#FFF4E6"/><ellipse cx="193.3" cy="291.8" rx="18.1" ry="28.1" fill="#2A1F26"/><circle cx="199.9" cy="281.9" r="6.6" fill="#fff"/><ellipse cx="318.7" cy="291.8" rx="18.1" ry="28.1" fill="#2A1F26"/><circle cx="325.3" cy="281.9" r="6.6" fill="#fff"/><polygon points="242.8,336.3 269.2,336.3 256.0,349.5" fill="#FF8FAB" stroke="#FF8FAB" stroke-width="5.0" stroke-linejoin="round"/><path d="M256.0,349.5 q-13.2,19.8 -26.4,3.3 M256.0,349.5 q13.2,19.8 26.4,3.3" fill="none" stroke="#2A1F26" stroke-width="5.8" stroke-linecap="round"/><line x1="206.5" y1="331.4" x2="99.2" y2="325.4" stroke="#2A1F26" stroke-width="4.1" stroke-linecap="round" opacity=".7"/><line x1="206.5" y1="347.9" x2="99.2" y2="361.7" stroke="#2A1F26" stroke-width="4.1" stroke-linecap="round" opacity=".7"/><line x1="305.5" y1="331.4" x2="412.8" y2="325.4" stroke="#2A1F26" stroke-width="4.1" stroke-linecap="round" opacity=".7"/><line x1="305.5" y1="347.9" x2="412.8" y2="361.7" stroke="#2A1F26" stroke-width="4.1" stroke-linecap="round" opacity=".7"/></g></svg>
