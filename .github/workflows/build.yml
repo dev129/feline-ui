@@ -78,4 +78,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME out/* --draft --title "Cat OS $env:GITHUB_REF_NAME" --notes "Unsigned build. Windows may show SmartScreen: More info > Run anyway."
+        run: |
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem out).FullName --draft --title "Cat OS $env:GITHUB_REF_NAME" --notes "Unsigned build. If Windows SmartScreen warns, pick More info, then Run anyway."
