@@ -1,0 +1,81 @@
+name: Build Cat OS
+
+# Manual or version tags only, to save Actions minutes on the private repo.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  catpet:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build CatPet
+        run: dotnet build catpet/src -c Release -o catpet/dist
+      - name: CatPet self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath catpet/dist/CatPet.exe -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "CatPet self-test failed ($($p.ExitCode))" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catpet
+          path: catpet/dist
+
+  cat-os:
+    needs: catpet
+    runs-on: windows-2025
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: catpet
+          path: catpet/dist
+      - uses: ./.github/actions/setup
+        with:
+          rust-targets: x86_64-pc-windows-msvc
+          cache-key-prefix: catos-build
+      - name: Core tests (cat theme, wallpapers, defaults)
+        run: cargo test -p seelen-core --lib
+      - name: Install frontend dependencies
+        run: npm install
+      - name: One-off build signing key (signs the bundle checksums; public key is compiled in)
+        shell: pwsh
+        run: |
+          $pass = [guid]::NewGuid().ToString()
+          npx tauri signer generate --ci -p $pass -w "$env:RUNNER_TEMP\catos.key" -f
+          "TAURI_SIGNING_PRIVATE_KEY=$((Get-Content "$env:RUNNER_TEMP\catos.key" -Raw).Trim())" >> $env:GITHUB_ENV
+          "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$pass" >> $env:GITHUB_ENV
+          "CATOS_MINISIGN_PUBKEY=$((Get-Content "$env:RUNNER_TEMP\catos.key.pub" -Raw).Trim())" >> $env:GITHUB_ENV
+      - name: Build hook DLL
+        run: cargo build --release --target $env:TARGET -p sluhk
+      - name: Build + bundle installer
+        run: npx tauri build --ci --verbose --target $env:TARGET
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Get-ChildItem "target/$env:TARGET/release/bundle/nsis/*.exe" | ForEach-Object { Copy-Item $_ ("out/" + ($_.Name -replace ' ', '-')) }
+          Compress-Archive -Path catpet/dist/* -DestinationPath out/CatPet-portable.zip
+          Compress-Archive -Path windows-theme/* -DestinationPath out/CatOS-windows-theme.zip
+          Get-ChildItem out | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-os-installer
+          path: out/*
+      - name: Draft release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME out/* --draft --title "Cat OS $env:GITHUB_REF_NAME" --notes "Unsigned build. Windows may show SmartScreen: More info > Run anyway."

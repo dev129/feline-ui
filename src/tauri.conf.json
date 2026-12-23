@@ -41,7 +41,9 @@
     "licenseFile": "../LICENSE",
     "homepage": "https://github.com/dev129/cat-os",
     "resources": {
-      "static": "static"
+      "static": "static",
+      "../catpet/dist/": "catpet/",
+      "../windows-theme/": "windows-theme/"
     },
     "targets": [
       "nsis"
@@ -59,7 +61,7 @@
         "template": "templates/installer.nsi",
         "installerHooks": "templates/installer-hooks.nsh",
         "installMode": "perMachine",
-        "startMenuFolder": "Seelen",
+        "startMenuFolder": "Cat OS",
         "displayLanguageSelector": true,
         "languages": [
           "arabic",

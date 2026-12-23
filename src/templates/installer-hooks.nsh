@@ -4,6 +4,11 @@
   nsExec::Exec $1
   Pop $0
 
+  StrCpy $1 "taskkill.exe /F /T /IM CatPet.exe"
+  DetailPrint 'Exec: $1'
+  nsExec::Exec $1
+  Pop $0
+
   StrCpy $1 "taskkill.exe /F /T /IM seelen-ui.exe"
   DetailPrint 'Exec: $1'
   nsExec::Exec $1
@@ -37,6 +42,11 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  ; Cat OS: stop CatPet and give the user back their previous Windows theme
+  nsExec::Exec 'taskkill.exe /F /T /IM CatPet.exe'
+  Pop $0
+  nsExec::Exec 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\windows-theme\Apply-CatOSTheme.ps1" -Undo'
+  Pop $0
   ; Gracefully stop the service
   DetailPrint 'Exec: slu-service.exe stop'
   nsExec::Exec '"$INSTDIR\slu-service.exe" stop'

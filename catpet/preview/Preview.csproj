@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dev tool: renders every CatPet frame for every breed to a PPM sheet (runs on any OS). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><LangVersion>latest</LangVersion></PropertyGroup>
+  <ItemGroup><Compile Include="../src/SpriteGrid.cs" /></ItemGroup>
+</Project>
