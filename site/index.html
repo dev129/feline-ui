@@ -43,16 +43,39 @@
   footer { text-align:center; padding: 40px 20px 50px; color:#6b5a62; }
   .icons { display:flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .icons img { width: 64px; }
+  nav.top { position: sticky; top: 0; z-index: 10; display:flex; flex-wrap: wrap; justify-content:center; gap: 6px 18px; padding: 10px 14px; background: rgb(30 27 58 / .92); backdrop-filter: blur(10px); }
+  nav.top a { color: var(--cream); text-decoration: none; font-weight: 600; font-size: .95rem; }
+  nav.top a:hover { color: var(--peach); }
+  img { max-width: 100%; }
+  li, p, summary { overflow-wrap: anywhere; }
+  .dl-row { display:flex; flex-wrap: wrap; justify-content:center; gap: 10px; }
+  .dl-row .btn.alt { margin-left: 0; }
+  @media (max-width: 600px) {
+    header { padding: 36px 16px 44px; }
+    header p { font-size: 1rem; }
+    .dl-row { flex-direction: column; align-items: stretch; }
+    .btn { display:block; text-align:center; padding: 13px 18px; }
+    .hero-shot { margin-top: 26px; padding: 6px; }
+    .cats img { height: 60px; }
+    main { padding: 0 14px; }
+    section { padding: 38px 0 6px; }
+    h2 { font-size: 1.5rem; }
+    ol.steps li { padding: 12px 14px 12px 54px; }
+    ol.steps li::before { left: 12px; }
+  }
 </style>
 </head>
 <body>
-<header>
+<nav class="top" aria-label="Sections"><a href="#windows">Windows</a><a href="#android">Android</a><a href="#guide">Install</a><a href="https://github.com/dev129/feline-ui">GitHub</a></nav>
+<header id="windows">
   <img class="logo" src="img/logo.png" alt="Feline UI cat logo" />
   <h1>Feline UI</h1>
   <p>A cat-only desktop for Windows 10 and 11. Cat dock, cat folders, cat cursors, a cat on your sign-in screen and a little pixel cat who lives in the corner of your screen. Free for every cat lover, forever.</p>
+  <div class="dl-row">
   <a class="btn" href="https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64.msi">Download for Windows (44 MB)</a>
   <a class="btn" href="https://github.com/dev129/feline-ui/releases/download/android-v3.0.3/Feline-UI-Android-3.0.3.apk">Download for Android (APK)</a>
   <a class="btn alt" href="#guide">How to install</a>
+  </div>
   <div class="hero-shot glass"><img src="img/cat-christmas-night.jpg" alt="Feline UI Christmas night wallpaper: a cat in a Santa hat at a cosy window" /></div>
   <div class="cats">
     <img src="img/cats/cat-santa.png" alt="cat in a Santa hat" />
