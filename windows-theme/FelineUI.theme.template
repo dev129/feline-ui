@@ -1,6 +1,6 @@
-; Cat OS Windows theme (per-user). {DIR} is replaced by Apply-CatOSTheme.ps1 with the install folder.
+; Feline UI Windows theme (per-user). {DIR} is replaced by Feline.ps1 with the install folder.
 [Theme]
-DisplayName=Cat OS
+DisplayName=Feline UI
 SetLogonBackground=0
 
 [Control Panel\Desktop]
@@ -19,7 +19,7 @@ SystemMode=Dark
 AppMode=Light
 
 [Control Panel\Cursors]
-DefaultValue=Cat OS
+DefaultValue=Feline UI
 Arrow={DIR}\cursors\arrow.cur
 Help={DIR}\cursors\help.cur
 AppStarting={DIR}\cursors\working.ani
@@ -39,7 +39,7 @@ Pin={DIR}\cursors\pin.cur
 Person={DIR}\cursors\person.cur
 
 [Sounds]
-SchemeName=Cat OS
+SchemeName=Feline UI
 
 [AppEvents\Schemes\Apps\.Default\.Default\.Current]
 DefaultValue={DIR}\sounds\mew.wav

@@ -1,0 +1,25 @@
+name: Windows pack tests (fresh VM)
+
+# Applies and undoes every Explorer and sign-in change on a throw-away Windows VM and checks
+# that the machine ends exactly as it started.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "windows-theme/**"
+      - ".github/workflows/windows-pack-tests.yml"
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply / undo tests
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File windows-theme/tests/WindowsPack.Tests.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Windows pack tests failed" }
