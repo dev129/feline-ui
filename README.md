@@ -1,308 +1,145 @@
 <h1 align="center">
-  <img src="src/static/icons/app/icon.svg" width="44" align="top" alt="Seelen UI Logo" />
-  Seelen UI
+  <img src="site/img/logo.png" width="48" align="top" alt="Feline UI cat logo" />
+  Feline UI
 </h1>
 
-<h2 align="center">
-  Fully Customizable Desktop Environment for Windows
-  <br/>
-  Available in 70+ Languages
-</h2>
+<p align="center"><b>A cat-only desktop for Windows 10 and 11, free for every cat lover.</b><br/>
+Cat dock, cat top bar, cat menus, cat wallpapers, cat folders, cat cursors, a cat on your sign-in screen,<br/>
+and a little pixel cat who lives in the corner of your screen, gets hungry, wants to play and naps when you do.</p>
 
-<div align="center">
+<p align="center">
+  <a href="https://dev129.github.io/feline-ui/">Website</a> ·
+  <a href="https://github.com/dev129/feline-ui/releases">Download</a> ·
+  <a href="#guide-for-everyone-no-coding-needed">Guide (no coding needed)</a> ·
+  <a href="#if-the-sign-in-screen-looks-wrong">Undo &amp; recovery</a>
+</p>
 
-[![Contributors](https://img.shields.io/github/contributors/eythaann/seelen-ui.svg)](https://github.com/eythaann/seelen-ui/graphs/contributors)
-[![Last Commit](https://img.shields.io/github/last-commit/eythaann/seelen-ui.svg)](https://github.com/eythaann/seelen-ui/commits/main)
-[![Version](https://img.shields.io/github/v/release/eythaann/seelen-ui.svg)](https://github.com/eythaann/seelen-ui/releases)
-[![Downloads](https://img.shields.io/github/downloads/eythaann/seelen-ui/total.svg)](https://github.com/eythaann/seelen-ui/releases)
-
-</div>
-
-<img src="./documentation/images/preview.png" width="100%" alt="Screenshot of Seelen UI desktop showing a customized desktop environment">
-
-<table align="center">
-  <tr>
-    <td align="center" width="33%">
-      <a
-        href="https://apps.microsoft.com/detail/Seelen%20UI/9p67c2d4t9fb?mode=full"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Download Seelen UI from Microsoft Store">
-        <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="100%" alt="Download Seelen UI from Microsoft Store">
-      </a>
-    </td>
-    <td align="center" width="33%">
-      <a
-        href="https://discord.seelen.io"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Join the Seelen UI Discord community">
-        <img src="./documentation/images/discord-alt.png" width="100%" alt="Join the Seelen UI Discord community">
-      </a>
-    </td>
-    <td align="center" width="33%">
-      <a
-        href='https://www.digitalocean.com/?refcode=955c7335abf5&utm_campaign=Referral_Invite&utm_medium=Referral_Program&utm_source=badge'
-        target='_blank'
-        rel="noopener noreferrer"
-        aria-label="DigitalOcean Referral Badge"
-      >
-        <img src='https://web-platforms.sfo2.cdn.digitaloceanspaces.com/WWW/Badge%201.svg' width="100%" alt='DigitalOcean Referral Badge' />
-      </a>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="site/img/cat-christmas-night.jpg" width="49%" alt="Christmas night wallpaper with a cat in a Santa hat at a cosy window" />
+  <img src="site/img/cat-christmas-day.jpg" width="49%" alt="Christmas morning wallpaper with cats in the snow next to a tree" />
+</p>
 
 ---
 
-## What is Seelen UI?
+## Built on Seelen UI
 
-[Seelen UI](https://seelen.io/apps/seelen-ui) is a full desktop environment replacement for Windows — not a theme pack,
-not a skin, but a complete rethink of how your desktop looks and works. Every element you interact with daily — the
-taskbar, the dock, the app launcher, the window manager, the notification flyouts, the virtual desktops — can be
-replaced, restyled, and extended to exactly match your vision and workflow.
+> **Feline UI is a fork of [Seelen UI](https://github.com/eythaann/seelen-ui) by
+> [eythaann](https://github.com/eythaann) and the Seelen UI contributors**, licensed under the
+> GNU AGPL-3.0. The whole desktop engine comes from Seelen UI: the dock, the top bar, the app menu,
+> the popups, the window manager, workspaces, settings and the widget system. Feline UI would not exist
+> without their work. If you like the engine itself, please support and star Seelen UI.
+>
+> Imported from Seelen UI commit `65d9acb` (16 Dec 2026). How to sync with upstream: [UPSTREAM.md](UPSTREAM.md).
 
-Whether you want a minimal, distraction-free setup or a feature-rich power-user environment, Seelen UI gives you the
-primitives to build it. With a CSS/JSON-based theming engine, a plugin widget system, and deep Windows integration, the
-only limit is your imagination.
+## What Feline UI adds
 
----
+Everything below was made for Feline UI on top of Seelen UI. All art is original and drawn by the
+scripts in [`art/`](art); no copyrighted characters.
 
-## Feature Showcase
+| Area | What you get |
+|---|---|
+| **Cat theme** | Cream-and-orange days, purple cat nights. Cat ears on the dock, paw-print open-app dots, a cat tail on the top bar, paw watermarks in menus. Light and dark. |
+| **Glass look** | Translucent, frosted panels for the dock, top bar and menus. Choose how see-through in Feline Settings. Optional real blur behind the dock and top bar on Windows 11 (experimental). |
+| **Wallpapers** | 10 original animated wallpapers: Sunny hill, Rooftop moon, Christmas morning, Christmas night, New Year fireworks, Diwali lights, Holi colours, Cat Day parade, Rainy window, Rooftop sunset. Follows Windows light/dark. |
+| **Occasions** | The wallpaper and your cat's outfit change by themselves: Santa hat at Christmas, party hat at New Year, a diya at Diwali, colour splashes at Holi, a heart on Valentine's Day, a crown on International Cat Day (8 Aug), a pumpkin at Halloween. Works offline. |
+| **The cat** | A pixel cat (8 breeds, or recoloured from a photo of *your* cat, offline) that lives in a bottom corner, away from your desktop icons. It types along when you type, naps when you're away, covers its eyes on password boxes and tells you when an app or Windows needs your approval. |
+| **Living cat** | After a long stretch of work it asks for food (click the bowl), sometimes wants to play (click the yarn), purrs when you stroke it with the pointer, grooms itself, and curls up to sleep when you tap it. Quiet in do-not-disturb and while a full-screen app or presentation runs. |
+| **Pip the mouse** | Now and then Pip, a little grey mouse, runs along the bottom of the screen and your cat chases it. Sometimes it even catches Pip. |
+| **Games** | Three small games: **Laser Dot**, **Catch the Mice** and **Yarn Toss**, with high scores. |
+| **Feline Settings** | One dialog box with tabs for the cat, the look, Windows extras, occasions and updates. |
+| **Cat File Explorer** | Cat folder icons (Desktop, Documents, Downloads, Pictures, Music and Videos each get their own), cat icons for every folder and drive C:, cat cursors. One click to undo. |
+| **Cat sign-in screen** | Cat picture on the lock and sign-in screens, an optional cat greeting before sign-in and an optional cat picture for accounts without their own picture. Off until you turn it on; one click to undo. Windows system files are never patched. |
+| **Real cat sounds** | Recordings of real cats, only from free licences (CC0 / CC BY), credited in [SOUNDS-CREDITS.md](SOUNDS-CREDITS.md). |
+| **Auto-update** | Feline UI checks its own GitHub releases once a day, verifies the update's signature and installs it while you're away from the PC. You can turn it off. |
+| **Privacy** | No telemetry. The cat only counts *that* you're active, never which keys you press. Your cat photo never leaves your PC. |
 
-### Themes & Visual Identity
-
-Make Windows look the way you always wanted. Seelen UI ships with a powerful theming engine that lets you craft or
-install community themes covering every surface of the shell — colors, fonts, borders, animations, and more.
-
-![Seelen UI Custom Theme](./documentation/images/theme_preview.png)
-
-<br/>
-
-### Dynamic Accent Color
-
-Set your accent color once and forget it. Seelen UI analyzes your wallpaper in real time and automatically derives a
-harmonious accent color, keeping every shell element visually in sync with your background — no manual tweaking needed.
-
-<table>
-  <tr>
-    <td><img src="./documentation/images/dynamic_accent_1.png" alt="Dynamic accent example 1"/></td>
-    <td><img src="./documentation/images/dynamic_accent_2.png" alt="Dynamic accent example 2"/></td>
-  </tr>
-  <tr>
-    <td><img src="./documentation/images/dynamic_accent_3.png" alt="Dynamic accent example 3"/></td>
-    <td><img src="./documentation/images/dynamic_accent_4.png" alt="Dynamic accent example 4"/></td>
-  </tr>
-</table>
-
-<br/>
-
-### Tiling Window Manager
-
-Stop dragging windows. Seelen UI's tiling window manager automatically arranges your open applications into efficient,
-gap-controlled layouts. Resize, swap, and navigate entirely from the keyboard — your hands never leave the keys.
-
-![Seelen UI Tiling Window Manager](./documentation/images/twm_preview.png)
-
-<br/>
-
-### Desktop Widgets
-
-Bring information to your desktop without opening apps. Place clocks, system monitors, media controls, weather panels,
-and any custom widget directly on your wallpaper layer — fully theme-aware and always within sight.
-
-![Seelen UI Desktop Widgets](./documentation/images/desktop_widgets.png)
-
-<br/>
-
-### App Launcher
-
-Launch anything instantly with a keyboard-driven launcher inspired by [Rofi](https://github.com/davatorium/rofi). Apps,
-files, shell commands, custom scripts — surfaced with fuzzy search in milliseconds.
-
-![Seelen UI App Launcher](./documentation/images/app_launcher_preview.png)
-
-<br/>
-
-### Media Controls
-
-Control your music without switching windows. The integrated media module works with virtually every player and lets you
-play, pause, skip, and scrub from any context, always accessible in the toolbar or as a dedicated widget.
-
-![Seelen UI Media Module](./documentation/images/media_module_preview.png)
-
-<br/>
-
-### Settings
-
-One unified place to configure everything. Themes, layouts, keybindings, widget positions, workspace rules, per-app
-overrides — all accessible through a clean, searchable settings interface with live preview.
-
-![Seelen UI Settings](./documentation/images/settings_preview.png)
+<p align="center">
+  <img src="site/img/cats/cat-santa.png" height="96" alt="cat in a Santa hat" />
+  <img src="site/img/cats/cat-hungry.png" height="96" alt="hungry cat with a food bowl" />
+  <img src="site/img/cats/cat-play.png" height="96" alt="cat that wants to play with yarn" />
+  <img src="site/img/cats/cat-diwali.png" height="96" alt="cat with a Diwali lamp" />
+  <img src="site/img/cats/cat-sleep.png" height="96" alt="sleeping cat" />
+  <img src="site/img/cats/pip.png" height="48" alt="Pip the mouse" />
+</p>
 
 ---
 
-## Complete Feature List
+## Guide for everyone (no coding needed)
 
-### Shell & Desktop
+### What you need
+- A Windows 10 or Windows 11 PC. 8 GB of RAM is fine.
+- About 200 MB of free space.
 
-| Feature                    | Description                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Custom Toolbar**         | A fully themeable, widget-powered taskbar that replaces the Windows taskbar                       |
-| **Custom Dock**            | macOS-style application dock with launch, focus, and badge support                                |
-| **Desktop Widgets**        | Interactive widgets rendered directly on the desktop layer                                        |
-| **Custom Flyouts**         | Replace Windows' built-in volume, brightness, and system flyouts with themed, customizable panels |
-| **Start Menu Replacement** | Quick-access launcher replacing the native Start menu                                             |
+### 1. Download
+1. Open the [Releases page](https://github.com/dev129/feline-ui/releases).
+2. Under the newest release, click the file that ends in **`x64-setup.exe`** (for example `Feline-UI_2.9.1_x64-setup.exe`).
 
-### Window Management
+### 2. Install
+1. Double-click the file you downloaded.
+2. Windows may show a blue box that says **"Windows protected your PC"**. That's because Feline UI is new and not
+   signed with a paid certificate yet. Click **More info**, then **Run anyway**.
+3. Windows asks for permission (the installer sets up a small background helper). Click **Yes**.
+4. Click **Install**. When it's done, Feline UI starts and your cat drops into the bottom-right corner.
 
-| Feature                   | Description                                                     |
-| ------------------------- | --------------------------------------------------------------- |
-| **Tiling Window Manager** | Automatic tiling layouts: BSP, columns, stacks, and more        |
-| **Custom Alt + Tab**      | A fully skinnable task switcher with richer window previews     |
-| **Per-App Rules**         | Define layout, workspace, and floating behavior per application |
-| **Floating Mode**         | Opt any window out of tiling while keeping the rest managed     |
-| **Gaps & Padding**        | Configurable inner and outer gaps for any layout                |
+### 3. Use it
+- **Talk to your cat**: right-click the cat (or the cat icon near the clock) for its menu.
+- **Feline Settings**: right-click the cat, then **Feline Settings…** (or double-click the cat icon near the clock).
+- **Feed it**: when it says *Food?*, click the bowl next to it.
+- **Play**: when it says *Play?*, click the yarn, or pick **Play a game…** from its menu.
+- **Sleep**: tap (click) the cat once to make it curl up, tap again to wake it. Stroke it with the pointer to hear it purr.
+- **Move it**: drag it anywhere; it walks back to its corner later. Change the corner in **Feline Settings > Cat**.
+- **Make File Explorer cat**: **Feline Settings > Windows > Turn on Explorer cats**. Windows asks once for permission.
+- **Cat cursors, sounds, wallpaper for Windows itself**: **Feline Settings > Windows > Apply cat Windows theme**.
+- **Cat sign-in screen**: **Feline Settings > Windows > Turn on cat sign-in…**. Read the list, click **Yes**, allow the permission prompt.
+  You'll see it next time you lock the PC (Windows key + L) or restart.
+- **More or less glass**: **Feline Settings > Look**, move the slider.
+- **Quiet time**: **Feline Settings > Cat > Do not disturb**.
 
-### Workspaces
+### 4. Undo anything
+Every change has its own **Undo** / **Turn off** button in **Feline Settings > Windows**. It puts back exactly
+what you had before.
 
-| Feature                     | Description                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| **Custom Virtual Desktops** | Full virtual desktop implementation with smooth animated transitions          |
-| **Workspaces Viewer**       | A visual overview panel showing all workspaces and their content at a glance  |
-| **Wallpaper per Workspace** | Assign a unique wallpaper to each workspace — changes automatically on switch |
-| **Workspace Rules**         | Pin apps or app groups to specific workspaces on launch                       |
-| **Named Workspaces**        | Give each workspace a custom name and icon                                    |
+### 5. Uninstall
+**Settings > Apps > Installed apps > Feline UI > Uninstall.** The uninstaller first undoes the Explorer icons,
+the sign-in screen and the Windows theme, then removes Feline UI.
 
-### Theming & Appearance
+### If the sign-in screen looks wrong
+Feline UI only changes documented Windows settings (no system files), so this should never happen. If it does:
 
-| Feature                     | Description                                                         |
-| --------------------------- | ------------------------------------------------------------------- |
-| **CSS/JSON Theming Engine** | Style every shell element with scoped CSS and JSON configuration    |
-| **Dynamic Accent Color**    | Auto-extract accent color from the current wallpaper                |
-| **Community Themes**        | Install and share themes from the community                         |
-| **Per-Widget Theming**      | Each widget can carry its own independent style                     |
-| **Dark / Light Mode**       | Full support for Windows dark and light mode, themeable per-variant |
+1. Sign in as usual; the cat picture is only a background. If you can't, hold **Shift** and click **Restart** on the
+   sign-in screen, then **Troubleshoot > Advanced options > Startup Settings > Restart > 4 (Safe Mode)**.
+2. Open **PowerShell as administrator** (right-click Start > Terminal (Admin)).
+3. Run:
+   ```powershell
+   & "C:\Program Files\Feline UI\windows-theme\Feline.ps1" -Module SignIn -Action Undo
+   ```
+4. Restart. Everything is back to the Windows default.
 
-### Productivity
-
-| Feature                   | Description                                                 |
-| ------------------------- | ----------------------------------------------------------- |
-| **Keyboard-First Design** | Every feature reachable without touching the mouse          |
-| **App Launcher**          | Fuzzy-search launcher for apps, files, and commands         |
-| **Media Module**          | Universal media controls compatible with all major players  |
-| **Multi-Monitor Support** | Independent configuration and layouts per connected display |
-| **i18n — 70+ Languages**  | Fully localized interface covering major world languages    |
-
-### Developer & Power User
-
-| Feature             | Description                                                                       |
-| ------------------- | --------------------------------------------------------------------------------- |
-| **Widget SDK**      | Build custom widgets with Svelte, TypeScript, and full IPC access to system state |
-| **Portable Config** | All configuration lives in plain files — version-control and sync friendly        |
-
----
-
-## Installation
-
-> [!CAUTION]
-> Seelen UI requires the WebView runtime to be installed. On Windows 11, it comes pre-installed with the system.
-> However, on Windows 10, the WebView runtime is included with the `setup.exe` installer. Additionally, Microsoft Edge
-> is necessary to function correctly. Some users may have modified their system and removed Edge, so please ensure both
-> Edge and the WebView runtime are installed on your system.
-
-> [!NOTE]
-> On fresh installations of Windows, the app might show a white or dark screen. You only need to update your Windows
-> through Windows Update and restart your PC.
-
-All distribution channels ship **signed** packages — pick whichever fits your workflow best.
-
-### Microsoft Store
-
-Download from the [Microsoft Store](https://www.microsoft.com/store/productId/9P67C2D4T9FB?ocid=pdpshare) for automatic
-updates managed by Windows. Updates go through Store review, so they may take 1–3 business days to appear after a
-release.
-
-### Winget
-
-```pwsh
-winget install --id Seelen.SeelenUI
-```
-
-Same signed `.msix` as the Store, installable from the terminal. Updates follow the same 1–3 business day review window
-via the `winget-pkgs` project.
-
-### GitHub Releases (.msix / .exe)
-
-Download the latest installer directly from the [Releases](https://github.com/eythaann/seelen-ui/releases) page. Both
-the `.msix` and `.exe` packages are signed. GitHub releases land immediately after a new version ships, ahead of Store
-and Winget. The `.exe` installer also delivers in-app update notifications.
+### Things to know
+- Feline UI replaces the Windows taskbar look with its own dock and top bar while it runs (that's the Seelen UI engine).
+- The boot screen (before Windows starts) can't be changed safely, so Feline UI doesn't touch it.
+- Lock-screen picture for all users needs Windows Pro or newer in some versions; on Windows Home Feline UI can still set
+  *your* lock-screen picture (**Apply cat Windows theme** > **Cat lock screen (just me)**).
+- The installer isn't code-signed yet, hence the SmartScreen box on install.
 
 ---
 
-## Getting Started
+## For developers
 
-Once installed, open Seelen UI and the settings interface will guide you through the initial setup. Enable the
-components you want — toolbar, dock, tiling manager, widgets — and start customizing from there. The
-[official documentation](https://seelen.io/apps/seelen-ui) and the [Discord community](https://discord.seelen.io) are
-the best places to go deeper.
+| Path | What |
+|---|---|
+| `src/`, `libs/` | Seelen UI engine (Rust + Tauri + web widgets). Feline UI changes are small and marked `Feline UI:` |
+| `src/static/themes/cat` | Cat theme (`@catos/theme`) with the glass variables |
+| `src/static/wallpapers/cat-*` | Wallpapers (generated by `art/gen_icons.py` and `art/gen_v2.py`) |
+| `src/background/utils/feline.rs` | Bridge from Feline Settings to the shell, occasion wallpaper, auto-update |
+| `catpet/` | The cat (C#, .NET Framework 4.8, no extra runtime). `CatPet.exe --selftest` runs its tests |
+| `windows-theme/` | `Feline.ps1`: Windows theme, Explorer and sign-in modules with exact undo; `tests/` run on a fresh Windows VM in CI |
+| `.kiro/specs/` | Specs (requirements, design, tasks) |
+| `site/` | The website (GitHub Pages) |
 
----
+Build: GitHub Actions **Build Feline UI** (manual or `v*` tag). Upstream build docs: [Seelen UI](https://github.com/eythaann/seelen-ui).
 
-## Contributing
+## Licence
 
-We welcome contributions!
-
-- Read the [Contribution Guidelines](CONTRIBUTING) to get started with terms.
-
-## License
-
-See the [LICENSE](LICENSE) file for details.
-
-## Contact
-
-For inquiries and support, join us on [Discord](https://discord.seelen.io).
-
-## Sponsors
-
-We're grateful for the support of our sponsors who help make Seelen UI possible.
-
-|                                                                                                         Sponsor                                                                                                          | Description                                                                                                  |
-| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------- |
-| [![DigitalOcean](https://web-platforms.sfo2.cdn.digitaloceanspaces.com/WWW/Badge%201.svg)](https://www.digitalocean.com/?refcode=955c7335abf5&utm_campaign=Referral_Invite&utm_medium=Referral_Program&utm_source=badge) | **DigitalOcean** provides cloud infrastructure services that power our development and testing environments. |
-|                                                                [![SignPath](https://avatars.githubusercontent.com/u/34448643?s=60)](https://signpath.io/)                                                                | **SignPath** provides free code signing certificates, ensuring secure and trusted releases for our users.    |
-
----
-
-```
-                 .      .&     _,x&"``
-                  & .   &'  ;.&&'
-            &.  . &.&     .0&&&;&""`
-       .    '&  &.&&&  .&&&&&'
-     .&         ;&&& &&&&&'
-    &&          &&&&&&&&     &&&
-   0&    .     &&&&&&&&""
-  &&   .0     &&&&&&&
- 0&& .&'     &&&&&&
-:&&&&&    . &&&&& 
-0&&&&    & &&&&&
-&&&&'   &&&&&&&               .&&&x&
-&&&&   :&&&&&0.&'        , .&&&&&&&&&&;.
-&&&&.  &&&&&&&&        .&&&&&&&&&&'               .
-0&&&&  &&&&&&&       ,&&&&&&&&&&&&                &
-:&&&&; &&&&&0       ,;&&&&&&&&&&&             ;  .0
- 0&&&&&&&&&&0     ,;&&&&&&&&&&&&&             &  &;
-  0&&&&&&&&&&0   :',;".&&&&&&".&             && &0
-   0&&&&&&&&&0  ',;',&&&&&" ,&'             &&&&0
-    0&&&&&&&&&0 ,x&&&&" .&&&              &&&&0
-      0&&&&&& .&&&&"'''"&&"&&            &&&&&0
-       0&& .&&;``       `&: :&         &&&&&&0
-          &"' &&&&&&&&   &"& &"&   &&&&&&&&0
-            0&&&&&&&&&&&&&&&&&&&&&&&&&0
-               0&&&&&&&&&&&&&&&&&&&0         Seelen
-                    0&&&&&&&&&0
-```
-
-📌 **Official Website**: [https://seelen.io](https://seelen.io)
-
-Seelen Inc © 2026 - All rights reserved
+GNU AGPL-3.0, same as Seelen UI ([LICENSE](LICENSE)). Feline UI is free for everyone, forever. Cat sound credits:
+[SOUNDS-CREDITS.md](SOUNDS-CREDITS.md).

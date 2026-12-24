@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feline UI · a cat-only desktop for Windows</title>
+<meta name="description" content="Feline UI turns Windows 10 and 11 into a cat desktop: cat dock, cat folders, cat sign-in screen, Christmas wallpapers and a living pixel cat. Free and open source." />
+<link rel="icon" href="img/favicon.png" />
+<style>
+  :root { --orange:#f28c38; --peach:#ffb38a; --cream:#fff4e6; --ink:#2a1f26; --night:#1e1b3a; --dusk:#3b2f63; --mint:#7ed6c1; --pink:#ff8fab; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--cream); line-height: 1.55; }
+  a { color: #c9651e; }
+  header { background: linear-gradient(160deg, var(--night), var(--dusk)); color: var(--cream); padding: 56px 20px 72px; text-align: center; position: relative; overflow: hidden; }
+  header img.logo { width: 84px; image-rendering: auto; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); margin: 10px 0 4px; letter-spacing: -0.02em; }
+  header p { font-size: 1.15rem; max-width: 720px; margin: 0 auto 26px; color: #f3e6da; }
+  .btn { display: inline-block; background: var(--orange); color: #fff; padding: 14px 26px; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 1.05rem; box-shadow: 0 6px 22px rgb(242 140 56 / .45); }
+  .btn.alt { background: transparent; border: 2px solid var(--peach); box-shadow: none; margin-left: 8px; }
+  .glass { background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .25); backdrop-filter: blur(14px); border-radius: 22px; }
+  .hero-shot { max-width: 980px; margin: 38px auto 0; padding: 10px; }
+  .hero-shot img { width: 100%; border-radius: 16px; display: block; }
+  .cats { display:flex; justify-content:center; gap:18px; margin-top: 22px; flex-wrap: wrap; }
+  .cats img { height: 84px; image-rendering: pixelated; }
+  main { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+  section { padding: 54px 0 10px; }
+  h2 { font-size: 1.9rem; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px 18px 16px; box-shadow: 0 6px 20px rgb(42 31 38 / .07); border: 1px solid #f4e2d2; }
+  .card h3 { margin: 0 0 6px; font-size: 1.08rem; }
+  .card p { margin: 0; color: #5a4650; font-size: .97rem; }
+  .walls { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .walls figure { margin:0; }
+  .walls img { width:100%; border-radius: 12px; display:block; }
+  .walls figcaption { font-size: .9rem; color:#6b5a62; margin-top: 4px; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps li { counter-increment: s; background:#fff; border-radius: 16px; padding: 14px 16px 14px 62px; margin-bottom: 10px; position: relative; border: 1px solid #f4e2d2; }
+  ol.steps li::before { content: counter(s); position:absolute; left:16px; top:12px; width:32px; height:32px; border-radius: 50%; background: var(--orange); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .credit { background: #fff; border-left: 6px solid var(--mint); padding: 16px 18px; border-radius: 12px; }
+  details { background:#fff; border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; border: 1px solid #f4e2d2; }
+  summary { font-weight: 600; cursor: pointer; }
+  code { background: #f6e7da; padding: 2px 6px; border-radius: 6px; }
+  footer { text-align:center; padding: 40px 20px 50px; color:#6b5a62; }
+  .icons { display:flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .icons img { width: 64px; }
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="img/logo.png" alt="Feline UI cat logo" />
+  <h1>Feline UI</h1>
+  <p>A cat-only desktop for Windows 10 and 11. Cat dock, cat folders, cat cursors, a cat on your sign-in screen and a little pixel cat who lives in the corner of your screen. Free for every cat lover, forever.</p>
+  <a class="btn" href="https://github.com/dev129/feline-ui/releases/latest">Download for Windows</a>
+  <a class="btn alt" href="#guide">How to install</a>
+  <div class="hero-shot glass"><img src="img/cat-christmas-night.jpg" alt="Feline UI Christmas night wallpaper: a cat in a Santa hat at a cosy window" /></div>
+  <div class="cats">
+    <img src="img/cats/cat-santa.png" alt="cat in a Santa hat" />
+    <img src="img/cats/cat-hungry.png" alt="hungry cat with a bowl" />
+    <img src="img/cats/cat-play.png" alt="cat with yarn" />
+    <img src="img/cats/cat-sleep.png" alt="sleeping cat" />
+    <img src="img/cats/pip.png" alt="Pip the mouse" style="height:42px;align-self:flex-end" />
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Everything is cats</h2>
+    <div class="grid">
+      <div class="card"><h3>🐾 Cat dock &amp; top bar</h3><p>Cat ears on the dock, paw-print dots for open apps, a cat tail on the top bar and paw watermarks in every menu.</p></div>
+      <div class="card"><h3>🧊 Glass look</h3><p>Frosted, see-through panels. Pick how much glass you like in Feline Settings.</p></div>
+      <div class="card"><h3>📁 Cat File Explorer</h3><p>Cat folders with their own badges for Documents, Downloads, Pictures and more, a cat drive and cat cursors.</p></div>
+      <div class="card"><h3>🔒 Cat sign-in screen</h3><p>A cat on your lock and sign-in screens, an optional cat greeting, one click to undo. No system files touched.</p></div>
+      <div class="card"><h3>🐈 A living cat</h3><p>It gets hungry after long work, asks to play, purrs when you stroke it and naps when you tap it.</p></div>
+      <div class="card"><h3>🐭 Pip the mouse</h3><p>Every now and then Pip runs along the bottom of your screen and your cat gives chase.</p></div>
+      <div class="card"><h3>🎮 Three little games</h3><p>Laser Dot, Catch the Mice and Yarn Toss, with high scores for your breaks.</p></div>
+      <div class="card"><h3>🎄 Occasions</h3><p>Santa hat at Christmas, diya at Diwali, colours at Holi, a crown on Cat Day. Wallpapers change by themselves.</p></div>
+      <div class="card"><h3>📸 Your own cat</h3><p>Pick a photo of your cat and the pixel cat takes its colours. The photo never leaves your PC.</p></div>
+      <div class="card"><h3>🔊 Real meows</h3><p>Recordings of real cats under free licences, credited by name.</p></div>
+      <div class="card"><h3>🔄 Auto-update</h3><p>Signed updates from GitHub, installed while you're away.</p></div>
+      <div class="card"><h3>🛡️ Private</h3><p>No telemetry. The cat counts that you type, never what you type.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Wallpapers</h2>
+    <div class="walls">
+      <figure><img src="img/cat-christmas-day.jpg" alt="" /><figcaption>Christmas morning (light)</figcaption></figure>
+      <figure><img src="img/cat-christmas-night.jpg" alt="" /><figcaption>Christmas night (dark)</figcaption></figure>
+      <figure><img src="img/cat-newyear.jpg" alt="" /><figcaption>New Year fireworks</figcaption></figure>
+      <figure><img src="img/cat-diwali.jpg" alt="" /><figcaption>Diwali lights</figcaption></figure>
+      <figure><img src="img/cat-holi.jpg" alt="" /><figcaption>Holi colours</figcaption></figure>
+      <figure><img src="img/cat-catday.jpg" alt="" /><figcaption>Cat Day parade</figcaption></figure>
+      <figure><img src="img/cat-rainy.jpg" alt="" /><figcaption>Rainy window</figcaption></figure>
+      <figure><img src="img/cat-sunset.jpg" alt="" /><figcaption>Rooftop sunset</figcaption></figure>
+      <figure><img src="img/cat-day.jpg" alt="" /><figcaption>Sunny hill</figcaption></figure>
+      <figure><img src="img/cat-night.jpg" alt="" /><figcaption>Rooftop moon</figcaption></figure>
+    </div>
+    <div class="icons">
+      <img src="img/folder.png" alt="cat folder icon" /><img src="img/folder-documents.png" alt="cat documents folder" />
+      <img src="img/folder-downloads.png" alt="cat downloads folder" /><img src="img/folder-pictures.png" alt="cat pictures folder" />
+      <img src="img/drive.png" alt="cat drive icon" />
+    </div>
+  </section>
+
+  <section id="guide">
+    <h2>Install in 4 steps</h2>
+    <ol class="steps">
+      <li>Open the <a href="https://github.com/dev129/feline-ui/releases/latest">download page</a> and click the file ending in <b>x64-setup.exe</b>.</li>
+      <li>Double-click it. If Windows says <i>"Windows protected your PC"</i>, click <b>More info</b>, then <b>Run anyway</b> (Feline UI is new and not code-signed yet).</li>
+      <li>Click <b>Yes</b> when Windows asks for permission, then <b>Install</b>.</li>
+      <li>Your cat drops into the bottom-right corner. Right-click it and choose <b>Feline Settings…</b> to make File Explorer, cursors and the sign-in screen cat too.</li>
+    </ol>
+    <details><summary>How do I undo things or uninstall?</summary><p>Every change has an <b>Undo</b> or <b>Turn off</b> button in Feline Settings &gt; Windows. To remove Feline UI: Windows Settings &gt; Apps &gt; Installed apps &gt; Feline UI &gt; Uninstall. The uninstaller undoes the Explorer icons, sign-in screen and theme first.</p></details>
+    <details><summary>Is it safe for my sign-in screen?</summary><p>Yes. Feline UI only changes documented Windows settings and never patches system files. It's off until you turn it on, and the <a href="https://github.com/dev129/feline-ui#if-the-sign-in-screen-looks-wrong">recovery steps</a> are in the guide.</p></details>
+    <details><summary>Will it slow my PC down?</summary><p>The cat is a tiny app (tested to stay under 60 MB of memory). The glass blur is optional; turn it off in Feline Settings &gt; Look if your PC is older.</p></details>
+    <details><summary>Does it cost anything?</summary><p>No. Feline UI is free and open source under the GNU AGPL-3.0, for every cat lover.</p></details>
+  </section>
+
+  <section>
+    <h2>Built on Seelen UI</h2>
+    <div class="credit">
+      <p>Feline UI is a fork of <a href="https://github.com/eythaann/seelen-ui">Seelen UI</a> by eythaann and the Seelen UI contributors. Their engine powers the dock, top bar, menus and window manager. Feline UI adds the cat theme, wallpapers, the cat and its games, occasions, the Windows cat pack and the glass look. Both are AGPL-3.0.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  Made with 🐾 for cat lovers · <a href="https://github.com/dev129/feline-ui">Source on GitHub</a> · <a href="https://github.com/dev129/feline-ui/blob/main/SOUNDS-CREDITS.md">Sound credits</a>
+</footer>
+</body>
+</html>
