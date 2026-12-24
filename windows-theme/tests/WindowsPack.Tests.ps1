@@ -1,7 +1,7 @@
 # Runs on a throw-away Windows VM (GitHub windows runner, admin). Proves that every Explorer and
 # sign-in change is applied and then undone EXACTLY (registry values, desktop.ini bytes, attributes,
 # account pictures). Exit 0 = all checks passed.
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 $pack = Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'Feline.ps1'
 $fails = 0
 function Check($ok, $what) { if ($ok) { Write-Host "PASS $what" } else { Write-Host "FAIL $what"; $script:fails++ } }

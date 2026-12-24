@@ -41,7 +41,7 @@ function Backup-Path($scope, $name) {
     Join-Path $d "$name.json"
 }
 function Save-Json($path, $obj) { ($obj | ConvertTo-Json -Depth 6) | Set-Content -Path $path -Encoding UTF8 }
-function Load-Json($path) { if (Test-Path $path) { Get-Content $path -Raw | ConvertFrom-Json } else { $null } }
+function Load-Json($path) { if (Test-Path $path) { Get-Content $path -Raw | ConvertFrom-Json | ForEach-Object { $_ } } else { $null } }   # unrolls arrays (PS 5.1)
 
 # ---------- registry value backup helpers ----------
 function Get-RegState($key, $name) {
@@ -254,7 +254,7 @@ $PicNames = @('user.png', 'user-32.png', 'user-40.png', 'user-48.png', 'user-192
 
 function Invoke-SignIn($act) {
     $mb = Backup-Path 'machine' 'signin'
-    if (-not (Test-Admin)) { $script:NeedsAdmin = $true; Say 'Sign-in: needs admin (Windows asks for permission)'; return }
+    if ($act -ne 'Status' -and -not (Test-Admin)) { $script:NeedsAdmin = $true; Say 'Sign-in: needs admin (Windows asks for permission)'; return }
     switch ($act) {
         'Status' {
             $b = Load-Json $mb
