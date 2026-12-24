@@ -27,7 +27,10 @@ for m in no yes; do
     A shell am start -W -n $PKG/.SelfTestActivity >/dev/null; sleep 6
     A pull /sdcard/Android/data/$PKG/files/selftest/widget-layout-$n.png "$OUT/widget-$n.png" >/dev/null 2>&1
     A shell am start -W -n $PKG/.MainActivity; sleep 3; shot app-$n
+    A shell uiautomator dump /sdcard/ui-$n.xml >/dev/null 2>&1; A pull /sdcard/ui-$n.xml "$OUT/ui-$n.xml" >/dev/null 2>&1
+    grep -o 'scrollable="true"[^>]*bounds="[^"]*"' "$OUT/ui-$n.xml" | head -2; A shell wm size
     for k in 2 3; do A shell input swipe 540 1700 540 500 900; sleep 2; shot app-$n-$k; done
+    A shell uiautomator dump /sdcard/ui2-$n.xml >/dev/null 2>&1; A shell cat /sdcard/ui2-$n.xml | grep -o 'text="[^"]*Me and you[^"]*"[^>]*bounds="[^"]*"' | head -1
     A shell input keyevent KEYCODE_BACK; sleep 1
     A shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT $PKG/.CatWallpaperService; sleep 6; shot wallpaper-$n
     A shell input keyevent KEYCODE_BACK; sleep 1
