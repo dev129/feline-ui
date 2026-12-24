@@ -24,6 +24,8 @@ function Tree {
   do { $added = $false; foreach ($x in $ps) { if (-not $set[[int]$x.ProcessId] -and $set[[int]$x.ParentProcessId]) { $set[[int]$x.ProcessId] = $x; $added = $true } } } while ($added)
   $set.Values
 }
+$before = @(Tree)
+if ($before.Count) { Write-Host "already running before start: $(($before | ForEach-Object Name) -join ', ')" }
 $sw = [Diagnostics.Stopwatch]::StartNew()
 if ($task) { Start-ScheduledTask -TaskPath $task.TaskPath -TaskName $task.TaskName } else { Start-Process $Exe }
 $firstWin = $null; $catWin = $null; $lastChange = 0; $prevCount = 0; $maxWin = 0; $maxProcs = 0; $cpu = 0; $read = 0
@@ -43,7 +45,7 @@ while ($sw.Elapsed.TotalSeconds -lt $Seconds) {
   $read = ($tree | ForEach-Object { [double]$_.ReadTransferCount } | Measure-Object -Sum).Sum / 1MB
 }
 $res = [ordered]@{
-  label = $Label; via = if ($task) { 'logon task' } else { 'exe' }; firstShellWindowSec = $firstWin; allShellWindowsSec = if ($firstWin) { $lastChange } else { $null }
+  label = $Label; runningBefore = $before.Count; via = if ($task) { 'logon task' } else { 'exe' }; firstShellWindowSec = $firstWin; allShellWindowsSec = if ($firstWin) { $lastChange } else { $null }
   shellWindows = $maxWin; catWindowSec = $catWin; processes = $maxProcs
   cpuSecondsFirstWindow = [math]::Round($cpu, 1); diskReadMB = [math]::Round($read, 1); windowSec = $Seconds
 }

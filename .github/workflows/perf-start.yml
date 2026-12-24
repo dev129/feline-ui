@@ -61,7 +61,15 @@ jobs:
           $v = '${{ matrix.variant }}'
           if ($v -like '*no-cat*') { Rename-Item "$env:ProgramFiles\Feline UI\catpet" 'catpet-off' }
           if ($v -like '*no-snow*') { New-Item -ItemType Directory -Force "$env:APPDATA\FelineUI" | Out-Null; '{"snow":"off"}' | Set-Content "$env:APPDATA\FelineUI\feline.json" -Encoding utf8 }
-          Start-Sleep 20
+          # make sure nothing of the app is running before the cold start (the installer may have started it)
+          for ($i = 0; $i -lt 6; $i++) {
+            Start-Sleep 5
+            $r = Get-Process feline-ui, seelen-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue
+            if (-not $r) { break }
+            Write-Host "still running: $(($r | ForEach-Object Name) -join ', ') -> stopping"
+            $r | Stop-Process -Force
+          }
+          Start-Sleep 10
       - name: Cold start
         shell: pwsh
         run: scripts/perf/startup.ps1 -TaskLike $env:TASKLIKE -Label "cold-${{ matrix.product }}-${{ matrix.rep }}" -OutFile "$env:OUT\cold.json"
