@@ -24,7 +24,7 @@ jobs:
           path: in
       - run: |
           mkdir out
-          cp in/Feline-UI_*_x64-setup.exe in/Feline-cat-portable.zip in/Feline-windows-pack.zip out/
+          cp in/Feline-UI_*_x64-setup.exe in/Feline-UI_*_x64.msi out/   # plain installers only, no zips
           # signed auto-update files (only in builds made with the release key)
           cp in/Feline-UI_*_x64-setup.exe.sig in/latest.json out/ 2>/dev/null || echo "no update files (auto-update off in this build)"
           (cd out && sha256sum * > SHA256.txt && cat SHA256.txt)

@@ -47,7 +47,8 @@
       "../windows-theme/": "windows-theme/"
     },
     "targets": [
-      "nsis"
+      "nsis",
+      "msi"
     ],
     "icon": [
       "static/icons/app/icon.ico"
@@ -86,6 +87,15 @@
           "ukrainian",
           "vietnamese"
         ]
+      },
+      "wix": {
+        "fragmentPaths": [
+          "templates/feline-msi.wxs"
+        ],
+        "componentGroupRefs": [
+          "FelineExtras"
+        ],
+        "language": "en-US"
       }
     },
     "fileAssociations": [

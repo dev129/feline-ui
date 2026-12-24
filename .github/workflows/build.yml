@@ -92,9 +92,11 @@ jobs:
       - name: Remove installers left in the build cache
         shell: pwsh
         run: Remove-Item -Recurse -Force "target/$env:TARGET/release/bundle" -ErrorAction SilentlyContinue
-      - name: Build + bundle installer
+      - name: Build + bundle installers (.exe and .msi)
         shell: pwsh
         run: |
+          # the .msi picks sluhk.dll + SHA256SUMS(.sig) from here (src/templates/feline-msi.wxs)
+          $env:FELINE_BIN_DIR = (Resolve-Path "target/$env:TARGET/release").Path
           if ($env:FELINE_SIGNED -eq "1") {
             # signed release: also make the .sig file the updater checks
             @{ bundle = @{ createUpdaterArtifacts = $true }; plugins = @{ updater = @{ pubkey = $env:FELINE_UPDATER_PUBKEY } } } | ConvertTo-Json -Depth 5 | Set-Content "$env:RUNNER_TEMP\updater.json"
@@ -111,8 +113,10 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
           Get-ChildItem "target/$env:TARGET/release/bundle/nsis/Feline*setup.exe*" | ForEach-Object { Copy-Item $_ ("out/" + ($_.Name -replace ' ', '-')) }
-          Compress-Archive -Path catpet/dist/* -DestinationPath out/Feline-cat-portable.zip
-          Compress-Archive -Path windows-theme/* -DestinationPath out/Feline-windows-pack.zip
+          # plain installers only, no zips: Feline-UI_<ver>_x64.msi next to the setup .exe
+          $msi = Get-ChildItem "target/$env:TARGET/release/bundle/msi/Feline*.msi" | Select-Object -First 1
+          if (-not $msi) { throw "no .msi was built" }
+          Copy-Item $msi.FullName "out/Feline-UI_${ver}_x64.msi"
           if ($env:FELINE_SIGNED -eq "1") {
             $exe = Get-ChildItem out/*setup.exe | Select-Object -First 1
             $sig = (Get-Content "$($exe.FullName).sig" -Raw).Trim()
@@ -132,3 +136,57 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create $env:GITHUB_REF_NAME (Get-ChildItem out).FullName --draft --title "Feline UI $env:GITHUB_REF_NAME" --notes "Unsigned build. If Windows SmartScreen warns, pick More info, then Run anyway."
+
+  msi-test:
+    # installs the .msi silently on a clean Windows VM, checks every file and the service,
+    # turns on the cat Explorer icons, then uninstalls and checks that everything is gone again
+    needs: feline-ui
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-installer
+          path: out
+      - name: Install, check, uninstall, check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Get-ChildItem out/*.msi | Select-Object -First 1).FullName
+          $dir = Join-Path $env:ProgramFiles 'Feline UI'
+          function Fail($m) { Write-Host "::error::$m"; $script:bad = $true }
+          $bad = $false
+
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$env:RUNNER_TEMP\install.log`"" -Wait -PassThru
+          Write-Host "install exit code: $($p.ExitCode)"
+          if ($p.ExitCode -notin 0, 3010) { Get-Content "$env:RUNNER_TEMP\install.log" -Tail 80; throw "msi install failed" }
+
+          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'sluhk.dll', 'SHA256SUMS', 'SHA256SUMS.sig', 'catpet\CatPet.exe', 'windows-theme\Feline.ps1', 'static') {
+            if (Test-Path (Join-Path $dir $f)) { Write-Host "OK   $f" } else { Fail "missing after install: $f" }
+          }
+          if (Test-Path (Join-Path $dir 'seelen-ui.exe')) { Fail 'old seelen-ui.exe name found' }
+          $task = Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue
+          if ($task) { Write-Host "OK   service task, runs as $($task.Principal.UserId), run level $($task.Principal.RunLevel)" } else { Fail 'service task not registered' }
+          Select-String -Path "$env:RUNNER_TEMP\install.log" -Pattern 'FelineKill|FelineSvcInstall' | Select-Object -First 6 | ForEach-Object { $_.Line }
+
+          # turn on the cat Explorer icons from the installed copy, so uninstall has something to undo
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'windows-theme\Feline.ps1') -Module Explorer -Action Apply -Quiet
+          $si = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
+          if ((Get-ItemProperty $si -ErrorAction SilentlyContinue).'3') { Write-Host 'OK   cat folder icons applied' } else { Fail 'Explorer apply did not set folder icons' }
+
+          $p = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart /l*v `"$env:RUNNER_TEMP\uninstall.log`"" -Wait -PassThru
+          Write-Host "uninstall exit code: $($p.ExitCode)"
+          if ($p.ExitCode -notin 0, 3010) { Get-Content "$env:RUNNER_TEMP\uninstall.log" -Tail 80; throw "msi uninstall failed" }
+          Select-String -Path "$env:RUNNER_TEMP\uninstall.log" -Pattern 'FelineUndo|FelineSvc' | Select-Object -First 12 | ForEach-Object { $_.Line }
+
+          if (Test-Path (Join-Path $dir 'feline-ui.exe')) { Fail 'feline-ui.exe still there after uninstall' } else { Write-Host 'OK   program files removed' }
+          if (Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue) { Fail 'service task still registered' } else { Write-Host 'OK   service task removed' }
+          if ((Get-ItemProperty $si -ErrorAction SilentlyContinue).'3') { Fail 'cat folder icons still set after uninstall' } else { Write-Host 'OK   folder icons back to Windows default' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'FelineUI\backup\explorer-user.json')) { Fail 'user folder icons not undone' } else { Write-Host 'OK   user folders back to normal' }
+          if (Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue) { Fail 'Feline processes still running' }
+          if ($bad) { throw 'MSI TEST FAILED' }
+          Write-Host 'MSI INSTALL + UNINSTALL TEST OK'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: msi-test-logs
+          path: ${{ runner.temp }}/*.log

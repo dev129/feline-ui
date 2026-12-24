@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Feline UI: MSI version of templates/installer-hooks.nsh.
+  The .msi gets the same extra files and the same setup/cleanup steps as the .exe installer:
+    - sluhk.dll, SHA256SUMS, SHA256SUMS.sig next to feline-ui.exe (FELINE_BIN_DIR = target\<triple>\release)
+    - on install: stop running copies, then register the background service ("slu-service.exe install")
+    - on uninstall: undo the Feline theme, Explorer icons and sign-in screen, stop and remove the service
+  Every step is "Return=ignore" so a failed cleanup step can never leave a half-installed app.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="FelineHookDll" Guid="*">
+        <File Id="FelineSluhkDll" Name="sluhk.dll" Source="$(env.FELINE_BIN_DIR)\sluhk.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="FelineSums" Guid="*">
+        <File Id="FelineSha256Sums" Name="SHA256SUMS" Source="$(env.FELINE_BIN_DIR)\SHA256SUMS" KeyPath="yes" />
+      </Component>
+      <Component Id="FelineSumsSig" Guid="*">
+        <File Id="FelineSha256SumsSig" Name="SHA256SUMS.sig" Source="$(env.FELINE_BIN_DIR)\SHA256SUMS.sig" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <ComponentGroup Id="FelineExtras">
+      <ComponentRef Id="FelineHookDll" />
+      <ComponentRef Id="FelineSums" />
+      <ComponentRef Id="FelineSumsSig" />
+    </ComponentGroup>
+
+    <!-- commands run hidden through WixQuietExec64 (WixUtilExtension, linked by the Tauri bundler) -->
+    <CustomAction Id="FelineKill" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="FelineSvcInstall" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="FelineUndoThemeUser" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="FelineUndoExplorerUser" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="FelineUndoExplorerMachine" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="FelineUndoSignIn" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="FelineSvcStop" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="FelineSvcUninstallUser" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="FelineSvcUninstallMachine" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="FelineKillAfterUndo" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <SetProperty Id="FelineKill" Sequence="execute" Before="FelineKill"
+      Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">NOT (REMOVE~="ALL")</SetProperty>
+    <SetProperty Id="FelineSvcInstall" Sequence="execute" Before="FelineSvcInstall"
+      Value="&quot;[INSTALLDIR]slu-service.exe&quot; install">NOT (REMOVE~="ALL")</SetProperty>
+
+    <SetProperty Id="FelineUndoThemeUser" Sequence="execute" Before="FelineUndoThemeUser"
+      Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLDIR]windows-theme\Feline.ps1&quot; -Module Theme -Action Undo -Quiet">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</SetProperty>
+    <SetProperty Id="FelineUndoExplorerUser" Sequence="execute" Before="FelineUndoExplorerUser"
+      Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLDIR]windows-theme\Feline.ps1&quot; -Module Explorer -Action Undo -Quiet">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</SetProperty>
+    <SetProperty Id="FelineUndoExplorerMachine" Sequence="execute" Before="FelineUndoExplorerMachine"
+      Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLDIR]windows-theme\Feline.ps1&quot; -Module Explorer -Action Undo -Quiet">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</SetProperty>
+    <SetProperty Id="FelineUndoSignIn" Sequence="execute" Before="FelineUndoSignIn"
+      Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLDIR]windows-theme\Feline.ps1&quot; -Module SignIn -Action Undo -Quiet">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</SetProperty>
+    <SetProperty Id="FelineSvcStop" Sequence="execute" Before="FelineSvcStop"
+      Value="&quot;[INSTALLDIR]slu-service.exe&quot; stop">REMOVE~="ALL"</SetProperty>
+    <SetProperty Id="FelineSvcUninstallUser" Sequence="execute" Before="FelineSvcUninstallUser"
+      Value="&quot;[INSTALLDIR]slu-service.exe&quot; uninstall">REMOVE~="ALL"</SetProperty>
+    <SetProperty Id="FelineSvcUninstallMachine" Sequence="execute" Before="FelineSvcUninstallMachine"
+      Value="&quot;[INSTALLDIR]slu-service.exe&quot; uninstall">REMOVE~="ALL"</SetProperty>
+    <SetProperty Id="FelineKillAfterUndo" Sequence="execute" Before="FelineKillAfterUndo"
+      Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">REMOVE~="ALL"</SetProperty>
+
+    <InstallExecuteSequence>
+      <!-- install / upgrade -->
+      <Custom Action="FelineKill" After="InstallInitialize">NOT (REMOVE~="ALL")</Custom>
+      <Custom Action="FelineSvcInstall" After="InstallFiles">NOT (REMOVE~="ALL")</Custom>
+      <!-- uninstall: undo Windows changes while Feline.ps1 still exists, then stop and remove the service -->
+      <Custom Action="FelineUndoThemeUser" After="InstallInitialize">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="FelineUndoExplorerUser" After="FelineUndoThemeUser">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="FelineUndoExplorerMachine" After="FelineUndoExplorerUser">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="FelineUndoSignIn" After="FelineUndoExplorerMachine">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="FelineSvcStop" After="FelineUndoSignIn">REMOVE~="ALL"</Custom>
+      <Custom Action="FelineSvcUninstallUser" After="FelineSvcStop">REMOVE~="ALL"</Custom>
+      <Custom Action="FelineSvcUninstallMachine" After="FelineSvcUninstallUser">REMOVE~="ALL"</Custom>
+      <Custom Action="FelineKillAfterUndo" After="FelineSvcUninstallMachine">REMOVE~="ALL"</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>
