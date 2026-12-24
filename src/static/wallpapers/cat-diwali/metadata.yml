@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-diwali"
+type: layered
+metadata:
+  displayName: "Feline UI: Diwali lights"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

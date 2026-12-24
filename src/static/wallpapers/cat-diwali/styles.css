@@ -1,0 +1,3 @@
+svg{width:100vw;height:100vh;display:block}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.25}}.star{animation:twinkle 4s ease-in-out infinite}.s1{animation-delay:1s}.s2{animation-delay:2s}.s3{animation-delay:3s}
+@keyframes flick{0%,100%{transform:scale(1,1)}50%{transform:scale(.85,1.12)}}.flame{animation:flick .9s ease-in-out infinite}

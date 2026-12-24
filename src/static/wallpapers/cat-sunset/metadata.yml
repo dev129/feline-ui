@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-sunset"
+type: layered
+metadata:
+  displayName: "Feline UI: Rooftop sunset"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

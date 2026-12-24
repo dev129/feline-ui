@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-rainy"
+type: layered
+metadata:
+  displayName: "Feline UI: Rainy window"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

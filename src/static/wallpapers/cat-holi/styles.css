@@ -1,0 +1,2 @@
+svg{width:100vw;height:100vh;display:block}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-20px)}}.puff{animation:drift 9s ease-in-out infinite}.p1{animation-delay:-3s}.p2{animation-delay:-6s}

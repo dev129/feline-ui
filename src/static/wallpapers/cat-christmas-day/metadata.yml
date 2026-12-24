@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-christmas-day"
+type: layered
+metadata:
+  displayName: "Feline UI: Christmas morning"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

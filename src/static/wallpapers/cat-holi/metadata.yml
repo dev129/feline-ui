@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-holi"
+type: layered
+metadata:
+  displayName: "Feline UI: Holi colours"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

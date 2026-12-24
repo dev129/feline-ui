@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-catday"
+type: layered
+metadata:
+  displayName: "Feline UI: Cat Day parade"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

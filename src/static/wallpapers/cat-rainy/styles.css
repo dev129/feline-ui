@@ -1,0 +1,2 @@
+svg{width:100vw;height:100vh;display:block}
+@keyframes rain{from{transform:translateY(-200px)}to{transform:translateY(1200px)}}.drop{animation:rain 1.6s linear infinite}.d1{animation-delay:-.5s;animation-duration:1.9s}.d2{animation-delay:-1s;animation-duration:1.3s}
