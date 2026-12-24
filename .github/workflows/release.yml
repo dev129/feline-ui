@@ -1,0 +1,58 @@
+name: Publish release
+
+# Publishes a finished, verified build as a public GitHub Release (direct download, no login).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the Repack installer artifact run"
+        required: true
+      tag:
+        description: "Release tag, e.g. v2.9.1"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-v2-installer
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          ls -la out
+          cat > notes.md <<'NOTES'
+          ## Feline UI v2 🐾
+
+          **Download `Feline-UI_2.9.1_x64-setup.exe` below** and double-click it (Windows 10/11).
+
+          Windows may say "Windows protected your PC" because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
+
+          ### New in v2
+          - Feline UI name everywhere, installs next to Seelen UI
+          - Glass (frosted, see-through) dock, top bar and menus
+          - 8 new wallpapers: Christmas morning & night, New Year, Diwali, Holi, Cat Day, rainy window, rooftop sunset
+          - Occasions: wallpaper and cat outfit change by themselves (offline)
+          - The cat lives in a corner, asks for food and play, purrs when stroked, sleeps when tapped
+          - Pip the mouse runs by and the cat chases it
+          - 3 games: Laser Dot, Catch the Mice, Yarn Toss
+          - Feline Settings dialog (Cat, Look, Windows, Occasions, About)
+          - Cat File Explorer (folder + drive icons) and cat sign-in screen, each with exact one-click undo
+          - Real cat recordings (CC0 / CC BY / public domain), credited in SOUNDS-CREDITS.md
+
+          Built on [Seelen UI](https://github.com/eythaann/seelen-ui) by eythaann and contributors (AGPL-3.0).
+          Guide for non-coders: see the README. Checksums: SHA256.txt.
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --target main --title "Feline UI $TAG" --notes-file notes.md --latest
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring) + " " + .url)'
