@@ -1,17 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Two cat pictures: dark outline for the light widget, light outline for the dark widget. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="horizontal" android:padding="8dp" android:gravity="center_vertical"
+    android:orientation="horizontal" android:padding="10dp" android:gravity="center_vertical"
     android:background="@drawable/widget_bg">
     <ImageView android:id="@+id/w_cat" android:layout_width="0dp" android:layout_height="match_parent"
-        android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="@string/widget_name" />
+        android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="@string/widget_name"
+        android:visibility="visible" />
+    <ImageView android:id="@+id/w_cat_n" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="@string/widget_name"
+        android:visibility="gone" />
     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="center_horizontal" android:paddingStart="6dp">
+        android:orientation="vertical" android:gravity="center_horizontal" android:paddingStart="8dp">
         <TextView android:id="@+id/w_mood" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" />
-        <Button android:id="@+id/w_feed" android:layout_width="wrap_content" android:layout_height="40dp"
-            android:text="Feed" android:textSize="12sp" />
-        <Button android:id="@+id/w_play" android:layout_width="wrap_content" android:layout_height="40dp"
-            android:text="Play" android:textSize="12sp" />
+            android:textColor="@color/widget_text" android:textSize="13sp" android:maxLines="2" android:paddingBottom="4dp" />
+        <TextView android:id="@+id/w_feed" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="84dp" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+            android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginTop="4dp"
+            android:background="@drawable/widget_btn" android:textColor="#FFFFFF" android:textSize="13sp"
+            android:text="@string/w_feed" />
+        <TextView android:id="@+id/w_play" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="84dp" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+            android:paddingTop="7dp" android:paddingBottom="7dp" android:layout_marginTop="6dp"
+            android:background="@drawable/widget_btn2" android:textColor="@color/widget_btn2_text" android:textSize="13sp"
+            android:text="@string/w_play" />
     </LinearLayout>
 </LinearLayout>

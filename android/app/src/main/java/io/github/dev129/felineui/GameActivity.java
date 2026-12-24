@@ -44,7 +44,7 @@ public class GameActivity extends Activity {
             text.setTextAlign(Paint.Align.CENTER);
             text.setTextSize(22 * dp);
             floor.setColor(0xFF2A2430);
-            frames = CatArt.frames(state.breed(), state.christmas());
+            frames = CatArt.frames(state.breed(), state.christmas(), true);
             Sfx.init(c);
         }
 

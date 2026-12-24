@@ -1,0 +1,9 @@
+<resources>
+    <style name="Feline" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#F28C38</item>
+        <item name="android:colorAccent">#F28C38</item>
+        <item name="android:windowBackground">#1B1726</item>
+        <item name="android:statusBarColor">#1B1726</item>
+        <item name="android:navigationBarColor">#1B1726</item>
+    </style>
+</resources>

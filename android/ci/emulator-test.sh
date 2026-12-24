@@ -20,12 +20,29 @@ A pull /sdcard/Android/data/$PKG/files/selftest "$OUT/selftest" >/dev/null || ec
 cat "$OUT/selftest/results.txt" || true
 grep -q "RESULT PASS" "$OUT/selftest/results.txt" 2>/dev/null || { echo "SELFTEST FAILED"; fail=1; }
 
+echo "== light and dark mode (Android 10+ has a system dark mode)"
+for m in no yes; do
+  if A shell cmd uimode night $m >/dev/null 2>&1; then
+    n=$([ $m = yes ] && echo dark || echo light); sleep 2
+    A shell am start -W -n $PKG/.SelfTestActivity >/dev/null; sleep 6
+    A pull /sdcard/Android/data/$PKG/files/selftest/widget-layout-$n.png "$OUT/widget-$n.png" >/dev/null 2>&1
+    A shell am start -W -n $PKG/.MainActivity; sleep 3; shot app-$n
+    A shell input swipe 500 1600 500 500 300; sleep 2; shot app-$n-2
+    A shell input swipe 500 1600 500 300 300; sleep 2; shot app-$n-3
+    A shell input keyevent KEYCODE_BACK; sleep 1
+    A shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT $PKG/.CatWallpaperService; sleep 6; shot wallpaper-$n
+    A shell input keyevent KEYCODE_BACK; sleep 1
+  else echo "no system dark mode on API $API"; fi
+done
+A shell cmd uimode night no >/dev/null 2>&1
+
 echo "== floating cat (started from the app, like a real tap)"
 A shell am start -W -n $PKG/.MainActivity --ez start_cat true; sleep 4; shot app
 A shell input keyevent KEYCODE_HOME; sleep 5
 A shell dumpsys window windows > "$OUT/windows.txt"
 if grep -q "$PKG" "$OUT/windows.txt" && A shell dumpsys activity services $PKG | grep -q "CatOverlayService"; then echo "overlay window + service: OK"; else echo "OVERLAY MISSING"; fail=1; fi
 shot home-with-cat; sleep 3; shot home-with-cat-2
+if A shell cmd uimode night yes >/dev/null 2>&1; then sleep 4; shot home-with-cat-dark; A shell cmd uimode night no >/dev/null 2>&1; sleep 2; fi
 A shell dumpsys meminfo $PKG > "$OUT/meminfo.txt"; grep -E "TOTAL" "$OUT/meminfo.txt" | head -2
 
 echo "== live wallpaper preview"

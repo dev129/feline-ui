@@ -18,7 +18,7 @@ final class CatArt {
     static final int FRAMES = 17;
 
     // palette indexes
-    static final byte T = 0, INK = 1, FUR = 2, LIGHT = 3, MARK = 4, EYE = 5, PINK = 6, SHINE = 7, POINT = 8, PATCH = 9, RED = 10, SNOW = 11;
+    static final byte T = 0, INK = 1, FUR = 2, LIGHT = 3, MARK = 4, EYE = 5, PINK = 6, SHINE = 7, POINT = 8, PATCH = 9, RED = 10, SNOW = 11, OUTLINE = 12;
 
     static final int PLAIN = 0, TABBY = 1, CALICO = 2, SIAMESE = 3;
 
@@ -38,19 +38,26 @@ final class CatArt {
         new Breed("Indian Street Cat", TABBY, 0xC8A27A, 0xF1E3CF, 0x9A7652, 0xC9A227, 0xC8A27A, 0x8A6A4C),
     };
 
-    static int[] palette(Breed b) {
-        return new int[]{0, 0x2A1F26, b.rgb[0], b.rgb[1], b.rgb[2], b.rgb[3], 0xFF8FAB, 0xFFFFFF, b.rgb[4], b.rgb[5], 0xD62839, 0xFFFFFF};
+    static final int INK_RGB = 0x2A1F26, GLOW_RGB = 0xFFF1E4;
+
+    /** glow = light outline so the cat stays visible on dark backgrounds (dark mode, night, cover). */
+    static int[] palette(Breed b, boolean glow) {
+        return new int[]{0, INK_RGB, b.rgb[0], b.rgb[1], b.rgb[2], b.rgb[3], 0xFF8FAB, 0xFFFFFF, b.rgb[4], b.rgb[5], 0xD62839, 0xFFFFFF, glow ? GLOW_RGB : INK_RGB};
     }
+
+    static int[] palette(Breed b) { return palette(b, false); }
 
     private static final Map<String, Bitmap[]> CACHE = new HashMap<>();
 
     /** Frames for one breed, index [frame*2 + (mirror?1:0)]. 1 px per grid cell; scale when drawing. */
-    static synchronized Bitmap[] frames(int breed, boolean hat) {
-        String key = breed + "|" + hat;
+    static Bitmap[] frames(int breed, boolean hat) { return frames(breed, hat, false); }
+
+    static synchronized Bitmap[] frames(int breed, boolean hat, boolean glow) {
+        String key = breed + "|" + hat + "|" + glow;
         Bitmap[] hit = CACHE.get(key);
         if (hit != null) return hit;
         Breed b = BREEDS[Math.max(0, Math.min(BREEDS.length - 1, breed))];
-        int[] pal = palette(b);
+        int[] pal = palette(b, glow);
         Bitmap[] out = new Bitmap[FRAMES * 2];
         for (int f = 0; f < FRAMES; f++) {
             byte[][] g = frame(f, b.pattern, hat);
@@ -252,7 +259,7 @@ final class CatArt {
             if (g[y][x] != T) continue;
             add[y][x] = (x > 0 && g[y][x - 1] > INK) || (x < W - 1 && g[y][x + 1] > INK) || (y > 0 && g[y - 1][x] > INK) || (y < H - 1 && g[y + 1][x] > INK);
         }
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (add[y][x]) g[y][x] = INK;
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (add[y][x]) g[y][x] = OUTLINE;
     }
 
     private CatArt() {}

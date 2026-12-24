@@ -63,6 +63,24 @@ public class SelfTestActivity extends Activity {
             check("widget picture drawn", opaque(widget) > 1000);
             save(widget, new File(dir, "widget.png"));
 
+            // 2b. the real widget layout, as the home screen would show it in the current light/dark mode
+            String mode = Look.phoneDark(this) ? "dark" : "light";
+            android.widget.FrameLayout host = new android.widget.FrameLayout(this);
+            android.view.View wv = CatWidget.views(this, false).apply(this, host);
+            int ww = (int) (300 * getResources().getDisplayMetrics().density), wh = (int) (150 * getResources().getDisplayMetrics().density);
+            wv.measure(android.view.View.MeasureSpec.makeMeasureSpec(ww, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(wh, android.view.View.MeasureSpec.EXACTLY));
+            wv.layout(0, 0, ww, wh);
+            Bitmap wb = Bitmap.createBitmap(ww, wh, Bitmap.Config.ARGB_8888);
+            Canvas wc = new Canvas(wb);
+            wc.drawColor(Look.phoneDark(this) ? 0xFF101018 : 0xFF6FA8DC);
+            wv.draw(wc);
+            check("widget layout drawn (" + mode + ")", opaque(wb) == ww * wh);
+            save(wb, new File(dir, "widget-layout-" + mode + ".png"));
+
+            // 2c. light outline only where it's needed
+            int[] lightPal = CatArt.palette(CatArt.BREEDS[1], false), darkPal = CatArt.palette(CatArt.BREEDS[1], true);
+            check("black cat gets a light outline on dark backgrounds", lightPal[CatArt.OUTLINE] == CatArt.INK_RGB && darkPal[CatArt.OUTLINE] == CatArt.GLOW_RGB);
+
             // 3. sounds packed and readable
             int[] raw = {R.raw.meow, R.raw.mew, R.raw.mrrp, R.raw.purr, R.raw.meow_hungry};
             for (int r : raw) {

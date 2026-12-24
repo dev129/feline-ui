@@ -54,7 +54,7 @@ final class CoverRenderer {
         for (int i = 0; i < 60; i++) { snowX[i] = rnd.nextFloat() * w; snowY[i] = rnd.nextFloat() * h; snowV[i] = 20 + rnd.nextFloat() * 50; }
     }
 
-    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas); }
+    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas, true); }
 
     boolean animated() { return xmas; }
 

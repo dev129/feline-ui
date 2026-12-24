@@ -13,6 +13,8 @@ import java.util.Random;
 /** Home screen scene: sky that follows the time of day, a floor, and the cat living on it. */
 final class WallpaperRenderer {
     private final CatState state;
+    private final Context ctx;
+    private boolean night, lastDark;
     private final Paint sky = new Paint(), floor = new Paint(), dot = new Paint(Paint.ANTI_ALIAS_FLAG);
     CatActor cat;
     private Bitmap[] frames;
@@ -22,7 +24,7 @@ final class WallpaperRenderer {
     private final Random rnd = new Random(3);
     private float[] sx, sy, sv;
 
-    WallpaperRenderer(Context c) { state = new CatState(c); dp = c.getResources().getDisplayMetrics().density; }
+    WallpaperRenderer(Context c) { ctx = c; state = new CatState(c); dp = c.getResources().getDisplayMetrics().density; }
 
     void resize(int width, int height, long now) {
         w = width; h = height;
@@ -36,7 +38,16 @@ final class WallpaperRenderer {
         reload();
     }
 
-    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas); skyHour = -1; }
+    void reload() { xmas = state.christmas(); skyHour = -1; makeSky(); }
+
+    /**
+     * Dark mode on = night scene, light mode = day scene (like the Windows Christmas wallpaper).
+     * Android 8/9 have no dark mode, so there (with "Like my phone") the sky follows the clock.
+     */
+    private boolean wantNight(int hr) {
+        if (Look.choice(ctx) != Look.AUTO || android.os.Build.VERSION.SDK_INT >= 29) return Look.dark(ctx);
+        return hr >= 19 || hr < 6;
+    }
 
     boolean animated() { return xmas || cat.moving(); }
 
@@ -50,16 +61,21 @@ final class WallpaperRenderer {
     private void makeSky() {
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         skyHour = hr;
+        night = wantNight(hr);
+        boolean sunset = !night && Look.choice(ctx) == Look.AUTO && android.os.Build.VERSION.SDK_INT < 29 && hr >= 17;
         int top, bottom;
-        if (hr >= 6 && hr < 17) { top = 0xFF7EC8F2; bottom = 0xFFFDE7C8; }
-        else if (hr >= 17 && hr < 19) { top = 0xFF5B3C88; bottom = 0xFFF28C38; }
-        else { top = 0xFF0E1230; bottom = 0xFF2D2350; }
-        sky.setShader(new LinearGradient(0, 0, 0, h, top, bottom, Shader.TileMode.CLAMP));
-        floor.setColor(xmas ? 0xFFF1F4FA : (hr >= 6 && hr < 19 ? 0xFF9BC47A : 0xFF2A3A2E));
+        if (night) { top = 0xFF0E1230; bottom = 0xFF2D2350; }
+        else if (sunset) { top = 0xFF5B3C88; bottom = 0xFFF28C38; }
+        else { top = 0xFF7EC8F2; bottom = 0xFFFDE7C8; }
+        sky.setShader(new LinearGradient(0, 0, 0, Math.max(1, h), top, bottom, Shader.TileMode.CLAMP));
+        floor.setColor(xmas ? (night ? 0xFFB9C3DA : 0xFFF1F4FA) : (night ? 0xFF2A3A2E : 0xFF9BC47A));
+        frames = CatArt.frames(state.breed(), xmas, night);
     }
 
     long draw(Canvas c, long now, long dtMs) {
         if (cat == null) return 1000;
+        boolean d = Look.dark(ctx);
+        if (d != lastDark) { lastDark = d; skyHour = -1; }
         if (skyHour != Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) makeSky();
         c.drawRect(0, 0, w, h, sky);
         c.drawRect(0, h * 0.80f, w, h, floor);

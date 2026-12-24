@@ -6,4 +6,6 @@
     <string name="tile_name">Feline cat</string>
     <string name="widget_name">Feline cat</string>
     <string name="channel_name">Floating cat</string>
+    <string name="w_feed">🐟 Feed</string>
+    <string name="w_play">🔴 Play</string>
 </resources>

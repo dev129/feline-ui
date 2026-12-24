@@ -1,12 +1,29 @@
 <resources>
-    <style name="Feline" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorPrimary">#C0392B</item>
+    <!-- Light by default; values-night/themes.xml turns "Feline" dark when the phone is in dark mode. -->
+    <style name="Feline" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#F28C38</item>
         <item name="android:colorAccent">#F28C38</item>
-        <item name="android:windowBackground">#1E1A22</item>
-        <item name="android:statusBarColor">#1E1A22</item>
-        <item name="android:navigationBarColor">#1E1A22</item>
+        <item name="android:windowBackground">#FFF4E6</item>
+        <item name="android:statusBarColor">#FFF4E6</item>
+        <item name="android:navigationBarColor">#FFF4E6</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Feline.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#F28C38</item>
+        <item name="android:colorAccent">#F28C38</item>
+        <item name="android:windowBackground">#FFF4E6</item>
+        <item name="android:statusBarColor">#FFF4E6</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Feline.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#F28C38</item>
+        <item name="android:colorAccent">#F28C38</item>
+        <item name="android:windowBackground">#1B1726</item>
+        <item name="android:statusBarColor">#1B1726</item>
+        <item name="android:navigationBarColor">#1B1726</item>
     </style>
     <style name="Feline.Full" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">#000000</item>
+        <item name="android:colorAccent">#F28C38</item>
     </style>
 </resources>

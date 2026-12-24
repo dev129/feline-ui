@@ -127,7 +127,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
     }
 
     private void loadArt() {
-        frames = CatArt.frames(state.breed(), state.christmas());
+        frames = CatArt.frames(state.breed(), state.christmas(), Look.dark(this));
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -172,7 +172,8 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
 
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
-        if (cat != null) { measureScreen(); cat.x = CatActor.clamp(cat.x, 0, maxX); cat.y = Math.min(cat.y, floorY); move(); }
+        if (cat != null) { measureScreen(); cat.x = CatActor.clamp(cat.x, 0, maxX); cat.y = Math.min(cat.y, floorY); move(); loadArt(); view.invalidate(); }
+        CatWidget.updateAll(this);   // dark mode switched: redraw the widget cat too
     }
 
     private void schedule(long ms) { handler.removeCallbacks(loop); handler.postDelayed(loop, ms); }
@@ -202,7 +203,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
 
     @Override public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
         if (view == null || key == null) return;
-        if (key.equals("breed") || key.equals("christmas")) { loadArt(); view.invalidate(); }
+        if (key.equals("breed") || key.equals("christmas") || key.equals("look")) { loadArt(); view.invalidate(); }
         if (key.equals("size")) {
             float oldX = cat.x;
             cat = new CatActor(state.size() * dp, SystemClock.uptimeMillis());

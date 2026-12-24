@@ -8,18 +8,26 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -30,17 +38,21 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** One simple screen: show the cat, switch features on, pick the look. */
+/** One cosy screen: the cat says hi, then rounded cards for everything it can do. */
 public class MainActivity extends Activity {
     static final String EXTRA_START = "start_cat";
     private CatState state;
+    private Look.Pal pal;
     private ImageView preview;
-    private TextView mood;
-    private Button floatBtn;
-    private boolean wantStart;
+    private TextView bubble, mood;
+    private TextView floatBtn;
+    private boolean wantStart, uiDark;
     private float dp;
 
     @Override protected void onCreate(Bundle b) {
+        int look = Look.choice(this);
+        if (look == Look.LIGHT) setTheme(R.style.Feline_Light);
+        else if (look == Look.DARK) setTheme(R.style.Feline_Dark);
         super.onCreate(b);
         state = new CatState(this);
         dp = getResources().getDisplayMetrics().density;
@@ -57,123 +69,234 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (uiDark != Look.dark(this)) { recreate(); return; }
         if (wantStart && Settings.canDrawOverlays(this)) { wantStart = false; startFloating(false); }
         refresh();
+        CatWidget.updateAll(this);
     }
 
     private int px(float v) { return (int) (v * dp); }
 
-    private TextView label(LinearLayout root, String s, float size, boolean bold) {
+    private GradientDrawable round(int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radiusDp * dp);
+        return g;
+    }
+
+    private TextView text(ViewGroup parent, String s, float size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextColor(Color.WHITE);
+        t.setTextColor(color);
         t.setTextSize(size);
-        if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
-        t.setPadding(0, px(14), 0, px(4));
-        root.addView(t);
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        parent.addView(t);
         return t;
     }
 
-    private Button button(LinearLayout root, String s, View.OnClickListener l) {
-        Button btn = new Button(this);
+    /** Rounded pill button. main = orange, otherwise a soft peach / plum one. */
+    private TextView pill(ViewGroup parent, String s, boolean main, View.OnClickListener l) {
+        TextView btn = new TextView(this);
         btn.setText(s);
-        btn.setAllCaps(false);
+        btn.setTextSize(16);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        btn.setTextColor(main ? pal.accentText : pal.softText);
+        btn.setBackground(round(main ? pal.accent : pal.soft, 999));
+        btn.setPadding(px(18), px(13), px(18), px(13));
+        btn.setClickable(true);
+        btn.setFocusable(true);
         btn.setOnClickListener(l);
-        root.addView(btn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = px(10);
+        parent.addView(btn, lp);
         return btn;
     }
 
-    private void toggle(LinearLayout root, String s, boolean on, CompoundButton.OnCheckedChangeListener l) {
-        Switch sw = new Switch(this);
-        sw.setText(s);
-        sw.setTextColor(Color.WHITE);
-        sw.setChecked(on);
-        sw.setOnCheckedChangeListener(l);
-        sw.setPadding(0, px(8), 0, px(8));
-        root.addView(sw);
+    private LinearLayout card(LinearLayout root, String title, String line) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(round(pal.card, 26));
+        c.setElevation(pal.dark ? 0 : px(2));
+        c.setPadding(px(18), px(16), px(18), px(18));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = px(16);
+        root.addView(c, lp);
+        text(c, title, 19, pal.text, true);
+        if (line != null) { TextView t = text(c, line, 14, pal.sub, false); t.setPadding(0, px(2), 0, 0); }
+        return c;
     }
 
+    private void toggle(ViewGroup parent, String s, boolean on, CompoundButton.OnCheckedChangeListener l) {
+        Switch sw = new Switch(this);
+        sw.setText(s);
+        sw.setTextColor(pal.text);
+        sw.setTextSize(15);
+        sw.setChecked(on);
+        sw.setOnCheckedChangeListener(l);
+        sw.setPadding(0, px(10), 0, px(4));
+        parent.addView(sw);
+    }
+
+    private void choices(ViewGroup parent, String[] labels, int selected, RadioGroup.OnCheckedChangeListener l) {
+        RadioGroup g = new RadioGroup(this);
+        g.setOrientation(RadioGroup.HORIZONTAL);
+        ColorStateList tint = ColorStateList.valueOf(pal.accent);
+        for (int i = 0; i < labels.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setText(labels[i]);
+            rb.setTextColor(pal.text);
+            rb.setButtonTintList(tint);
+            rb.setTag(i);
+            rb.setPadding(0, 0, px(10), 0);
+            g.addView(rb);
+            if (i == selected) rb.setChecked(true);
+        }
+        g.setOnCheckedChangeListener(l);
+        g.setPadding(0, px(6), 0, px(2));
+        parent.addView(g);
+    }
+
+    @SuppressWarnings("deprecation")
     private void buildUi() {
+        uiDark = Look.dark(this);
+        pal = new Look.Pal(uiDark);
+        getWindow().setStatusBarColor(pal.bg);
+        if (uiDark || Build.VERSION.SDK_INT >= 27) getWindow().setNavigationBarColor(pal.bg);
+        if (!uiDark) getWindow().getDecorView().setSystemUiVisibility(lightBars());
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(new PawBackground(pal.bg, pal.paw, dp));
+        frame.setFitsSystemWindows(true);   // keep cards clear of the status bar (Android 15 draws edge to edge)
         ScrollView sv = new ScrollView(this);
+        frame.addView(sv);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(px(20), px(24), px(20), px(32));
+        root.setPadding(px(18), px(18), px(18), px(36));
         sv.addView(root);
 
-        label(root, "Feline UI 🐾", 28, true);
+        // ---- hero: the cat says hi
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        GradientDrawable hg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pal.heroTop, pal.heroBottom});
+        hg.setCornerRadius(30 * dp);
+        hero.setBackground(hg);
+        hero.setPadding(px(16), px(18), px(16), px(18));
+        root.addView(hero);
+        TextView title = text(hero, "Feline UI 🐾", 26, pal.text, true);
+        title.setGravity(Gravity.CENTER);
+        bubble = text(hero, "", 16, pal.bubbleText, false);
+        bubble.setBackground(round(pal.bubble, 20));
+        bubble.setPadding(px(16), px(10), px(16), px(10));
+        bubble.setGravity(Gravity.CENTER);
+        ((LinearLayout.LayoutParams) bubble.getLayoutParams()).topMargin = px(12);
         preview = new ImageView(this);
-        preview.setOnClickListener(v -> { Sfx.meow(this); showFrame(CatArt.MEOW); preview.postDelayed(this::refresh, 900); });
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(px(200), px(190));
-        pl.gravity = Gravity.CENTER_HORIZONTAL;
-        root.addView(preview, pl);
-        mood = label(root, "", 16, false);
-        mood.setGravity(Gravity.CENTER_HORIZONTAL);
+        preview.setContentDescription("Your cat. Tap to pet.");
+        preview.setOnClickListener(v -> {
+            Sfx.meow(this);
+            showFrame(CatArt.MEOW);
+            bubble.setText("Meow! 💕 Thank you for the pets");
+            preview.postDelayed(this::refresh, 1400);
+        });
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(px(190), px(180));
+        pl.topMargin = px(6);
+        hero.addView(preview, pl);
+        mood = text(hero, "", 14, pal.softText, true);
+        mood.setBackground(round(pal.chip, 999));
+        mood.setPadding(px(14), px(6), px(14), px(6));
 
-        label(root, "Your cat", 18, true);
-        floatBtn = button(root, "Show floating cat", v -> {
+        // ---- your cat
+        LinearLayout you = card(root, "🐾 Me and you", "I walk along the bottom of your screen, over any app. Tap me and I'll meow.");
+        floatBtn = pill(you, "", true, v -> {
             if (CatOverlayService.running) { CatOverlayService.stop(this); floatBtn.postDelayed(this::refresh, 300); }
             else startFloating(true);
         });
-        button(root, "Feed the cat 🐟", v -> { state.feed(); Sfx.purr(this); CatWidget.updateAll(this); refresh(); });
-        button(root, "Play Laser Dot 🔴", v -> startActivity(new Intent(this, GameActivity.class)));
+        pill(you, "🐟  Feed me", false, v -> {
+            state.feed(); Sfx.purr(this); CatWidget.updateAll(this);
+            bubble.setText("Yum yum! Purrrr… 🐟"); showFrame(CatArt.MEOW); preview.postDelayed(this::refresh, 1600);
+        });
+        pill(you, "🔴  Play Laser Dot with me", false, v -> startActivity(new Intent(this, GameActivity.class)));
 
-        label(root, "Cat Cover", 18, true);
-        button(root, "Cat Cover now", v -> startActivity(new Intent(this, CoverActivity.class)));
-        button(root, "Use Cat Cover while charging (screen saver)", v -> {
+        // ---- cover
+        LinearLayout cover = card(root, "🌙 Cat Cover", "I nap on your screen with the time, and your battery is my milk bowl.");
+        pill(cover, "😴  Cat Cover now", true, v -> startActivity(new Intent(this, CoverActivity.class)));
+        pill(cover, "🔌  Use it while charging", false, v -> {
             try { startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS)); toast("Pick \"Feline Cat Cover\", then turn on \"While charging\"."); }
             catch (ActivityNotFoundException e) { toast("This phone hides the screen saver setting. Use \"Cat Cover now\" instead."); }
         });
 
-        label(root, "Home screen", 18, true);
-        button(root, "Set cat live wallpaper", v -> setWallpaper());
-        TextView tip = label(root, "Widget: long-press your home screen > Widgets > Feline UI.\nQuick Settings tile: pull down twice > edit (pencil) > drag \"Feline cat\" in.", 13, false);
-        tip.setTextColor(0xB3FFFFFF);
+        // ---- home screen
+        LinearLayout home = card(root, "🏡 Your home screen", "Let me live on your wallpaper, or keep me in a widget.");
+        pill(home, "🖼️  Set me as live wallpaper", true, v -> setWallpaper());
+        TextView tip = text(home, "Widget: long-press your home screen > Widgets > Feline UI.\nQuick tile: pull down twice > edit (pencil) > drag \"Feline cat\" in.", 13, pal.sub, false);
+        tip.setPadding(0, px(10), 0, 0);
 
-        label(root, "Look", 18, true);
+        // ---- look
+        LinearLayout look = card(root, "🎨 How I look", null);
+        text(look, "Breed", 14, pal.sub, true).setPadding(0, px(10), 0, 0);
         Spinner breeds = new Spinner(this);
         String[] names = new String[CatArt.BREEDS.length];
         for (int i = 0; i < names.length; i++) names[i] = CatArt.BREEDS[i].name;
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names);
+        ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, names) {
+            @Override public View getView(int pos, View cv, ViewGroup parent) {
+                View v = super.getView(pos, cv, parent);
+                if (v instanceof TextView) { ((TextView) v).setTextColor(pal.text); ((TextView) v).setTextSize(16); }
+                return v;
+            }
+        };
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         breeds.setAdapter(ad);
         breeds.setSelection(state.breed());
+        breeds.setBackground(round(pal.soft, 16));
+        breeds.setPadding(px(10), px(6), px(10), px(6));
         breeds.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
                 if (pos != state.breed()) { state.setBreed(pos); CatWidget.updateAll(MainActivity.this); refresh(); }
             }
             @Override public void onNothingSelected(AdapterView<?> p) { }
         });
-        root.addView(breeds);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.topMargin = px(6);
+        look.addView(breeds, sl);
 
-        RadioGroup size = new RadioGroup(this);
-        size.setOrientation(RadioGroup.HORIZONTAL);
-        String[] sizes = {"Small", "Medium", "Large"};
-        for (int i = 0; i < 3; i++) {
-            RadioButton rb = new RadioButton(this);
-            rb.setId(View.generateViewId());
-            rb.setText(sizes[i]);
-            rb.setTextColor(Color.WHITE);
-            rb.setTag(i + 2);
-            size.addView(rb);
-            if (state.size() == i + 2) rb.setChecked(true);
-        }
-        size.setOnCheckedChangeListener((g, id) -> { View rb = g.findViewById(id); if (rb != null) state.setSize((Integer) rb.getTag()); });
-        root.addView(size);
-
-        toggle(root, "Meow sounds (quiet when the phone is on silent)", state.sounds(), (c, on) -> state.setSounds(on));
-        toggle(root, "Purr vibration", state.haptics(), (c, on) -> state.setHaptics(on));
-        toggle(root, "Christmas hat and snow (18 Dec – 1 Jan)", state.christmasOn(), (c, on) -> {
+        text(look, "Size", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
+        choices(look, new String[]{"Small", "Medium", "Large"}, state.size() - 2, (g, id) -> {
+            View rb = g.findViewById(id);
+            if (rb != null) state.setSize((Integer) rb.getTag() + 2);
+        });
+        text(look, "Light or dark", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
+        choices(look, new String[]{"Like my phone", "Light", "Dark"}, Look.choice(this), (g, id) -> {
+            View rb = g.findViewById(id);
+            if (rb == null) return;
+            Look.setChoice(this, (Integer) rb.getTag());
+            CatWidget.updateAll(this);
+            if (Look.dark(this) != uiDark) recreate();
+        });
+        toggle(look, "Meow sounds (quiet when your phone is on silent)", state.sounds(), (c, on) -> state.setSounds(on));
+        toggle(look, "Purr vibration", state.haptics(), (c, on) -> state.setHaptics(on));
+        toggle(look, "Christmas hat and snow (18 Dec – 1 Jan)", state.christmasOn(), (c, on) -> {
             state.setChristmasOn(on); CatWidget.updateAll(this); refresh();
         });
 
-        button(root, "About and credits", v -> new AlertDialog.Builder(this).setTitle("Feline UI for Android " + version())
+        TextView about = pill(root, "💛  About me and credits", false, v -> new AlertDialog.Builder(this).setTitle("Feline UI for Android " + version())
                 .setMessage("Free and open source (AGPL-3.0): github.com/dev129/feline-ui\n\n"
                         + "Nothing leaves your phone: no internet permission, no tracking.\n\n"
                         + "Cat sounds: Siamese meow by freemaster2 (CC0); British Shorthair meows by PantheraLeo1359531 (CC BY 4.0); "
                         + "short meow by Tsester (CC0); purr of \"Whiskers\" by Adam Cuerden (public domain). All from Wikimedia Commons, trimmed and normalised.\n\n"
-                        + "Pixel cats: original art made for Feline UI.")
-                .setPositiveButton("OK", null).show());
+                        + "Pixel cats: original art made for Feline UI. Made with love for every cat person. 🐾")
+                .setPositiveButton("Purr-fect", null).show());
+        ((LinearLayout.LayoutParams) about.getLayoutParams()).topMargin = px(18);
 
-        setContentView(sv);
+        setContentView(frame);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static int lightBars() {
+        int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 27) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        return f;
     }
 
     private String version() {
@@ -181,14 +304,20 @@ public class MainActivity extends Activity {
     }
 
     private void showFrame(int f) {
-        Bitmap[] fr = CatArt.frames(state.breed(), state.christmas());
+        Bitmap[] fr = CatArt.frames(state.breed(), state.christmas(), uiDark);
         preview.setImageBitmap(Bitmap.createScaledBitmap(fr[f * 2], CatArt.W * 5, CatArt.H * 5, false));
     }
 
     private void refresh() {
-        showFrame(state.hungry() ? CatArt.ALERT0 : CatArt.SIT);
+        boolean hungry = state.hungry();
+        showFrame(hungry ? CatArt.ALERT0 : CatState.isNight() ? CatArt.SLEEP0 : CatArt.SIT);
+        if (hungry) bubble.setText("Meow… my tummy is rumbling. Feed me? 🐟");
+        else if (state.bored()) bubble.setText("Play with me? I love the laser dot! 🔴");
+        else if (CatState.isNight()) bubble.setText("Zzz… it's late and I'm cosy. Tap me to wake me 💤");
+        else if (state.christmas()) bubble.setText("Meowy Christmas! Tap me for a purr 🎄");
+        else bubble.setText("Hi! I'm so happy you're here. Tap me 🐾");
         mood.setText("Mood: " + state.mood());
-        floatBtn.setText(CatOverlayService.running ? "Hide floating cat" : "Show floating cat");
+        floatBtn.setText(CatOverlayService.running ? "🙈  Hide me for now" : "🐈  Let me roam your screen");
     }
 
     private void startFloating(boolean ask) {
@@ -197,7 +326,7 @@ public class MainActivity extends Activity {
         if (!Settings.canDrawOverlays(this)) {
             if (!ask) return;
             wantStart = true;
-            toast("Allow \"Display over other apps\" for Feline UI, then come back.");
+            toast("Allow \"Display over other apps\" for Feline UI, then come back to me.");
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
             return;
         }
@@ -216,4 +345,38 @@ public class MainActivity extends Activity {
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    /** Soft paw prints scattered over the background. Very cheap to draw. */
+    static final class PawBackground extends Drawable {
+        private final int bg;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float dp;
+
+        PawBackground(int bg, int paw, float dp) { this.bg = bg; this.dp = dp; p.setColor(paw); }
+
+        @Override public void draw(Canvas c) {
+            c.drawColor(bg);
+            int w = getBounds().width(), h = getBounds().height();
+            float step = 120 * dp;
+            int row = 0;
+            for (float y = 40 * dp; y < h; y += step * 0.8f, row++)
+                for (float x = (row % 2 == 0 ? 30 : 90) * dp; x < w; x += step) paw(c, x, y, row % 2 == 0 ? -20f : 18f);
+        }
+
+        private void paw(Canvas c, float x, float y, float deg) {
+            c.save();
+            c.rotate(deg, x, y);
+            float s = 7 * dp;
+            c.drawOval(x - s * 1.4f, y - s * 0.9f, x + s * 1.4f, y + s * 1.3f, p);
+            c.drawCircle(x - s * 1.6f, y - s * 1.9f, s * 0.55f, p);
+            c.drawCircle(x - s * 0.55f, y - s * 2.6f, s * 0.6f, p);
+            c.drawCircle(x + s * 0.55f, y - s * 2.6f, s * 0.6f, p);
+            c.drawCircle(x + s * 1.6f, y - s * 1.9f, s * 0.55f, p);
+            c.restore();
+        }
+
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @SuppressWarnings("deprecation") @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
 }
