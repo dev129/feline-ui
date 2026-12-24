@@ -306,9 +306,14 @@ jobs:
           function Start-Feline { Start-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' }
           function Stop-Feline { Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 4 }
           function Shell-Windows { $f = Get-Process feline-ui -ErrorAction SilentlyContinue | Select-Object -First 1; if ($f) { [L.W]::Count([uint32]$f.Id) } else { -1 } }
+          # the web wallpaper lives behind the desktop icons (not a top-level window), so measure the web views instead
+          function Web-MB { [math]::Round(((Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum) / 1MB, 1) }
+          function Web-Count { @(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count }
+          function Wall-Enabled { $f = Get-Item "$env:APPDATA\io.github.dev129.felineui\settings.json" -ErrorAction SilentlyContinue; if (-not $f) { return $null }; $j = Get-Content $f -Raw | ConvertFrom-Json; $j.byWidget.'@seelen/wallpaper-manager'.enabled }
 
           Start-Feline; Start-Sleep 35
-          $normal = Shell-Windows; Write-Host "normal mode: $normal shell windows"
+          $normal = Shell-Windows; $normalMB = Web-MB; $normalN = Web-Count
+          Write-Host "normal mode: $normal shell windows, $normalN web view processes, $normalMB MB, web wallpaper enabled: $(Wall-Enabled)"
           Stop-Feline
 
           New-Item -ItemType Directory -Force "$env:APPDATA\FelineUI" | Out-Null
@@ -318,8 +323,10 @@ jobs:
           if ($w -notlike '*feline-lite*') { Fail "Lite mode did not set the still cat wallpaper" } else { Write-Host 'OK   still cat wallpaper set in Windows' }
           $lite1 = Shell-Windows; Write-Host "Lite, first start: $lite1 shell windows"
           Stop-Feline; Start-Feline; Start-Sleep 30
-          $lite2 = Shell-Windows; Write-Host "Lite, next sign-in: $lite2 shell windows"
-          if ($lite2 -ge $normal) { Fail "Lite mode still opens the web wallpaper window ($lite2 vs $normal)" } else { Write-Host 'OK   no web wallpaper window at the next sign-in' }
+          $lite2 = Shell-Windows; $liteMB = Web-MB; $liteN = Web-Count; $en = Wall-Enabled
+          Write-Host "Lite, next sign-in: $lite2 shell windows, $liteN web view processes, $liteMB MB, web wallpaper enabled: $en"
+          if ($en -ne $false) { Fail "Lite mode did not turn the web wallpaper off in the saved settings ($en)" } else { Write-Host 'OK   web wallpaper off and saved for the next sign-in' }
+          Write-Host ("LITE SAVES: {0} web view processes ({1} -> {2}), {3} MB ({4} -> {5})" -f ($normalN - $liteN), $normalN, $liteN, [math]::Round($normalMB - $liteMB, 1), $normalMB, $liteMB)
           $sj = Get-ChildItem "$env:APPDATA" -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -like '*felineui*' } | Select-Object -First 1
           if ($sj) { Write-Host "settings: $($sj.FullName)"; Select-String -Path $sj.FullName -Pattern 'wallpaper-manager' -Context 0,2 | Select-Object -First 1 | ForEach-Object { $_.Line; $_.Context.PostContext } }
 
@@ -327,8 +334,8 @@ jobs:
           Start-Sleep 20
           $w2 = [L.W]::Wall(); Write-Host "after Lite off: $w2"
           if ($w2 -like '*feline-lite*') { Fail "turning Lite off did not put the user's wallpaper back" } else { Write-Host 'OK   user wallpaper back' }
-          $back = Shell-Windows; Write-Host "Lite off: $back shell windows"
-          if ($back -lt $normal) { Fail "web wallpaper window not back after Lite off ($back vs $normal)" } else { Write-Host 'OK   web wallpaper back' }
+          $en2 = Wall-Enabled; Write-Host "Lite off: web wallpaper enabled: $en2"
+          if ($en2 -ne $true) { Fail "web wallpaper not back after Lite off ($en2)" } else { Write-Host 'OK   web wallpaper back' }
           Stop-Feline
           if ($bad) { throw 'LITE TEST FAILED' }
           Write-Host 'LITE MODE TEST OK'

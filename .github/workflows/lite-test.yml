@@ -1,0 +1,82 @@
+name: Lite mode test
+
+# Installs the .msi of a finished "Build Feline UI" run and checks Lite mode on a clean Windows VM.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the Build Feline UI run"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  lite-test:
+    # Lite mode on a clean VM: still cat picture as the Windows wallpaper, no web wallpaper window,
+    # saved for the next sign-in; turning Lite off puts the user's own wallpaper back
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-installer
+          path: out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Lite mode on, then off
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bad = $false; function Fail($m) { Write-Host "::error::$m"; $script:bad = $true }
+          Add-Type -Name W -Namespace L -MemberDefinition @'
+          [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint b, System.Text.StringBuilder c, uint d);
+          public delegate bool P(IntPtr h, IntPtr l);
+          [DllImport("user32.dll")] public static extern bool EnumWindows(P f, IntPtr l);
+          [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+          [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+          public static string Wall() { var sb = new System.Text.StringBuilder(1024); SystemParametersInfo(0x73, 1024, sb, 0); return sb.ToString(); }
+          public static int Count(uint pid) { int n = 0; EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) n++; return true; }, IntPtr.Zero); return n; }
+          '@
+          $msi = (Get-ChildItem out/*.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "install failed" }
+          Start-Sleep 5; Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
+          $own = [L.W]::Wall(); Write-Host "user's wallpaper before: $own"
+          function Start-Feline { Start-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' }
+          function Stop-Feline { Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 4 }
+          function Shell-Windows { $f = Get-Process feline-ui -ErrorAction SilentlyContinue | Select-Object -First 1; if ($f) { [L.W]::Count([uint32]$f.Id) } else { -1 } }
+          # the web wallpaper lives behind the desktop icons (not a top-level window), so measure the web views instead
+          function Web-MB { [math]::Round(((Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum) / 1MB, 1) }
+          function Web-Count { @(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count }
+          function Wall-Enabled { $f = Get-Item "$env:APPDATA\io.github.dev129.felineui\settings.json" -ErrorAction SilentlyContinue; if (-not $f) { return $null }; $j = Get-Content $f -Raw | ConvertFrom-Json; $j.byWidget.'@seelen/wallpaper-manager'.enabled }
+
+          Start-Feline; Start-Sleep 35
+          $normal = Shell-Windows; $normalMB = Web-MB; $normalN = Web-Count
+          Write-Host "normal mode: $normal shell windows, $normalN web view processes, $normalMB MB, web wallpaper enabled: $(Wall-Enabled)"
+          Stop-Feline
+
+          New-Item -ItemType Directory -Force "$env:APPDATA\FelineUI" | Out-Null
+          "lite=on" | Set-Content "$env:APPDATA\FelineUI\catpet.ini"
+          Start-Feline; Start-Sleep 40
+          $w = [L.W]::Wall(); Write-Host "Lite wallpaper: $w"
+          if ($w -notlike '*feline-lite*') { Fail "Lite mode did not set the still cat wallpaper" } else { Write-Host 'OK   still cat wallpaper set in Windows' }
+          $lite1 = Shell-Windows; Write-Host "Lite, first start: $lite1 shell windows"
+          Stop-Feline; Start-Feline; Start-Sleep 30
+          $lite2 = Shell-Windows; $liteMB = Web-MB; $liteN = Web-Count; $en = Wall-Enabled
+          Write-Host "Lite, next sign-in: $lite2 shell windows, $liteN web view processes, $liteMB MB, web wallpaper enabled: $en"
+          if ($en -ne $false) { Fail "Lite mode did not turn the web wallpaper off in the saved settings ($en)" } else { Write-Host 'OK   web wallpaper off and saved for the next sign-in' }
+          Write-Host ("LITE SAVES: {0} web view processes ({1} -> {2}), {3} MB ({4} -> {5})" -f ($normalN - $liteN), $normalN, $liteN, [math]::Round($normalMB - $liteMB, 1), $normalMB, $liteMB)
+          $sj = Get-ChildItem "$env:APPDATA" -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object { $_.FullName -like '*felineui*' } | Select-Object -First 1
+          if ($sj) { Write-Host "settings: $($sj.FullName)"; Select-String -Path $sj.FullName -Pattern 'wallpaper-manager' -Context 0,2 | Select-Object -First 1 | ForEach-Object { $_.Line; $_.Context.PostContext } }
+
+          "lite=off" | Set-Content "$env:APPDATA\FelineUI\catpet.ini"
+          Start-Sleep 20
+          $w2 = [L.W]::Wall(); Write-Host "after Lite off: $w2"
+          if ($w2 -like '*feline-lite*') { Fail "turning Lite off did not put the user's wallpaper back" } else { Write-Host 'OK   user wallpaper back' }
+          $en2 = Wall-Enabled; Write-Host "Lite off: web wallpaper enabled: $en2"
+          if ($en2 -ne $true) { Fail "web wallpaper not back after Lite off ($en2)" } else { Write-Host 'OK   web wallpaper back' }
+          Stop-Feline
+          if ($bad) { throw 'LITE TEST FAILED' }
+          Write-Host 'LITE MODE TEST OK'
+
