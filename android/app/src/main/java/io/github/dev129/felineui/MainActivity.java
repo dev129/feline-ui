@@ -266,8 +266,8 @@ public class MainActivity extends Activity {
             View rb = g.findViewById(id);
             if (rb != null) state.setSize((Integer) rb.getTag() + 2);
         });
-        text(look, "Light or dark", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
-        choices(look, new String[]{"Like my phone", "Light", "Dark"}, Look.choice(this), (g, id) -> {
+        text(look, "Light or dark (Auto = like your phone)", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
+        choices(look, new String[]{"Auto 📱", "Light ☀️", "Dark 🌙"}, Look.choice(this), (g, id) -> {
             View rb = g.findViewById(id);
             if (rb == null) return;
             Look.setChoice(this, (Integer) rb.getTag());
