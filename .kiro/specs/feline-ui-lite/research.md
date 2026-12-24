@@ -54,3 +54,20 @@ whole-window move through DWM, which is why DWM work is 3.5x Seelen's while the 
 ## Not measurable here
 Real boot from power-on, an integrated GPU, a hard disk, 8 GB under Chrome load. The laptop (i5-6300U,
 8 GB, no dGPU) will show bigger numbers than this 4-core VM.
+
+## Results: 3.0.0 build (run 51653264085) on the same kind of VM
+| | 2.9.3 | 3.0.0 | plain Seelen 2.9.0 |
+|---|---|---|---|
+| Cat memory (private) | 39 MB | 4 MB | - |
+| Cat CPU while the PC is in use | 0.70% | 0.24% | - |
+| Cat following the pointer | 21 fps, 47 ms gaps, 6 px jumps | 60 fps, 16.6 ms gaps (p95 24 ms), 3 px (max 6) | - |
+| Pip chase | 21 fps, 8 px (max 16) | 60 fps, 4 px (max 9) | - |
+| Whole app memory idle | ~389 MB | ~361 MB | ~365 MB |
+| Sign-in to full desktop, cold (median of 6 clean VMs) | 6.1 s | 7.8 s | 8.0 s |
+| Same, warm (median of 6) | 3.5 s | 3.5 s | 3.8 s |
+
+- The first measurement (9.6 s vs 5.0 s) was one noisy run in which the installer had already started the app;
+  with clean VMs, 2.9.3, 3.0.0 and plain Seelen start in about the same time (spread 3.6-9.3 s on these VMs).
+- Lite mode works and is saved for the next sign-in (CI lite-test): 1 web view process and ~5 MB fewer on the VM.
+  Its real gain (no animated wallpaper, no blur) is GPU/CPU work an Intel HD 520 laptop does and this VM can't show.
+- DWM work while the cat moves is 1.8% vs Seelen's 0.6%: the cat now moves 60 times a second (was 21).
