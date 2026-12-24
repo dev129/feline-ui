@@ -2,7 +2,7 @@
 <!--
   Feline UI: MSI version of templates/installer-hooks.nsh.
   The .msi gets the same extra files and the same setup/cleanup steps as the .exe installer:
-    - sluhk.dll, SHA256SUMS, SHA256SUMS.sig next to feline-ui.exe (FELINE_BIN_DIR = target\<triple>\release)
+    - sluhk.dll, SHA256SUMS, SHA256SUMS.sig next to feline-ui.exe (read from target\x86_64-pc-windows-msvc\release, the CI build target)
     - on install: stop running copies, then register the background service ("slu-service.exe install")
     - on uninstall: undo the Feline theme, Explorer icons and sign-in screen, stop and remove the service
   Every step is "Return=ignore" so a failed cleanup step can never leave a half-installed app.
@@ -11,13 +11,13 @@
   <Fragment>
     <DirectoryRef Id="INSTALLDIR">
       <Component Id="FelineHookDll" Guid="*">
-        <File Id="FelineSluhkDll" Name="sluhk.dll" Source="$(env.FELINE_BIN_DIR)\sluhk.dll" KeyPath="yes" />
+        <File Id="FelineSluhkDll" Name="sluhk.dll" Source="$(sys.SOURCEFILEDIR)..\..\target\x86_64-pc-windows-msvc\release\sluhk.dll" KeyPath="yes" />
       </Component>
       <Component Id="FelineSums" Guid="*">
-        <File Id="FelineSha256Sums" Name="SHA256SUMS" Source="$(env.FELINE_BIN_DIR)\SHA256SUMS" KeyPath="yes" />
+        <File Id="FelineSha256Sums" Name="SHA256SUMS" Source="$(sys.SOURCEFILEDIR)..\..\target\x86_64-pc-windows-msvc\release\SHA256SUMS" KeyPath="yes" />
       </Component>
       <Component Id="FelineSumsSig" Guid="*">
-        <File Id="FelineSha256SumsSig" Name="SHA256SUMS.sig" Source="$(env.FELINE_BIN_DIR)\SHA256SUMS.sig" KeyPath="yes" />
+        <File Id="FelineSha256SumsSig" Name="SHA256SUMS.sig" Source="$(sys.SOURCEFILEDIR)..\..\target\x86_64-pc-windows-msvc\release\SHA256SUMS.sig" KeyPath="yes" />
       </Component>
     </DirectoryRef>
 

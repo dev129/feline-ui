@@ -2,7 +2,8 @@
 //!
 //! The cat buddy's "Feline Settings" dialog writes `%APPDATA%\FelineUI\feline.json`. This module
 //! applies it to the shell (glass strength, light/dark wallpaper, occasion wallpaper, optional real
-//! blur behind the dock and top bar) and runs signed auto-updates while the user is away.
+//! blur behind the dock and top bar) and installs new Feline UI releases from GitHub while the user
+//! is away (checked against the release's SHA256.txt, Windows asks once for permission).
 
 use std::{
     path::PathBuf,
@@ -125,34 +126,12 @@ pub fn apply_to_settings(settings: &mut Settings, b: &Bridge, system_light: bool
 
 /// Occasion wallpapers decided by date in the shell itself, so they work even when the cat app
 /// isn't running and never stay stuck after the occasion ends. Same calendar as the cat
-/// (catpet/src/Occasions.cs). Returns (light, dark) wallpaper ids.
-pub fn occasion_wallpapers(year: i32, month: u8, day: u8) -> Option<(&'static str, &'static str)> {
+/// (catpet/src/Occasions.cs). For now only Christmas (18 Dec to 1 Jan), by the owner's choice.
+/// Returns (light, dark) wallpaper ids.
+pub fn occasion_wallpapers(_year: i32, month: u8, day: u8) -> Option<(&'static str, &'static str)> {
     let md = month as u32 * 100 + day as u32;
-    const DIWALI: &[(i32, u8, u8)] = &[(2026, 11, 8), (2027, 10, 29), (2028, 10, 17), (2029, 11, 5), (2030, 10, 26), (2031, 11, 14)];
-    const HOLI: &[(i32, u8, u8)] = &[(2027, 3, 22), (2028, 3, 11), (2029, 3, 1), (2030, 3, 20), (2031, 3, 9)];
-    let ord = |y: i32, m: u8, d: u8| -> i64 {
-        time::Date::from_calendar_date(y, time::Month::try_from(m).unwrap_or(time::Month::January), d)
-            .map(|x| x.to_julian_day() as i64)
-            .unwrap_or(i64::MIN / 2)
-    };
-    let today = ord(year, month, day);
-    let near = |table: &[(i32, u8, u8)], before: i64, after: i64| {
-        table.iter().any(|&(y, m, d)| y == year && today >= ord(y, m, d) - before && today <= ord(y, m, d) + after)
-    };
-    if md == 1231 || md == 101 || md == 102 {
-        Some(("@catos/wallpaper-newyear", "@catos/wallpaper-newyear"))
-    } else if (1218..=1230).contains(&md) {
+    if (1218..=1231).contains(&md) || md == 101 {
         Some(("@catos/wallpaper-christmas-day", "@catos/wallpaper-christmas-night"))
-    } else if near(DIWALI, 2, 2) {
-        Some(("@catos/wallpaper-diwali", "@catos/wallpaper-diwali"))
-    } else if near(HOLI, 1, 0) {
-        Some(("@catos/wallpaper-holi", "@catos/wallpaper-holi"))
-    } else if md == 214 {
-        Some(("@catos/wallpaper-sunset", "@catos/wallpaper-sunset"))
-    } else if md == 808 {
-        Some(("@catos/wallpaper-catday", "@catos/wallpaper-catday"))
-    } else if md == 1031 {
-        Some(("@catos/wallpaper-night", "@catos/wallpaper-night"))
     } else {
         None
     }
@@ -253,14 +232,77 @@ fn user_busy() -> bool {
     unsafe { SHQueryUserNotificationState().map(|s| s != QUNS_ACCEPTS_NOTIFICATIONS).unwrap_or(false) }
 }
 
+// ---------- auto-update from Feline UI's own GitHub releases ----------
+//
+// No signing key needed: the app only accepts files from https://github.com/dev129/feline-ui/releases,
+// checks each download against the SHA256.txt of the same release, and runs the installer through
+// Windows (one "Yes" on the Windows permission prompt). Pure parts below are unit-tested.
+
+pub const RELEASES_API: &str = "https://api.github.com/repos/dev129/feline-ui/releases/latest";
+pub const DOWNLOAD_PREFIX: &str = "https://github.com/dev129/feline-ui/releases/download/";
+
+pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
+    let v = v.trim().trim_start_matches('v');
+    let mut it = v.split(['.', '-', '+']);
+    Some((it.next()?.parse().ok()?, it.next()?.parse().ok()?, it.next()?.parse().ok()?))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReleaseUpdate {
+    pub version: String,
+    pub installer_name: String,
+    pub installer_url: String,
+    pub sums_url: String,
+}
+
+fn safe_asset_url(u: &str) -> bool {
+    u.starts_with(DOWNLOAD_PREFIX) && !u.contains("..") && !u.contains('?') && !u.contains('#') && !u[8..].contains("//")
+}
+
+/// From the GitHub "latest release" JSON: the installer to use (.msi for MSI installs, the setup
+/// .exe otherwise), only when the release is newer than `current`.
+pub fn pick_release_update(release_json: &str, current: &str, msi: bool) -> Option<ReleaseUpdate> {
+    let r: serde_json::Value = serde_json::from_str(release_json).ok()?;
+    if r["draft"].as_bool().unwrap_or(false) || r["prerelease"].as_bool().unwrap_or(false) {
+        return None;
+    }
+    let tag = r["tag_name"].as_str()?;
+    if parse_version(tag)? <= parse_version(current)? {
+        return None;
+    }
+    let suffix = if msi { "_x64.msi" } else { "_x64-setup.exe" };
+    let assets = r["assets"].as_array()?;
+    let find = |pred: &dyn Fn(&str) -> bool| {
+        assets.iter().find_map(|a| {
+            let name = a["name"].as_str()?;
+            let url = a["browser_download_url"].as_str()?;
+            (pred(name) && safe_asset_url(url) && url.ends_with(&format!("/{name}"))).then(|| (name.to_string(), url.to_string()))
+        })
+    };
+    let (installer_name, installer_url) =
+        find(&|n: &str| n.starts_with("Feline-UI_") && n.ends_with(suffix) && !n.contains(['/', '\\']))?;
+    let (_, sums_url) = find(&|n: &str| n == "SHA256.txt")?;
+    Some(ReleaseUpdate { version: tag.trim_start_matches('v').to_string(), installer_name, installer_url, sums_url })
+}
+
+/// The hash for `name` in a `sha256sum` style file ("<64 hex>  <name>").
+pub fn expected_sha256(sums: &str, name: &str) -> Option<String> {
+    sums.lines().find_map(|l| {
+        let mut parts = l.split_whitespace();
+        let hash = parts.next()?;
+        let file = parts.next()?.trim_start_matches('*');
+        (file == name && hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit())).then(|| hash.to_ascii_lowercase())
+    })
+}
+
 async fn auto_update_loop() {
-    // first check a few minutes after start, then once a day
-    tokio::time::sleep(Duration::from_secs(5 * 60)).await;
+    // first check a few minutes after start, then every 6 hours
+    tokio::time::sleep(Duration::from_secs(3 * 60)).await;
     loop {
         if read_bridge().auto_update {
-            match super::updater::check_for_updates().await {
-                Ok(Some(update)) => {
-                    log::info!("Feline UI update {} available, waiting until the user is away", update.version);
+            match super::updater::feline_release_update().await {
+                Ok(Some((update, file))) => {
+                    log::info!("Feline UI {} downloaded and checked, waiting until the user is away", update.version);
                     let since = Instant::now();
                     // wait (max 24 h) for 15 minutes without input and nothing full-screen
                     while since.elapsed() < Duration::from_secs(24 * 3600) {
@@ -268,8 +310,10 @@ async fn auto_update_loop() {
                             break;
                         }
                         if idle_seconds() >= 15 * 60 && !user_busy() {
-                            super::updater::trace_update_intallation(update).await.log_error();
-                            return; // the installer restarts Feline UI
+                            if super::updater::feline_run_installer(&file).log_error().is_some() {
+                                return; // the installer closes and restarts Feline UI
+                            }
+                            break;
                         }
                         tokio::time::sleep(Duration::from_secs(60)).await;
                     }
@@ -278,7 +322,7 @@ async fn auto_update_loop() {
                 Err(err) => log::warn!("Feline UI update check failed: {err:?}"),
             }
         }
-        tokio::time::sleep(Duration::from_secs(24 * 3600)).await;
+        tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
     }
 }
 
@@ -328,10 +372,14 @@ mod tests {
         let mut off = Bridge::default();
         off.occasions = false;
         assert_eq!(pick_wallpaper(&effective_bridge(off, (2026, 12, 25)), false), "@catos/wallpaper-night");
-        assert_eq!(occasion_wallpapers(2026, 12, 31).unwrap().0, "@catos/wallpaper-newyear");
-        assert_eq!(occasion_wallpapers(2027, 10, 27).unwrap().0, "@catos/wallpaper-diwali");
-        assert_eq!(occasion_wallpapers(2027, 3, 22).unwrap().0, "@catos/wallpaper-holi");
-        assert!(occasion_wallpapers(2027, 6, 3).is_none());
+        // Christmas only for now: 18 Dec to 1 Jan, nothing else
+        assert_eq!(occasion_wallpapers(2026, 12, 31).unwrap().1, "@catos/wallpaper-christmas-night");
+        assert_eq!(occasion_wallpapers(2027, 1, 1).unwrap().0, "@catos/wallpaper-christmas-day");
+        assert!(occasion_wallpapers(2027, 1, 2).is_none());
+        assert!(occasion_wallpapers(2026, 12, 17).is_none());
+        for (y, m, d) in [(2027, 10, 29), (2027, 3, 22), (2027, 8, 8), (2027, 2, 14), (2027, 10, 31), (2027, 6, 3)] {
+            assert!(occasion_wallpapers(y, m, d).is_none(), "no other festival on {y}-{m}-{d}");
+        }
     }
 
     #[test]
@@ -353,5 +401,50 @@ mod tests {
         assert_eq!(b.glass, 35);
         assert_eq!(b.look, "light");
         assert!(b.auto_update);
+    }
+
+    fn release_json(tag: &str, url_override: Option<&str>) -> String {
+        let v = tag.trim_start_matches('v');
+        let exe = format!("Feline-UI_{v}_x64-setup.exe");
+        let msi = format!("Feline-UI_{v}_x64.msi");
+        let base = format!("{DOWNLOAD_PREFIX}{tag}/");
+        serde_json::json!({
+            "tag_name": tag, "draft": false, "prerelease": false,
+            "assets": [
+                {"name": exe, "browser_download_url": url_override.map(String::from).unwrap_or(format!("{base}{exe}"))},
+                {"name": msi, "browser_download_url": format!("{base}{msi}")},
+                {"name": "SHA256.txt", "browser_download_url": format!("{base}SHA256.txt")}
+            ]
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn feline_update_picks_newer_release_and_right_installer() {
+        assert_eq!(parse_version("v2.9.10"), Some((2, 9, 10)));
+        let u = pick_release_update(&release_json("v2.9.3", None), "2.9.2", false).unwrap();
+        assert_eq!(u.version, "2.9.3");
+        assert_eq!(u.installer_name, "Feline-UI_2.9.3_x64-setup.exe");
+        assert_eq!(u.installer_url, format!("{DOWNLOAD_PREFIX}v2.9.3/Feline-UI_2.9.3_x64-setup.exe"));
+        let m = pick_release_update(&release_json("v2.9.3", None), "2.9.2", true).unwrap();
+        assert_eq!(m.installer_name, "Feline-UI_2.9.3_x64.msi");
+        assert!(m.sums_url.ends_with("/v2.9.3/SHA256.txt"));
+        // same or older: nothing to do
+        assert!(pick_release_update(&release_json("v2.9.2", None), "2.9.2", false).is_none());
+        assert!(pick_release_update(&release_json("v2.9.1", None), "2.9.2", false).is_none());
+        // a download from anywhere but Feline UI's own releases is refused
+        assert!(pick_release_update(&release_json("v2.9.3", Some("https://evil.example/Feline-UI_2.9.3_x64-setup.exe")), "2.9.2", false).is_none());
+        assert!(pick_release_update(&release_json("v2.9.3", Some("https://github.com/dev129/feline-ui/releases/download/../../x/Feline-UI_2.9.3_x64-setup.exe")), "2.9.2", false).is_none());
+        assert!(pick_release_update("not json", "2.9.2", false).is_none());
+    }
+
+    #[test]
+    fn feline_update_reads_checksums() {
+        let h = "a".repeat(64);
+        let sums = format!("{h}  Feline-UI_2.9.3_x64-setup.exe\n{}  Feline-UI_2.9.3_x64.msi\n", "B".repeat(64));
+        assert_eq!(expected_sha256(&sums, "Feline-UI_2.9.3_x64-setup.exe"), Some(h));
+        assert_eq!(expected_sha256(&sums, "Feline-UI_2.9.3_x64.msi"), Some("b".repeat(64)));
+        assert_eq!(expected_sha256(&sums, "other.exe"), None);
+        assert_eq!(expected_sha256("xyz  Feline-UI_2.9.3_x64.msi", "Feline-UI_2.9.3_x64.msi"), None);
     }
 }

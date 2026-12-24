@@ -1,7 +1,0 @@
-id: "@catos/wallpaper-newyear"
-type: layered
-metadata:
-  displayName: "Feline UI: New Year fireworks"
-  description: Original Feline UI wallpaper
-html: !include bg.html
-css: !include styles.css

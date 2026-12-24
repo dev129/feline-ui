@@ -95,8 +95,6 @@ jobs:
       - name: Build + bundle installers (.exe and .msi)
         shell: pwsh
         run: |
-          # the .msi picks sluhk.dll + SHA256SUMS(.sig) from here (src/templates/feline-msi.wxs)
-          $env:FELINE_BIN_DIR = (Resolve-Path "target/$env:TARGET/release").Path
           if ($env:FELINE_SIGNED -eq "1") {
             # signed release: also make the .sig file the updater checks
             @{ bundle = @{ createUpdaterArtifacts = $true }; plugins = @{ updater = @{ pubkey = $env:FELINE_UPDATER_PUBKEY } } } | ConvertTo-Json -Depth 5 | Set-Content "$env:RUNNER_TEMP\updater.json"

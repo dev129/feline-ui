@@ -40,7 +40,7 @@ https://github.com/dev129/feline-ui
 
 ## Product Hunt
 **Name:** Feline UI · **Tagline:** Your whole Windows desktop, but cats
-**Description:** A free, open-source cat desktop for Windows 10/11: cat dock, cat folders, cat sign-in screen, Christmas & Diwali wallpapers and a living pixel cat that gets hungry, plays and naps.
+**Description:** A free, open-source cat desktop for Windows 10/11: cat dock, cat folders, cat sign-in screen, Christmas wallpapers and a living pixel cat that gets hungry, plays and naps.
 **First comment:** Hi Product Hunt! I built Feline UI for cat lovers... (what it is, that it's built on Seelen UI, that it's free, ask for feedback)
 **Topics:** Windows, Open Source, Customization, Pets
 

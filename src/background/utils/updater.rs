@@ -62,3 +62,61 @@ pub async fn trace_update_intallation(update: Update) -> Result<()> {
     log::trace!("Update: intallation finished");
     Ok(())
 }
+
+// ---------- Feline UI: updates from its own GitHub releases (no signing key needed) ----------
+
+fn feline_installed_with_msi() -> bool {
+    // the NSIS setup leaves uninstall.exe next to the app, the .msi doesn't
+    !was_installed_using_nsis()
+}
+
+/// Checks Feline UI's latest GitHub release; if it is newer, downloads the matching installer to
+/// %TEMP%\FelineUI-update and checks it against the release's SHA256.txt.
+pub async fn feline_release_update() -> Result<Option<(super::feline::ReleaseUpdate, std::path::PathBuf)>> {
+    use super::feline::{RELEASES_API, expected_sha256, pick_release_update};
+    if crate::platform::info::was_installed_using_msix() || has_fixed_runtime() {
+        return Ok(None);
+    }
+    let current = get_app_handle().package_info().version.to_string();
+    let client = reqwest::Client::builder()
+        .user_agent(format!("FelineUI/{current} (auto-update)"))
+        .timeout(std::time::Duration::from_secs(600))
+        .build()?;
+    let json = client
+        .get(RELEASES_API)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    let Some(update) = pick_release_update(&json, &current, feline_installed_with_msi()) else {
+        return Ok(None);
+    };
+    let sums = client.get(&update.sums_url).send().await?.error_for_status()?.text().await?;
+    let Some(expected) = expected_sha256(&sums, &update.installer_name) else {
+        return Err("release has no checksum for its installer".into());
+    };
+    let bytes = client.get(&update.installer_url).send().await?.error_for_status()?.bytes().await?;
+    if slu_utils::checksums::calculate_sha256(&bytes) != expected {
+        return Err("downloaded installer does not match SHA256.txt, not installing".into());
+    }
+    let dir = std::env::temp_dir().join("FelineUI-update");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir)?;
+    let file = dir.join(&update.installer_name);
+    std::fs::write(&file, &bytes)?;
+    Ok(Some((update, file)))
+}
+
+/// Runs the checked installer through Windows (asks once for permission). The installer closes
+/// Feline UI, updates it and starts it again.
+pub fn feline_run_installer(file: &std::path::Path) -> Result<()> {
+    let path = file.to_string_lossy().to_string();
+    if path.to_ascii_lowercase().ends_with(".msi") {
+        let args = format!("/i \"{path}\" /passive /norestart AUTOLAUNCHAPP=1");
+        crate::platform::shell::execute("msiexec.exe", Some(&args), None, true)
+    } else {
+        crate::platform::shell::execute(&path, Some("/S /UPDATE /R"), None, true)
+    }
+}

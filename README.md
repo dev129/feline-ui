@@ -40,10 +40,10 @@ scripts in [`art/`](art); no copyrighted characters.
 |---|---|
 | **Cat theme** | Cream-and-orange days, purple cat nights. Cat ears on the dock, paw-print open-app dots, a cat tail on the top bar, paw watermarks in menus. Light and dark. |
 | **Glass look** | Translucent, frosted panels for the dock, top bar and menus. Choose how see-through in Feline Settings. Optional real blur behind the dock and top bar on Windows 11 (experimental). |
-| **Wallpapers** | 10 original animated wallpapers: Sunny hill, Rooftop moon, Christmas morning, Christmas night, New Year fireworks, Diwali lights, Holi colours, Cat Day parade, Rainy window, Rooftop sunset. Follows Windows light/dark. |
-| **Occasions** | Built in and offline: the wallpaper and your cat's outfit change by themselves: Santa hat at Christmas, party hat at New Year, a diya at Diwali, colour splashes at Holi, a heart on Valentine's Day, a crown on International Cat Day (8 Aug), a pumpkin at Halloween. Works offline. |
+| **Wallpapers** | 6 original animated wallpapers: Sunny hill, Rooftop moon, Christmas morning, Christmas night, Rainy window, Rooftop sunset. Follows Windows light/dark. |
+| **Christmas** | From 18 Dec to 1 Jan the wallpaper turns Christmassy by itself (Christmas morning in light mode, Christmas night in dark mode, switching live) and your cat wears a Santa hat. Works offline. |
 | **The cat** | A pixel cat (8 breeds, or recoloured from a photo of *your* cat, offline) that lives in a bottom corner, away from your desktop icons. It types along when you type, naps when you're away, covers its eyes on password boxes and tells you when an app or Windows needs your approval. |
-| **Living cat** | After a long stretch of work it asks for food (click the bowl), sometimes wants to play (click the yarn), purrs when you stroke it with the pointer, grooms itself, and curls up to sleep when you tap it. Quiet in do-not-disturb and while a full-screen app or presentation runs. |
+| **Living cat** | After a long stretch of work it asks for food (click the bowl), sometimes wants to play (click the yarn), purrs when you stroke it with the pointer, grooms itself, naps on its own, and meows back when you click it. Quiet in do-not-disturb and while a full-screen app or presentation runs. |
 | **Pip the mouse** | Now and then Pip, a little grey mouse, runs along the bottom of the screen and your cat chases it. Sometimes it even catches Pip. |
 | **Games** | Three small games: **Laser Dot**, **Catch the Mice** and **Yarn Toss**, with high scores. |
 | **Feline Settings** | One dialog box with tabs for the cat, the look, Windows extras, occasions and updates. |
@@ -56,7 +56,6 @@ scripts in [`art/`](art); no copyrighted characters.
   <img src="site/img/cats/cat-santa.png" height="96" alt="cat in a Santa hat" />
   <img src="site/img/cats/cat-hungry.png" height="96" alt="hungry cat with a food bowl" />
   <img src="site/img/cats/cat-play.png" height="96" alt="cat that wants to play with yarn" />
-  <img src="site/img/cats/cat-diwali.png" height="96" alt="cat with a Diwali lamp" />
   <img src="site/img/cats/cat-sleep.png" height="96" alt="sleeping cat" />
   <img src="site/img/cats/pip.png" height="48" alt="Pip the mouse" />
 </p>
@@ -85,7 +84,7 @@ scripts in [`art/`](art); no copyrighted characters.
 - **Feline Settings**: right-click the cat, then **Feline Settings…** (or double-click the cat icon near the clock).
 - **Feed it**: when it says *Food?*, click the bowl next to it.
 - **Play**: when it says *Play?*, click the yarn, or pick **Play a game…** from its menu.
-- **Sleep**: tap (click) the cat once to make it curl up, tap again to wake it. Stroke it with the pointer to hear it purr.
+- **Say hi**: click the cat and it meows back (a real cat recording). Stroke it with the pointer to hear it purr.
 - **Move it**: drag it anywhere; it walks back to its corner later. Change the corner in **Feline Settings > Cat**.
 - **Make File Explorer cat**: **Feline Settings > Windows > Turn on Explorer cats**. Windows asks once for permission.
 - **Cat cursors, sounds, wallpaper for Windows itself**: **Feline Settings > Windows > Apply cat Windows theme**.
@@ -99,8 +98,10 @@ Every change has its own **Undo** / **Turn off** button in **Feline Settings > W
 what you had before.
 
 ### Updating
-New versions appear on the [Releases page](https://github.com/dev129/feline-ui/releases). Download the new
-`x64-setup.exe` and run it; your settings and your cat stay. (Feline UI doesn't update itself.)
+From 2.9.2 on, Feline UI updates itself: it checks its [Releases page](https://github.com/dev129/feline-ui/releases)
+every few hours, downloads a new version, checks it against that release's `SHA256.txt`, and installs it while
+you're away from the PC. Windows asks once for permission ("Yes"). Your settings and your cat stay. Turn it off
+in Feline Settings > Occasions & updates. If you have 2.9.1, install the new version once by hand.
 
 ### 5. Uninstall
 **Settings > Apps > Installed apps > Feline UI > Uninstall.** The uninstaller first undoes the Explorer icons,

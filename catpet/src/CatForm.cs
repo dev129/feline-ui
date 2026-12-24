@@ -441,14 +441,14 @@ namespace CatPet
             else Tap(e.Location);
         }
 
-        /// v3 tap: feed when it asks for food, offer games when it wants to play,
-        /// otherwise tap = curl up and sleep, tap again = wake up.
+        /// Tap: feed when it asks for food, offer games when it wants to play,
+        /// otherwise the cat looks up and meows back (a real recorded meow). A sleeping cat wakes up and meows.
         void Tap(Point at)
         {
             if (want == Want.Food) { Feed(); return; }
             if (want == Want.Play) { want = Want.None; mgr.Needs.Played(); Say("yay!", 30); mgr.OpenGames(); return; }
-            if (State == CatState.Sleep) { idleNap = false; Go(CatState.Sit, 60); Say("*yawn*", 40); return; }
-            idleNap = false; Go(CatState.Sleep, 30 * 90); Say("zzz", 30);
+            idleNap = false;
+            DoMeow();
         }
 
         // v3: stroking (moving the pointer over the cat without clicking) makes it purr

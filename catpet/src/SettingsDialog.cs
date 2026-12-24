@@ -208,9 +208,10 @@ namespace CatPet
             lv.Columns.Add("Coming up", 260); lv.Columns.Add("Starts", 180);
             foreach (var (o, when) in Occasions.Upcoming(DateTime.Now)) lv.Items.Add(new ListViewItem(new[] { o.Name, when.ToString("ddd d MMM yyyy") }));
             f.Controls.Add(lv);
-            f.Controls.Add(Note("Works offline. New occasions arrive with updates."));
+            f.Controls.Add(Note("Right now only Christmas (18 Dec to 1 Jan). Works offline."));
             f.Controls.Add(Head("Updates"));
-            f.Controls.Add(Note("Occasion themes are built in and switch by themselves, no internet needed. New versions of Feline UI are on the GitHub releases page."));
+            f.Controls.Add(Check("Update Feline UI by itself", S.AutoUpdate, v => S.AutoUpdate = v));
+            f.Controls.Add(Note("New versions come only from Feline UI's GitHub releases and are checked before installing. It installs while you're away; Windows asks once for permission."));
             f.Controls.Add(Btn("See new versions", () => Open(RepoUrl + "/releases")));
             p.Controls.Add(f); return p;
         }

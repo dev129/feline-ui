@@ -45,13 +45,10 @@ namespace CatPet
 
             // ---- v3: occasions ----
             Check(Occasions.On(new DateTime(2026, 12, 25))?.Id == "christmas", "25 Dec = Christmas");
-            Check(Occasions.On(new DateTime(2026, 12, 31))?.Id == "newyear" && Occasions.On(new DateTime(2027, 1, 1))?.Id == "newyear", "31 Dec / 1 Jan = New Year");
-            Check(Occasions.On(new DateTime(2027, 10, 29))?.Id == "diwali" && Occasions.On(new DateTime(2027, 10, 27))?.Id == "diwali", "Diwali 2027 (27-31 Oct)");
-            Check(Occasions.On(new DateTime(2027, 3, 22))?.Id == "holi", "Holi 2027 (22 Mar)");
-            Check(Occasions.On(new DateTime(2027, 8, 8))?.Id == "catday", "8 Aug = Cat Day");
-            Check(Occasions.On(new DateTime(2027, 6, 3)) == null, "ordinary day = no occasion");
+            Check(Occasions.On(new DateTime(2026, 12, 31))?.Id == "christmas" && Occasions.On(new DateTime(2027, 1, 1))?.Id == "christmas" && Occasions.On(new DateTime(2027, 1, 2)) == null, "Christmas runs 18 Dec to 1 Jan");
+            Check(Occasions.On(new DateTime(2027, 6, 3)) == null && Occasions.On(new DateTime(2027, 10, 29)) == null && Occasions.On(new DateTime(2027, 3, 22)) == null && Occasions.On(new DateTime(2027, 8, 8)) == null, "no other festivals (Christmas only)");
             var up = Occasions.Upcoming(new DateTime(2027, 1, 10));
-            Check(up.Count >= 6 && up[0].when > new DateTime(2027, 1, 10), $"upcoming occasions listed ({up.Count})");
+            Check(up.Count == 1 && up[0].o.Id == "christmas" && up[0].when == new DateTime(2027, 12, 18), $"upcoming occasions listed ({up.Count})");
 
             // ---- v3: settings + bridge round trip in a temp folder ----
             string tmp = Path.Combine(Path.GetTempPath(), "feline-selftest-" + Guid.NewGuid().ToString("N"));

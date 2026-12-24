@@ -212,10 +212,10 @@ def sunset(anim):
 WALLS = [
     ("cat-christmas-day", "Feline UI: Christmas morning", xmas_day, SNOW_CSS),
     ("cat-christmas-night", "Feline UI: Christmas night", xmas_night, SNOW_CSS + TWINKLE_CSS[len(BASE_CSS):]),
-    ("cat-newyear", "Feline UI: New Year fireworks", newyear, NY_CSS),
-    ("cat-diwali", "Feline UI: Diwali lights", diwali, DIWALI_CSS),
-    ("cat-holi", "Feline UI: Holi colours", holi, HOLI_CSS),
-    ("cat-catday", "Feline UI: Cat Day parade", catday, BASE_CSS),
+    # ("cat-newyear", "Feline UI: New Year fireworks", newyear, NY_CSS),  # off: Christmas only for now
+    # ("cat-diwali", "Feline UI: Diwali lights", diwali, DIWALI_CSS),  # off: Christmas only for now
+    # ("cat-holi", "Feline UI: Holi colours", holi, HOLI_CSS),  # off: Christmas only for now
+    # ("cat-catday", "Feline UI: Cat Day parade", catday, BASE_CSS),  # off: Christmas only for now
     ("cat-rainy", "Feline UI: Rainy window", rainy, RAIN_CSS),
     ("cat-sunset", "Feline UI: Rooftop sunset", sunset, BASE_CSS),
 ]
