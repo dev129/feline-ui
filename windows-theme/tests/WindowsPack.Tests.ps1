@@ -39,7 +39,15 @@ function Snapshot {
     # registry enumeration order can change after a value is deleted and re-added, so compare sorted lines
     (($o.ToString() -split "`r?`n") | Where-Object { $_ } | Sort-Object -CaseSensitive) -join "`n"
 }
-function Diff($a, $b) { Compare-Object ($a -split "`n") ($b -split "`n") -CaseSensitive | ForEach-Object { Write-Host "   diff $($_.SideIndicator) $($_.InputObject)" } }
+function Diff($a, $b) {
+    $la = @($a -split "`n"); $lb = @($b -split "`n")
+    Write-Host "   lines before=$($la.Count) after=$($lb.Count) charsBefore=$($a.Length) charsAfter=$($b.Length)"
+    $n = [Math]::Max($la.Count, $lb.Count); $shown = 0
+    for ($i = 0; $i -lt $n -and $shown -lt 12; $i++) {
+        $x = if ($i -lt $la.Count) { $la[$i] } else { '<none>' }; $y = if ($i -lt $lb.Count) { $lb[$i] } else { '<none>' }
+        if ($x -cne $y) { Write-Host "   diff[$i] before: $x"; Write-Host "   diff[$i] after : $y"; $shown++ }
+    }
+}
 
 $before = Snapshot
 
