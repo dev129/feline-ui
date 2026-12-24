@@ -38,6 +38,25 @@ jobs:
           Write-Host "Cat working set: $mb MB, private: $priv MB"
           Stop-Process -Id $p.Id -Force
           if ($mb -gt 60) { throw "The cat uses too much memory ($mb MB)" }
+      - name: Feline Studio smoke test (real window + WebView2, screenshot)
+        id: studio
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath catpet/dist/CatPet.exe -ArgumentList "--studio-smoke", "$env:RUNNER_TEMP\studio-windows.png" -Wait -PassThru -NoNewWindow -RedirectStandardOutput smoke.txt
+          Get-Content smoke.txt
+          if ($p.ExitCode -ne 0) { throw "Feline Studio smoke test failed" }
+      - name: Push the Studio screenshot to the studio-shots branch
+        if: steps.studio.outcome == 'success'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots" && cp "$RUNNER_TEMP/studio-windows.png" "$RUNNER_TEMP/shots/" && cd "$RUNNER_TEMP/shots"
+          git init -q -b studio-shots && git config user.name "github-actions[bot]" && git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Studio screenshot from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio-shots
+      - name: Remove the smoke test copy of the cat from the artifact
+        shell: pwsh
+        run: Remove-Item smoke.txt -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: catpet

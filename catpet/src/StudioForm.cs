@@ -14,6 +14,9 @@ namespace CatPet
         readonly PetManager mgr;
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(30, 27, 58) };
         readonly Settings opened;
+        /// raised once the page has drawn its first view (used by the CI smoke test)
+        public event Action Rendered;
+        public string RenderedInfo { get; private set; } = "";
 
         public StudioForm(PetManager mgr)
         {
@@ -84,6 +87,10 @@ namespace CatPet
                     break;
                 case "pickown":
                     PickOwn();
+                    break;
+                case "rendered":
+                    RenderedInfo = body.Trim();
+                    Rendered?.Invoke();
                     break;
                 case "close":
                     Close();

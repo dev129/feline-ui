@@ -277,6 +277,7 @@ if (host) host.addEventListener("message", (e) => {
     S = parseIni(m.ini); walls = m.wallpapers; breeds = m.breeds; sounds = m.sounds; dirty = false; lastPv = "";
     previewDark = S.look === "dark" || (S.look !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     render();
+    if (m.type === "init") send("rendered\n" + walls.length + " wallpapers, " + breeds.length + " breeds, preview " + (document.getElementById("pv").srcdoc.length > 0 ? "on" : "off"));
     document.getElementById("status").textContent = m.type === "undone" ? "Back to how it was when you opened the Studio." : "Changes show in the preview first. Nothing changes on your PC until you press Apply.";
   } else if (m.type === "applied") {
     dirty = false; document.getElementById("status").textContent = "Applied. Your desktop changes in a few seconds.";
