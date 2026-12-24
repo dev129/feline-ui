@@ -90,7 +90,7 @@ Quiet gate: muted, DND, `SHQueryUserNotificationState` = busy/presentation/fulls
 
 ### README, website, launch kit
 - README: title + one line, "Built on Seelen UI" box first, "What Feline UI adds", screenshots, Non-coder guide, Undo/uninstall, sign-in recovery, credits, licence.
-- `site/`: one static page (hero art, features grid, download -> latest release, guide, FAQ), `pages.yml` deploy -> `https://dev129.github.io/feline-ui/`.
+- `site/`: one static page (hero art, features grid, download -> latest release, guide, FAQ), deployed on Vercel (project feline-ui, git-linked) -> `https://feline-ui.vercel.app/` (GitHub Pages retired 24 Dec).
 - `docs/launch-kit.md`: drafts for r/Windows11, r/cats, r/desktops, Show HN, Product Hunt, AlternativeTo, Seelen Discord.
 
 ## Build-time decisions (24 Dec)

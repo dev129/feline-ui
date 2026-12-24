@@ -4,7 +4,7 @@ Nothing here has been posted. Each draft is ready to copy when Devansh decides t
 Best after he has tested the installer on his own laptop and the first release is published.
 Read each community's rules first (self-promotion limits, required flair, screenshot rules).
 
-Links used below: website https://dev129.github.io/feline-ui/ · source https://github.com/dev129/feline-ui
+Links used below: website https://feline-ui.vercel.app/ · source https://github.com/dev129/feline-ui
 
 ---
 
@@ -22,11 +22,11 @@ What it does:
 - 3 tiny games (Laser Dot, Catch the Mice, Yarn Toss)
 
 It's AGPL-3.0 and free forever. Feedback very welcome, especially from people on Windows 10 and Home edition.
-Website: https://dev129.github.io/feline-ui/
+Website: https://feline-ui.vercel.app/
 
 ## r/cats (check the rules: many cat subs only allow photos of real cats; if so, skip or post in r/CatsOnKeyboards style threads)
 **Title:** I turned my whole Windows desktop into cats, and made it free for every cat lover
-**Body:** A tiny pixel cat now lives on my screen, gets hungry if I work too long and naps when I do. You can even give it your own cat's colours from a photo. Free and open source: https://dev129.github.io/feline-ui/
+**Body:** A tiny pixel cat now lives on my screen, gets hungry if I work too long and naps when I do. You can even give it your own cat's colours from a photo. Free and open source: https://feline-ui.vercel.app/
 
 ## r/desktops / r/Rainmeter-style "show your setup" threads
 **Title:** [Windows 11] Feline UI: cat dock, glass panels, Christmas wallpaper and a pixel cat buddy
