@@ -94,7 +94,6 @@ jobs:
       - name: Build + bundle installer
         run: npx tauri build --ci --verbose --target $env:TARGET
       - name: Feline bridge unit tests
-        continue-on-error: true
         run: cargo test --release --target $env:TARGET -p seelen-ui --bin seelen-ui feline
       - name: Collect
         shell: pwsh

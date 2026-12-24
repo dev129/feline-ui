@@ -7,7 +7,7 @@
 use std::{
     path::PathBuf,
     sync::Mutex,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 
 use base64::Engine;
@@ -123,10 +123,61 @@ pub fn apply_to_settings(settings: &mut Settings, b: &Bridge, system_light: bool
     changed
 }
 
+/// Occasion wallpapers decided by date in the shell itself, so they work even when the cat app
+/// isn't running and never stay stuck after the occasion ends. Same calendar as the cat
+/// (catpet/src/Occasions.cs). Returns (light, dark) wallpaper ids.
+pub fn occasion_wallpapers(year: i32, month: u8, day: u8) -> Option<(&'static str, &'static str)> {
+    let md = month as u32 * 100 + day as u32;
+    const DIWALI: &[(i32, u8, u8)] = &[(2026, 11, 8), (2027, 10, 29), (2028, 10, 17), (2029, 11, 5), (2030, 10, 26), (2031, 11, 14)];
+    const HOLI: &[(i32, u8, u8)] = &[(2027, 3, 22), (2028, 3, 11), (2029, 3, 1), (2030, 3, 20), (2031, 3, 9)];
+    let ord = |y: i32, m: u8, d: u8| -> i64 {
+        time::Date::from_calendar_date(y, time::Month::try_from(m).unwrap_or(time::Month::January), d)
+            .map(|x| x.to_julian_day() as i64)
+            .unwrap_or(i64::MIN / 2)
+    };
+    let today = ord(year, month, day);
+    let near = |table: &[(i32, u8, u8)], before: i64, after: i64| {
+        table.iter().any(|&(y, m, d)| y == year && today >= ord(y, m, d) - before && today <= ord(y, m, d) + after)
+    };
+    if md == 1231 || md == 101 || md == 102 {
+        Some(("@catos/wallpaper-newyear", "@catos/wallpaper-newyear"))
+    } else if (1218..=1230).contains(&md) {
+        Some(("@catos/wallpaper-christmas-day", "@catos/wallpaper-christmas-night"))
+    } else if near(DIWALI, 2, 2) {
+        Some(("@catos/wallpaper-diwali", "@catos/wallpaper-diwali"))
+    } else if near(HOLI, 1, 0) {
+        Some(("@catos/wallpaper-holi", "@catos/wallpaper-holi"))
+    } else if md == 214 {
+        Some(("@catos/wallpaper-sunset", "@catos/wallpaper-sunset"))
+    } else if md == 808 {
+        Some(("@catos/wallpaper-catday", "@catos/wallpaper-catday"))
+    } else if md == 1031 {
+        Some(("@catos/wallpaper-night", "@catos/wallpaper-night"))
+    } else {
+        None
+    }
+}
+
+fn local_date() -> (i32, u8, u8) {
+    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    (now.year(), now.month() as u8, now.day())
+}
+
+/// The bridge as written by the cat, with the occasion wallpapers decided by today's date.
+pub fn effective_bridge(mut b: Bridge, date: (i32, u8, u8)) -> Bridge {
+    let (light, dark) = match (b.occasions, occasion_wallpapers(date.0, date.1, date.2)) {
+        (true, Some(pair)) => pair,
+        _ => ("@catos/wallpaper-day", "@catos/wallpaper-night"),
+    };
+    b.wallpaper_light = light.into();
+    b.wallpaper_dark = dark.into();
+    b
+}
+
 static LAST: Mutex<Option<(Bridge, bool)>> = Mutex::new(None);
 
 fn apply_now(force: bool) {
-    let b = read_bridge();
+    let b = effective_bridge(read_bridge(), local_date());
     let light = windows_uses_light_theme();
     {
         let mut last = LAST.lock().unwrap();
@@ -234,17 +285,11 @@ async fn auto_update_loop() {
 pub fn start() {
     crate::get_tokio_handle().spawn(async {
         apply_now(true);
-        let mut last_mtime: Option<SystemTime> = None;
-        let mut ticks: u64 = 0;
         loop {
+            // every 3 s: Feline Settings changes, Windows light/dark switch and the date are
+            // re-checked; apply_now only touches the shell when something actually changed
             tokio::time::sleep(Duration::from_secs(3)).await;
-            ticks += 1;
-            let mtime = bridge_path().and_then(|p| std::fs::metadata(p).ok()).and_then(|m| m.modified().ok());
-            // settings changed, or every minute (Windows light/dark may have flipped)
-            if mtime != last_mtime || ticks % 20 == 0 {
-                last_mtime = mtime;
-                apply_now(false);
-            }
+            apply_now(false);
         }
     });
     crate::get_tokio_handle().spawn(auto_update_loop());
@@ -267,6 +312,39 @@ mod tests {
         assert_eq!(pick_wallpaper(&b, false), "@catos/wallpaper-christmas-night");
         b.wallpaper_dark = "not-a-resource".into();
         assert_eq!(pick_wallpaper(&b, false), "@catos/wallpaper-night");
+    }
+
+    #[test]
+    fn christmas_follows_light_and_dark() {
+        let b = effective_bridge(Bridge::default(), (2026, 12, 24));
+        assert_eq!(pick_wallpaper(&b, true), "@catos/wallpaper-christmas-day");
+        assert_eq!(pick_wallpaper(&b, false), "@catos/wallpaper-christmas-night");
+        // cat app wrote a stale Christmas bridge, but it's March now: back to normal
+        let mut stale = Bridge::default();
+        stale.wallpaper_light = "@catos/wallpaper-christmas-day".into();
+        let b = effective_bridge(stale, (2027, 3, 5));
+        assert_eq!(pick_wallpaper(&b, true), "@catos/wallpaper-day");
+        // occasions off in Feline Settings
+        let mut off = Bridge::default();
+        off.occasions = false;
+        assert_eq!(pick_wallpaper(&effective_bridge(off, (2026, 12, 25)), false), "@catos/wallpaper-night");
+        assert_eq!(occasion_wallpapers(2026, 12, 31).unwrap().0, "@catos/wallpaper-newyear");
+        assert_eq!(occasion_wallpapers(2027, 10, 27).unwrap().0, "@catos/wallpaper-diwali");
+        assert_eq!(occasion_wallpapers(2027, 3, 22).unwrap().0, "@catos/wallpaper-holi");
+        assert!(occasion_wallpapers(2027, 6, 3).is_none());
+    }
+
+    #[test]
+    fn apply_switches_collection_wallpaper() {
+        let mut s = Settings::default();
+        let b = effective_bridge(Bridge::default(), (2026, 12, 24));
+        assert!(apply_to_settings(&mut s, &b, false));
+        let col = s.wallpaper_collections.iter().find(|c| c.id == CATOS_WALLPAPER_COLLECTION).unwrap();
+        assert_eq!(serde_json::to_value(&col.wallpapers[0]).unwrap(), "@catos/wallpaper-christmas-night");
+        assert!(!apply_to_settings(&mut s, &b, false), "no change the second time");
+        assert!(apply_to_settings(&mut s, &b, true), "mode switch changes it");
+        let col = s.wallpaper_collections.iter().find(|c| c.id == CATOS_WALLPAPER_COLLECTION).unwrap();
+        assert_eq!(serde_json::to_value(&col.wallpapers[0]).unwrap(), "@catos/wallpaper-christmas-day");
     }
 
     #[test]

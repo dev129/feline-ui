@@ -34,9 +34,13 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Feline UI v2 🐾
 
-          **Download `Feline-UI_2.9.1_x64-setup.exe` below** and double-click it (Windows 10/11).
+          **Download the `Feline-UI_..._x64-setup.exe` file below** and double-click it (Windows 10/11).
 
           Windows may say "Windows protected your PC" because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
+
+          ### New in 2.9.2
+          - Christmas wallpaper follows Windows light/dark mode and switches live (Christmas morning in light mode, Christmas night in dark mode), even if the cat app is closed
+          - Occasion wallpapers are decided by date in the shell, so they never stay stuck after the occasion
 
           ### New in v2
           - Feline UI name everywhere, installs next to Seelen UI
