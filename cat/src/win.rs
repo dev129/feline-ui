@@ -181,8 +181,12 @@ struct App {
     quitting: bool, quit_at: Option<Instant>, keep_cats: Vec<String>,
     demo: Option<Demo>,
     exe_dir: PathBuf,
+    /// "full-screen app / presentation" state, refreshed twice a second
+    busy: std::cell::Cell<bool>, busy_at: Instant,
+    // frame stats (printed by the CI demo)
+    frames: u64, max_gap: Duration, last_frame: Option<Instant>,
 }
-struct Demo { start: Instant, phase: i32, phase_at: Instant, seen: Vec<State>, done: Option<i32> }
+struct Demo { start: Instant, phase: i32, phase_at: Instant, seen: Vec<State>, done: Option<i32>, report: bool }
 
 impl App {
     fn new(folder: PathBuf, demo: bool) -> App {
@@ -195,8 +199,9 @@ impl App {
             last_input: 0, last_cursor: POINT::default(), last_key_like: -1_000_000, typing: false, idle_s: 0.0, last_mouse: POINT::default(), last_mouse_move: 0,
             last_slow: Instant::now(), active_for_chase: 0.0, next_chase: 30.0, bridge_tick: 0, stroke: (0, 0),
             uac_checks: 0, uac_next: Instant::now(), uac_was_up: false, acc: Accessory::None, occasion: None,
-            quitting: false, quit_at: None, keep_cats: vec![], demo: demo.then(|| Demo { start: Instant::now(), phase: 0, phase_at: Instant::now(), seen: vec![], done: None }),
-            exe_dir,
+            quitting: false, quit_at: None, keep_cats: vec![], demo: demo.then(|| Demo { start: Instant::now(), phase: 0, phase_at: Instant::now(), seen: vec![], done: None, report: false }),
+            exe_dir, busy: std::cell::Cell::new(false), busy_at: Instant::now() - Duration::from_secs(1),
+            frames: 0, max_gap: Duration::ZERO, last_frame: None,
         };
         app.next_chase = app.ini.chase_minutes() * (0.7 + 0.6 * app.rng.f());
         app.update_occasion();
@@ -275,7 +280,7 @@ impl App {
         self.occasion = logic::occasion_on(m, d);
         self.acc = if self.ini.occasions() { self.occasion.as_ref().map(|o| o.acc).unwrap_or(Accessory::None) } else { Accessory::None };
     }
-    fn quiet(&self) -> bool { self.ini.dnd() || user_busy() }
+    fn quiet(&self) -> bool { self.ini.dnd() || self.busy.get() }
     fn play(&self, name: &str) {
         let mut p = self.exe_dir.join("..").join("windows-theme").join("sounds").join(format!("{name}.wav"));
         if !p.exists() { p = self.exe_dir.join("sounds").join(format!("{name}.wav")); }
@@ -318,6 +323,7 @@ impl App {
             self.idle_s = (unsafe { GetTickCount() }.wrapping_sub(lii.dwTime)) as f64 / 1000.0;
         }
         if cur.x != self.last_mouse.x || cur.y != self.last_mouse.y { self.last_mouse = cur; self.last_mouse_move = now; }
+        if self.busy_at.elapsed() >= Duration::from_millis(500) { self.busy_at = Instant::now(); self.busy.set(user_busy()); }
         let demo = self.demo.is_some();
         let env = Env {
             mouse: (cur.x as f64, cur.y as f64), mouse_active: !demo && now - self.last_mouse_move < 1500, follow_pointer: self.ini.follow() && !demo,
@@ -664,6 +670,11 @@ impl App {
             } else if at.x != p.layer.pos.x { p.layer.update(at, false); }
         }
     }
+    fn frame_done(&mut self) {
+        let now = Instant::now();
+        if let Some(l) = self.last_frame { let g = now - l; if self.animating() && g > self.max_gap && self.frames > 30 { self.max_gap = g; } }
+        self.last_frame = Some(now); if self.animating() { self.frames += 1; }
+    }
     fn animating(&self) -> bool { !self.pips.is_empty() || self.cats.iter().any(|c| c.cat.moving() || c.drag.is_some()) }
 }
 
@@ -746,6 +757,7 @@ fn demo_step(d: &mut Demo, cats: &[CatWin]) -> i32 {
         3 if d.phase_at.elapsed() > Duration::from_millis(1500) => {
             let ok = d.seen.contains(&State::Hunt) && d.seen.contains(&State::Away) && d.seen.contains(&State::Return);
             println!("{} {:?}", if ok { "CHASE DEMO OK:" } else { "CHASE DEMO FAILED:" }, d.seen);
+            d.report = true;
             d.done = Some(if ok { 0 } else { 1 });
         }
         _ => {}
@@ -838,6 +850,13 @@ pub fn run(args: Vec<String>) -> i32 {
 
     let step = Duration::from_secs_f64(1.0 / logic::HZ);
     let mut last = Instant::now(); let mut acc = Duration::ZERO; let mut last_slow = Instant::now();
+    let timer = unsafe {
+        windows::Win32::System::Threading::CreateWaitableTimerExW(None, PCWSTR::null(), windows::Win32::System::Threading::CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, windows::Win32::System::Threading::TIMER_ALL_ACCESS.0)
+            .or_else(|_| windows::Win32::System::Threading::CreateWaitableTimerExW(None, PCWSTR::null(), 0, windows::Win32::System::Threading::TIMER_ALL_ACCESS.0))
+            .ok()
+    };
+    let frame = Duration::from_micros(16_667);
+    let mut next_frame = Instant::now();
     loop {
         // messages
         let mut msg = MSG::default();
@@ -854,6 +873,12 @@ pub fn run(args: Vec<String>) -> i32 {
         while acc >= step { app.step(); acc -= step; }
         if last_slow.elapsed() >= Duration::from_secs(1) { last_slow = Instant::now(); app.slow(); }
         app.render(acc.as_secs_f64() / step.as_secs_f64());
+        app.frame_done();
+        if app.demo.as_ref().is_some_and(|d| d.report) {
+            let secs = app.demo.as_ref().unwrap().start.elapsed().as_secs_f64();
+            println!("FRAMES: {} moving frames, max gap {:.1} ms (in {:.0} s)", app.frames, app.max_gap.as_secs_f64() * 1000.0, secs);
+            app.demo.as_mut().unwrap().report = false;
+        }
         if let Some(code) = app.demo.as_ref().and_then(|d| d.done) { return code; }
         if app.quit_at.is_some_and(|t| Instant::now() >= t) {
             let keep = app.keep_cats.clone(); app.quitting = false; app.ini.set_cats(&keep); app.save();
@@ -861,9 +886,21 @@ pub fn run(args: Vec<String>) -> i32 {
             return 0;
         }
         if app.animating() {
-            // one wake per display frame (vsync); smooth and no busy loop
-            if unsafe { DwmFlush() }.is_err() { std::thread::sleep(Duration::from_millis(15)); }
+            // steady 60 frames a second on a high-resolution timer; input still wakes us at once
+            next_frame += frame;
+            let now = Instant::now();
+            if next_frame < now { next_frame = now + frame / 4; }
+            let wait = next_frame - now;
+            match timer {
+                Some(t) => unsafe {
+                    let due = -((wait.as_nanos() / 100) as i64).max(1);
+                    let _ = windows::Win32::System::Threading::SetWaitableTimer(t, &due, 0, None, None, false);
+                    MsgWaitForMultipleObjects(Some(&[t]), false, 50, QS_ALLINPUT);
+                },
+                None => if unsafe { DwmFlush() }.is_err() { std::thread::sleep(wait); },
+            }
         } else {
+            next_frame = Instant::now();
             // nothing moves: wake for input or every 33 ms for blinks and timers
             unsafe { MsgWaitForMultipleObjects(None, false, 33, QS_ALLINPUT); }
         }

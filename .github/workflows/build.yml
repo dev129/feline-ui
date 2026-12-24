@@ -29,12 +29,19 @@ jobs:
           cargo build --release
           Copy-Item target/release/feline-cat.exe ../catpet/dist/feline-cat.exe
           Write-Host ("feline-cat.exe: {0:N0} KB" -f ((Get-Item ../catpet/dist/feline-cat.exe).Length / 1KB))
-      - name: Native cat - Pip chase demo (real windows)
+      - name: Native cat - Pip chase demo (real windows) + smoothness check
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath catpet/dist/feline-cat.exe -ArgumentList "--chase-demo" -Wait -PassThru -NoNewWindow -RedirectStandardOutput rchase.txt
+          $p = Start-Process -FilePath catpet/dist/feline-cat.exe -ArgumentList "--chase-demo" -PassThru -NoNewWindow -RedirectStandardOutput rchase.txt
+          scripts/perf/pace.ps1 -ProcessId $p.Id -Seconds 28 -OutFile "$env:RUNNER_TEMP\pace.json" -Label native-chase
+          $p.WaitForExit(60000) | Out-Null
           Get-Content rchase.txt
           if ($p.ExitCode -ne 0) { throw "native chase demo failed ($($p.ExitCode))" }
+          $j = Get-Content "$env:RUNNER_TEMP\pace.json" -Raw | ConvertFrom-Json
+          # 2.9.3 (CatPet): 21 fps, median gap 47 ms, jumps up to 16 px
+          if ($j.intervalMsMedian -gt 20) { throw "not smooth: median gap $($j.intervalMsMedian) ms (budget 20 ms)" }
+          if ($j.stepPxMax -gt 10) { throw "jumpy: max step $($j.stepPxMax) px (budget 10 px)" }
+          Write-Host "SMOOTH: $($j.fpsWhileMoving) fps while moving, median gap $([math]::Round($j.intervalMsMedian,1)) ms, p95 $([math]::Round($j.intervalMsP95,1)) ms, steps median $($j.stepPxMedian) px max $($j.stepPxMax) px"
       - name: Native cat - memory and CPU check (60 s, must stay under 20 MB)
         shell: pwsh
         run: |
