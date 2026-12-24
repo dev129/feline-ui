@@ -147,5 +147,10 @@ jobs:
           Checked before release: signed with the permanent key, and updated over the previous version on
           Android 8.0 and Android 14 emulators with no package conflict and settings kept. SHA-256: \`${sha}\`
           NOTES
-          gh release create "android-v${VER}" "Feline-UI-Android-${VER}.apk" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" \
+          # Tag the current main (GitHub refuses a token-made tag on an older commit when workflow files
+          # changed since), but only if the Android app's code is the same as in the tested build.
+          R=$GITHUB_REPOSITORY; HEAD=$(gh api "repos/$R/commits/main" --jq .sha)
+          changed=$(gh api "repos/$R/compare/${COMMIT}...${HEAD}" --jq '[.files[]?.filename | select(startswith("android/"))] | length')
+          [ "$changed" = "0" ] || { echo "android/ changed since the tested build: build, sign and gate again"; exit 1; }
+          gh release create "android-v${VER}" "Feline-UI-Android-${VER}.apk" --repo "$R" --target "$HEAD" \
             --title "Feline UI for Android ${VER}" --notes-file notes.md --latest=false
