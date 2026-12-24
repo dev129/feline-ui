@@ -1,0 +1,23 @@
+# Research: Feline UI v2
+
+Checked 24 Dec 2026 against the repo at fa6f45f (Cat OS v1) and Windows documentation knowledge. Items marked *unverified* must be confirmed on a real PC.
+
+| Topic | Finding | Decision |
+|---|---|---|
+| Seelen theme options | `Theme.settings` (`libs/core/src/resource/theme/config.rs`) lets a theme declare user-editable variables | Glass strength / tint / accent become Cat theme settings, editable from the Feline Settings dialog and from Seelen settings |
+| Blur behind widgets | Seelen widgets are transparent WebView2 windows; CSS `backdrop-filter` only blurs the webview's own content, not the desktop behind it. No DWM backdrop code exists in the fork | Real glass = DWM backdrop (Mica/Acrylic, `DWMWA_SYSTEMBACKDROP_TYPE` on Win11 22H2+, accent-policy acrylic on Win10) applied to toolbar, dock and popup windows via the `window-vibrancy` crate; CSS translucency as fallback |
+| Acrylic on Win10 | Known lag while dragging/resizing acrylic windows on Win10 and on weak iGPUs | Real blur default **on** for Win11, **off** for Win10 and on battery saver |
+| Folder icons | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons` values `3`/`4` override closed/open folder icons system-wide (admin); per-folder `desktop.ini` `IconResource` works per user without admin | Generic folders via Shell Icons (admin, optional), user folders (Desktop, Documents, Downloads, Pictures, Music, Videos) via desktop.ini; drive C: via `DriveIcons` (admin). File-type icons not touched (would rewrite file associations) |
+| Icon cache | Explorer caches icons; `ie4uinit.exe -show` refreshes on Win10/11 | Run after apply and undo |
+| Lock + sign-in background | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP` (`LockScreenImagePath`, `LockScreenImageUrl`, `LockScreenImageStatus`) sets the lock image; sign-in screen shows the lock image when "show lock screen background on sign-in" is on. Works on Pro/Enterprise; on Home *unverified* | Use it (admin), with per-user lock image as the fallback |
+| Pre-login message | `HKLM\...\Policies\System\legalnoticecaption/legalnoticetext` shows a notice before sign-in; user must press OK | Optional cat greeting, off by default (adds a click to every sign-in) |
+| Default account picture | `C:\ProgramData\Microsoft\User Account Pictures\user*.png` + `UseDefaultTile` policy | Optional cat default picture for accounts that have none; user's own picture never overwritten |
+| LogonUI binary/resource patch | `Windows.UI.Logon` resources and `authui.dll` are owned by TrustedInstaller, protected by Windows Resource Protection (SFC restores them), replaced by every cumulative update, and a bad patch can leave the PC without a working sign-in | **Not doing.** Recommended to user; the registry route gives most of the look without the risk |
+| Boot screen | Firmware/bootmgr; no safe route | Not touched (user agreed) |
+| Sandbox testing | GitHub-hosted Windows runners are throw-away VMs with admin; Windows Sandbox needs nested virtualisation (not on hosted runners) | Apply/undo tests for login + Explorer run on a fresh `windows-2025` runner VM: snapshot registry/files, apply, assert, undo, assert identical. Visual check of the real sign-in screen stays a laptop test |
+| Cat sounds | freesound.org and commons.wikimedia.org are blocked from the build sandbox but reachable from GitHub runners | A `fetch-sounds` workflow on ubuntu pulls only files whose Commons licence field is CC0, Public domain, CC BY or CC BY-SA, saves licence + author, converts with ffmpeg; results reviewed before commit. No YouTube audio (user's video is only a reference for the feel) |
+| Auto-update | Tauri updater is compiled out (`CATOS_UPDATER` unset). Needs a persistent minisign key: private key as an Actions secret, public key compiled in | Re-enable pointing at `dev129/feline-ui` releases `latest.json`; key generated once, stored only as repo secret `FELINE_UPDATER_KEY` (+ password) |
+| Occasions | Diwali/Holi move every year | Bundled date table 2027-2031; new occasions or years arrive through normal app updates |
+| Rename binaries | `slu-service` appears in 59 files (service install, IPC, uninstall) | Rename user-facing exe/installer/shortcuts/Add-Remove entry to Feline UI; keep the hidden service binary name to avoid breaking IPC and future upstream merges |
+| Actions minutes | Repo is public now: standard GitHub-hosted runners are free for public repos | CI can test more (login/Explorer VM tests) at no cost |
+| Website | GitHub Pages is free for public repos | Static site in `site/`, deployed by a Pages workflow |
