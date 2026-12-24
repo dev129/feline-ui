@@ -1,0 +1,56 @@
+name: Perf probe - what slows sign-in
+
+# One fresh Windows VM per variant, so every first start is a real cold start.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Feline UI release to measure (ignored when build_run is set)"
+        default: "2.9.3"
+      build_run:
+        description: "Optional: run id of a 'Build Feline UI' run to measure its .msi instead"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [full, no-cat, no-snow, no-cat-no-snow]
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: inputs.build_run != ''
+        with:
+          name: feline-ui-installer
+          path: built
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+      - name: Install
+        shell: pwsh
+        run: |
+          $env:OUT = "$env:RUNNER_TEMP\perf"; "OUT=$env:OUT" >> $env:GITHUB_ENV; New-Item -ItemType Directory -Force $env:OUT | Out-Null
+          Start-Sleep 60
+          if ('${{ inputs.build_run }}') { $msi = (Get-ChildItem built/*.msi | Select-Object -First 1).FullName }
+          else { $msi = "$env:RUNNER_TEMP\feline.msi"; Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v${{ inputs.version }}/Feline-UI_${{ inputs.version }}_x64.msi" -OutFile $msi }
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "install failed $($p.ExitCode)" }
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
+          $v = '${{ matrix.variant }}'
+          if ($v -like '*no-cat*') { Rename-Item "$env:ProgramFiles\Feline UI\catpet" 'catpet-off' }
+          if ($v -like '*no-snow*') { New-Item -ItemType Directory -Force "$env:APPDATA\FelineUI" | Out-Null; '{"snow":"off"}' | Set-Content "$env:APPDATA\FelineUI\feline.json" -Encoding utf8 }
+          Start-Sleep 20
+      - name: Cold start
+        shell: pwsh
+        run: scripts/perf/startup.ps1 -TaskLike '*Feline*' -Label "cold-${{ matrix.variant }}" -OutFile "$env:OUT\cold.json"
+      - name: Warm start
+        shell: pwsh
+        run: |
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 10
+          scripts/perf/startup.ps1 -TaskLike '*Feline*' -Label "warm-${{ matrix.variant }}" -OutFile "$env:OUT\warm.json" -Seconds 45

@@ -16,7 +16,7 @@ $task = Get-ScheduledTask | Where-Object { $_.TaskName -like $TaskLike } | Selec
 if ($task) { Write-Host "logon task: $($task.TaskPath)$($task.TaskName) -> $($task.Actions.Execute) $($task.Actions.Arguments)" }
 elseif ($Exe) { Write-Host "no logon task like $TaskLike, starting $Exe directly" }
 else { throw "no logon task like $TaskLike" }
-$names = 'feline-ui', 'seelen-ui', 'slu-service', 'CatPet'
+$names = 'feline-ui', 'seelen-ui', 'slu-service', 'CatPet', 'feline-cat'
 function Tree {
   $ps = Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,KernelModeTime,UserModeTime,ReadTransferCount
   $roots = @($ps | Where-Object { $names -contains [IO.Path]::GetFileNameWithoutExtension($_.Name) })
@@ -33,7 +33,7 @@ while ($sw.Elapsed.TotalSeconds -lt $Seconds) {
   $tree = @(Tree)
   $maxProcs = [math]::Max($maxProcs, $tree.Count)
   $shellPids = New-Object 'System.Collections.Generic.HashSet[uint32]'; $catPids = New-Object 'System.Collections.Generic.HashSet[uint32]'
-  foreach ($p in $tree) { if ($p.Name -match '^(feline-ui|seelen-ui)\.exe$') { [void]$shellPids.Add([uint32]$p.ProcessId) } elseif ($p.Name -eq 'CatPet.exe') { [void]$catPids.Add([uint32]$p.ProcessId) } }
+  foreach ($p in $tree) { if ($p.Name -match '^(feline-ui|seelen-ui)\.exe$') { [void]$shellPids.Add([uint32]$p.ProcessId) } elseif ($p.Name -match '^(CatPet|feline-cat)\.exe$') { [void]$catPids.Add([uint32]$p.ProcessId) } }
   $n = if ($shellPids.Count) { [Wins]::Count($shellPids) } else { 0 }
   if ($n -gt 0 -and -not $firstWin) { $firstWin = $t }
   if ($n -ne $prevCount) { $lastChange = $t; $prevCount = $n }
