@@ -48,4 +48,4 @@ $res = [ordered]@{
   cpuSecondsFirstWindow = [math]::Round($cpu, 1); diskReadMB = [math]::Round($read, 1); windowSec = $Seconds
 }
 $res | ConvertTo-Json | Set-Content $OutFile -Encoding utf8
-$res | Format-List | Out-String | Write-Host
+Write-Host ($res | ConvertTo-Json -Compress)

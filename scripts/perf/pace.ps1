@@ -49,4 +49,4 @@ $res = [ordered]@{
   stepPxMedian = Q $st 0.5; stepPxP95 = Q $st 0.95; stepPxMax = if ($st) { $st[-1] } else { $null }
 }
 $res | ConvertTo-Json | Set-Content $OutFile -Encoding utf8
-$res | Format-List | Out-String | Write-Host
+Write-Host ($res | ConvertTo-Json -Compress)

@@ -37,7 +37,9 @@ jobs:
           $o | ConvertTo-Json | Set-Content "$env:OUT\machine.json"; $o | Format-List
       - name: 1 baseline (nothing installed)
         shell: pwsh
-        run: scripts/perf/measure.ps1 -Label baseline -Seconds 50 -Out $env:OUT -Bench
+        run: |
+          Start-Sleep 90   # let the fresh VM's own startup work (Defender, updates) calm down
+          scripts/perf/measure.ps1 -Label baseline -Seconds 60 -Out $env:OUT -Bench
 
       - name: Install Feline UI ${{ inputs.version }} (.msi)
         shell: pwsh
