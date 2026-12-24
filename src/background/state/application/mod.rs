@@ -199,7 +199,8 @@ pub fn feline_update_settings(f: impl Fn(&mut seelen_core::state::Settings) -> b
     FULL_STATE.rcu(|state| {
         let mut state = state.cloned();
         if f(&mut state.settings) {
-            state.emit_settings().log_error();
+            // saved too, so the next sign-in starts with it (Lite mode: no web wallpaper window at all)
+            state.write_settings().log_error();
         }
         state
     });

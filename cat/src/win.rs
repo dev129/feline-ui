@@ -401,6 +401,7 @@ impl App {
         if old_s != Some(eff_scale(self.ini.scale())) { self.set_scale_all(); }
         for c in self.cats.iter_mut() { c.cat.corner = self.ini.corner().to_string(); c.key.clear(); }
         self.update_occasion();
+        self.write_bridge();   // the shell picks up Lite mode, glass and wallpapers within seconds
     }
 
     fn start_chase(&mut self) {
