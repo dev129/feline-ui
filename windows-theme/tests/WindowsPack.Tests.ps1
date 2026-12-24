@@ -39,7 +39,7 @@ function Snapshot {
     # registry enumeration order can change after a value is deleted and re-added, so compare sorted lines
     (($o.ToString() -split "`r?`n") | Where-Object { $_ } | Sort-Object -CaseSensitive) -join "`n"
 }
-function Diff($a, $b) {
+function Show-SnapDiff($a, $b) {
     $la = @($a -split "`n"); $lb = @($b -split "`n")
     Write-Host "   lines before=$($la.Count) after=$($lb.Count) charsBefore=$($a.Length) charsAfter=$($b.Length)"
     $n = [Math]::Max($la.Count, $lb.Count); $shown = 0
@@ -65,7 +65,7 @@ Check ((Run 'Explorer' 'Apply' @()) -eq 0) 'Explorer re-apply (idempotent)'
 Check ((Run 'Explorer' 'Undo' @()) -eq 0) 'Explorer undo exits 0'
 $after = [string](Snapshot)
 Check ([string]::Equals($after, $before))  'Explorer undo restores everything exactly'
-if (-not [string]::Equals($after, $before)) { Diff $before $after }
+if (-not [string]::Equals($after, $before)) { Show-SnapDiff $before $after }
 
 # ---- Sign-in ----
 Check ((Run 'SignIn' 'Apply' @('-Greeting', '-AccountPicture')) -eq 0) 'Sign-in apply exits 0'
@@ -77,7 +77,7 @@ Check ((Run 'SignIn' 'Apply' @()) -eq 0) 'Sign-in re-apply (idempotent)'
 Check ((Run 'SignIn' 'Undo' @()) -eq 0) 'Sign-in undo exits 0'
 $after2 = [string](Snapshot)
 Check ([string]::Equals($after2, $before))  'Sign-in undo restores everything exactly'
-if (-not [string]::Equals($after2, $before)) { Diff $before $after2 }
+if (-not [string]::Equals($after2, $before)) { Show-SnapDiff $before $after2 }
 
 # ---- undo with nothing applied is harmless ----
 Check ((Run 'Explorer' 'Undo' @('-Quiet')) -eq 0) 'Explorer undo with nothing applied'
