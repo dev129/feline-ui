@@ -25,6 +25,19 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: out
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Check the update signature (same check the app does before installing)
+        run: |
+          if [ ! -f out/latest.json ]; then echo "No latest.json: this release has no auto-update"; exit 0; fi
+          sudo apt-get install -y -q minisign > /dev/null
+          exe=$(ls out/Feline-UI_*_x64-setup.exe)
+          base64 -d repo/.github/feline-updater.pub > pub.txt
+          jq -r '.platforms["windows-x86_64"].signature' out/latest.json | base64 -d > "$exe.minisig"
+          minisign -V -p pub.txt -m "$exe" -x "$exe.minisig"
+          rm "$exe.minisig"
+          jq -r '.version, .platforms["windows-x86_64"].url' out/latest.json
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}

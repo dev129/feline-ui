@@ -25,6 +25,8 @@ jobs:
       - run: |
           mkdir out
           cp in/Feline-UI_*_x64-setup.exe in/Feline-cat-portable.zip in/Feline-windows-pack.zip out/
+          # signed auto-update files (only in builds made with the release key)
+          cp in/Feline-UI_*_x64-setup.exe.sig in/latest.json out/ 2>/dev/null || echo "no update files (auto-update off in this build)"
           (cd out && sha256sum * > SHA256.txt && cat SHA256.txt)
       - uses: actions/upload-artifact@v4
         with:
