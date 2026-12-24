@@ -20,7 +20,7 @@ jobs:
           shot studio.html 1200,740 1500 studio.png
           shot snow.html 1280,720 2000 snow-1.png
           shot snow.html 1280,720 5000 snow-2.png
-          for t in wall cat anim; do [ -f docs/mockups/studio-live-$t.html ] && shot studio-live-$t.html 1200,740 3000 studio-live-$t.png; done
+          for t in wall cat anim; do [ -f docs/mockups/studio-live-$t.html ] && shot studio-live-$t.html 1200,740 9000 studio-live-$t.png; done
       - name: Push to the mockups branch
         run: |
           cd /tmp/png

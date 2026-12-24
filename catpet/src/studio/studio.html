@@ -19,7 +19,8 @@
   .prev { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .prevhead { display: flex; align-items: center; gap: 10px; font-size: 12px; opacity: .85; }
   .prevhead .sp { flex: 1; }
-  .screen { flex: 1; border-radius: 12px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.15); background: #000; }
+  .stage { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .screen { border-radius: 12px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.15); background: #000; }
   .screen iframe, .screen .ownimg { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
   .ownimg { background-size: cover; background-position: center; display: grid; place-items: center; font-size: 14px; }
   .tb { position: absolute; top: 0; left: 0; right: 0; height: 24px; font-size: 11px; display: flex; align-items: center; padding: 0 10px; gap: 10px; backdrop-filter: blur(10px); }
@@ -80,14 +81,14 @@
   <div class="prev">
     <div class="prevhead"><span>Live preview (what your desktop will look like)</span><span class="sp"></span>
       <div class="seg" style="width:160px"><button id="pvLight">Light</button><button id="pvDark">Dark</button></div></div>
-    <div class="screen" id="screen">
+    <div class="stage" id="stage"><div class="screen" id="screen">
       <iframe id="pv" sandbox=""></iframe>
       <div class="ownimg" id="ownpv" style="display:none"></div>
       <div class="tb" id="tb">🐾 Feline UI<span style="flex:1"></span><span id="clock"></span></div>
       <div class="note" id="note" style="display:none"></div>
       <div class="catrow" id="catrow"></div>
       <div class="dock" id="dock"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
+    </div></div>
   </div>
   <div class="side" id="side"></div>
   <div class="foot"><button class="gh" id="undo">↩ Undo all</button><span class="sp" id="status">Changes show in the preview first. Nothing changes on your PC until you press Apply.</span><button class="go" id="apply">Apply</button></div>
@@ -120,9 +121,17 @@ function doc(w, paused) {
     w.css + (paused ? "*{animation-play-state:paused!important}" : "") + "</style></head><body>" + w.html + "</body></html>";
 }
 
+// ---- preview: always a 16:9 screen, like a real display ----
+function fitScreen() {
+  const st = document.getElementById("stage"), sc = document.getElementById("screen");
+  const w = Math.min(st.clientWidth, st.clientHeight * 16 / 9);
+  sc.style.width = Math.floor(w) + "px"; sc.style.height = Math.floor(w * 9 / 16) + "px";
+}
+addEventListener("resize", fitScreen);
 // ---- preview ----
 let lastPv = "";
 function renderPreview() {
+  fitScreen();
   const dark = S.look === "dark" ? true : S.look === "light" ? false : previewDark;
   document.getElementById("pvLight").classList.toggle("on", !dark);
   document.getElementById("pvDark").classList.toggle("on", dark);
