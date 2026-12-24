@@ -1,12 +1,15 @@
 name: Android app
 
 # Builds Feline UI for Android, tests it on Android 8.0 (API 26) and Android 14 (API 34) emulators,
-# and (manual run with publish=true) publishes the APK as a public GitHub Release.
+# and (manual run with publish=true) puts the build in the branch android-release-files as
+# <version>/Feline-UI-Android-<version>-unsigned-ci.apk. Nobody should install that file: it is
+# not a release. android/ci/sign-release.sh signs it with the permanent key outside GitHub, and the
+# "Android release gate" workflow runs the upgrade test and is the only thing that publishes.
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish the APK as a GitHub Release (true/false)"
+        description: "Hand the build over for signing and release (true/false)"
         default: "false"
   push:
     branches: [master, main]
@@ -25,16 +28,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Signing key (from repository secrets only)
-        env:
-          KS: ${{ secrets.FELINE_ANDROID_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/feline.jks"; echo "FELINE_KEYSTORE=$RUNNER_TEMP/feline.jks" >> "$GITHUB_ENV"; echo "signed with the Feline key"; else echo "no key secret: debug-signed build"; fi
       - name: Build + lint
         working-directory: android
-        env:
-          FELINE_KEYSTORE_PASSWORD: ${{ secrets.FELINE_ANDROID_KEYSTORE_PASSWORD }}
-          FELINE_KEY_ALIAS: feline
         run: ./gradlew --no-daemon assembleRelease lintRelease
       - id: v
         name: Check the APK
@@ -108,27 +103,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: feline-android-apk, path: apk }
-      - name: Create release
+      - name: Hand the build over for signing (branch android-release-files)
         env:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ needs.build.outputs.version }}
         run: |
-          apk=$(ls apk/*.apk); sha=$(cut -d' ' -f1 apk/*.sha256)
-          cat > notes.md <<NOTES
-          ## Feline UI for Android ${VER} 🐾
-
-          **Download \`$(basename "$apk")\` below** and open it on your phone (Android 8.0 or newer).
-          Android will ask once to allow installs from your browser or file app: allow it, then tap Install.
-
-          - Floating cat over your apps: tap it for a meow and a purr vibration, drag it and let go
-          - Cat Cover: a sleeping cat, clock and battery milk bowl, as a screen saver while charging or with "Cat Cover now"
-          - Cat live wallpaper, home screen widget (Feed / Play) and a Quick Settings tile
-          - Laser Dot game, 8 cat breeds, Christmas hat and snow (18 Dec – 1 Jan)
-          - Light: no internet permission, no tracking, made for 4 GB RAM phones
-
-          If Google Play Protect asks, tap **More details > Install anyway** (the app isn't on the Play Store).
-          This test build has a test signature: to install a later version you may need to uninstall this one first.
-
-          Tested on Android 8.0 and Android 14 emulators. SHA-256: \`${sha}\`
-          NOTES
-          gh release create "android-v${VER}" "$apk" --repo "$GITHUB_REPOSITORY" --title "Feline UI for Android ${VER}" --notes-file notes.md --latest=false
+          set -euo pipefail
+          R=$GITHUB_REPOSITORY
+          if gh api "repos/$R/releases/tags/android-v${VER}" >/dev/null 2>&1; then echo "android-v${VER} is already public: bump versionCode/versionName"; exit 1; fi
+          git clone --depth 1 -b android-release-files "https://x-access-token:${GH_TOKEN}@github.com/$R.git" rf
+          mkdir -p "rf/$VER"; rm -f "rf/$VER"/*.apk
+          cp apk/*.apk "rf/$VER/Feline-UI-Android-${VER}-unsigned-ci.apk"
+          echo "$GITHUB_SHA" > "rf/$VER/commit.txt"
+          cd rf && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -m "CI build ${VER} from ${GITHUB_SHA::7}, waiting for signature" && git push origin android-release-files

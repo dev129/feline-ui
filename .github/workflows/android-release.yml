@@ -1,0 +1,151 @@
+name: Android release gate
+
+# The only way an Android release goes public. Takes <version>/Feline-UI-Android-<version>.apk from
+# the branch android-release-files (built by "Android app", signed with the permanent key by
+# android/ci/sign-release.sh) and:
+#  1. checks the APK is signed with the permanent key (android/signing-cert.sha256)
+#  2. checks versionCode is higher than the last public Android release
+#  3. on Android 8.0 and Android 14 emulators, installs the last release and then the new APK
+#     over it (no uninstall): no package conflict, settings kept, no crash
+# Only if all of that passes, it publishes the draft (never marked "latest": the Windows
+# updater reads the latest release).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 3.1.1 (signed APK must be in android-release-files)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.r.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: android-release-files, path: rf }
+      - id: r
+        name: Fetch the signed APK and the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          R=$GITHUB_REPOSITORY; TAG="android-v$VER"; mkdir -p apk
+          apksigner=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          aapt=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          PIN=$(cat android/signing-cert.sha256)
+          gh api "repos/$R/releases?per_page=50" > rel.json
+          jq -e --arg t "$TAG" '.[] | select(.tag_name==$t and (.draft|not))' rel.json >/dev/null && { echo "$TAG is already public"; exit 1; }
+          [ -f "rf/$VER/Feline-UI-Android-$VER.apk" ] || { echo "no signed APK yet (run sign-release.sh)"; exit 1; }
+          cp "rf/$VER/Feline-UI-Android-$VER.apk" apk/new.apk
+          echo "commit=$(cat rf/$VER/commit.txt)" >> "$GITHUB_OUTPUT"
+          cert() { $apksigner verify --print-certs "$1" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1; }
+          code() { $aapt dump badging "$1" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p"; }
+          $apksigner verify -v apk/new.apk | head -5
+          [ "$(cert apk/new.apk)" = "$PIN" ] || { echo "NOT signed with the permanent key"; exit 1; }
+          $aapt dump badging apk/new.apk | grep -q "versionName='$VER'" || { echo "versionName is not $VER"; exit 1; }
+          # previous = newest public Android release signed with the permanent key
+          found=""
+          for t in $(jq -r '.[] | select(.draft|not) | select(.tag_name|startswith("android-v")) | .tag_name' rel.json); do
+            url=$(jq -r --arg t "$t" '.[] | select(.tag_name==$t) | .assets[] | select(.name|endswith(".apk")) | .browser_download_url' rel.json | head -1)
+            [ -n "$url" ] || continue
+            curl -fsSL -o apk/cand.apk "$url"
+            if [ "$(cert apk/cand.apk)" = "$PIN" ]; then mv apk/cand.apk apk/old.apk; found=$t; break; fi
+            echo "$t has an older test signature, skipping"
+          done
+          if [ -z "$found" ]; then
+            # first release with the permanent key: the previous public release (3.1.0) re-signed
+            # with the permanent key, kept in android-release-files/baseline/
+            cp rf/baseline/upgrade-baseline.apk apk/old.apk
+            [ "$(cert apk/old.apk)" = "$PIN" ] || { echo "baseline not signed with the permanent key"; exit 1; }
+            found="upgrade baseline"
+          fi
+          echo "upgrade test from: $found (versionCode $(code apk/old.apk)) to $VER (versionCode $(code apk/new.apk))"
+          [ "$(code apk/new.apk)" -gt "$(code apk/old.apk)" ] || { echo "versionCode must go up"; exit 1; }
+          sha256sum apk/new.apk | cut -d' ' -f1 > apk/new.sha256
+      - uses: actions/upload-artifact@v4
+        with: { name: gate-apks, path: apk/*.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: gate-sha, path: apk/new.sha256 }
+
+  upgrade:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, target: default, arch: x86 }
+          - { api: 34, target: google_apis, arch: x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: gate-apks, path: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 25
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash android/ci/upgrade-test.sh ${{ matrix.api }} apk/old.apk apk/new.apk
+      - name: Print screenshots in the log (for review)
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("out/upgrade-api-*/*.png")):
+              im = Image.open(f).convert("RGB"); im.thumbnail((320, 700))
+              b = io.BytesIO(); im.save(b, "JPEG", quality=60)
+              print("SHOT " + f + " " + base64.b64encode(b.getvalue()).decode())
+          PY
+          cat out/upgrade-api-*/result.txt || true
+
+  publish:
+    needs: [verify, upgrade]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: gate-sha, path: sha }
+      - uses: actions/download-artifact@v4
+        with: { name: gate-apks, path: apk }
+      - name: Publish the release (never "latest")
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.version }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          sha=$(cat sha/new.sha256)
+          [ "$(sha256sum apk/new.apk | cut -d' ' -f1)" = "$sha" ]
+          cp apk/new.apk "Feline-UI-Android-${VER}.apk"
+          cat > notes.md <<NOTES
+          ## Feline UI for Android ${VER} 🐾
+
+          **Download \`Feline-UI-Android-${VER}.apk\` below** and open it on your phone (Android 8.0 or newer).
+
+          **Updating:** from 3.1.1 on, every version is signed with the same permanent Feline UI key, so new
+          versions install straight over the old one and keep your cat and settings. If you have 3.1.0 or older
+          (test signature), uninstall it once before installing this one.
+
+          If Google Play Protect asks, tap **More details > Install anyway** (the app isn't on the Play Store).
+
+          Checked before release: signed with the permanent key, and updated over the previous version on
+          Android 8.0 and Android 14 emulators with no package conflict and settings kept. SHA-256: \`${sha}\`
+          NOTES
+          gh release create "android-v${VER}" "Feline-UI-Android-${VER}.apk" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" \
+            --title "Feline UI for Android ${VER}" --notes-file notes.md --latest=false
