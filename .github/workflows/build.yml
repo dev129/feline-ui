@@ -72,7 +72,8 @@ jobs:
             # persistent release key: installs built from here can auto-update to later releases
             "TAURI_SIGNING_PRIVATE_KEY=$env:FELINE_UPDATER_KEY" >> $env:GITHUB_ENV
             "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$env:FELINE_UPDATER_KEY_PASSWORD" >> $env:GITHUB_ENV
-            $pub = (Get-Content .github/feline-updater.pub -Raw -ErrorAction Stop).Trim()
+            if (-not (Test-Path .github/feline-updater.pub)) { throw "FELINE_UPDATER_KEY is set but .github/feline-updater.pub is missing (run scripts/setup-updater-key.sh)" }
+            $pub = (Get-Content .github/feline-updater.pub -Raw).Trim()
             "CATOS_MINISIGN_PUBKEY=$pub" >> $env:GITHUB_ENV
             "FELINE_UPDATER_PUBKEY=$pub" >> $env:GITHUB_ENV
             "FELINE_SIGNED=1" >> $env:GITHUB_ENV
@@ -92,7 +93,16 @@ jobs:
         shell: pwsh
         run: Remove-Item -Recurse -Force "target/$env:TARGET/release/bundle" -ErrorAction SilentlyContinue
       - name: Build + bundle installer
-        run: npx tauri build --ci --verbose --target $env:TARGET
+        shell: pwsh
+        run: |
+          if ($env:FELINE_SIGNED -eq "1") {
+            # signed release: also make the .sig file the updater checks
+            @{ bundle = @{ createUpdaterArtifacts = $true }; plugins = @{ updater = @{ pubkey = $env:FELINE_UPDATER_PUBKEY } } } | ConvertTo-Json -Depth 5 | Set-Content "$env:RUNNER_TEMP\updater.json"
+            npx tauri build --ci --verbose --target $env:TARGET --config "$env:RUNNER_TEMP\updater.json"
+          } else {
+            npx tauri build --ci --verbose --target $env:TARGET
+          }
+          if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
       - name: Feline bridge unit tests
         run: cargo test --release --target $env:TARGET -p seelen-ui --bin seelen-ui feline
       - name: Collect
