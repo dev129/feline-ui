@@ -128,7 +128,10 @@ impl Layer {
             let src = POINT::default();
             let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
             if content { let _ = UpdateLayeredWindow(self.hwnd, None, Some(&at), Some(&size), Some(self.dc), Some(&src), COLORREF(0), Some(&blend), ULW_ALPHA); }
-            else { let _ = UpdateLayeredWindow(self.hwnd, None, Some(&at), None, None, None, COLORREF(0), None, ULW_ALPHA); }
+            else {
+                // move only: no source DC means the flags must be 0 (with ULW_ALPHA Windows ignores the call)
+                let _ = UpdateLayeredWindow(self.hwnd, None, Some(&at), None, None, None, COLORREF(0), None, UPDATE_LAYERED_WINDOW_FLAGS(0));
+            }
             self.pos = at;
             if !self.shown { let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE); self.shown = true; }
         }
