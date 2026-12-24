@@ -24,11 +24,22 @@ final class WallpaperRenderer {
     private final Random rnd = new Random(3);
     private float[] sx, sy, sv;
 
-    WallpaperRenderer(Context c) { ctx = c; state = new CatState(c); dp = c.getResources().getDisplayMetrics().density; }
+    WallpaperRenderer(Context c) { this(c, new CatState(c)); }
+
+    /** Studio preview passes its draft settings here. */
+    WallpaperRenderer(Context c, CatState s) { ctx = c; state = s; dp = c.getResources().getDisplayMetrics().density; }
+
+    private int lastKey = -1;
+
+    /** Studio changed something: rebuild sky and cat. */
+    void refresh() { if (w > 0) resize(w, h, android.os.SystemClock.uptimeMillis()); }
+
+    /** Studio preview draws a smaller cat. */
+    float scale = 1f;
 
     void resize(int width, int height, long now) {
         w = width; h = height;
-        cat = new CatActor(Math.max(2, state.size()) * dp * 1.2f, now);
+        cat = new CatActor(Math.max(2, state.size()) * dp * 1.2f * scale, now);
         floorY = h * 0.80f - cat.h;
         cat.x = w * 0.5f - cat.w / 2f;
         cat.y = floorY;
@@ -45,7 +56,9 @@ final class WallpaperRenderer {
      * Android 8/9 have no dark mode, so there (with "Like my phone") the sky follows the clock.
      */
     private boolean wantNight(int hr) {
-        if (Look.choice(ctx) != Look.AUTO || android.os.Build.VERSION.SDK_INT >= 29) return Look.dark(ctx);
+        int sc = state.scene();
+        if (sc != 0) return sc == 3;
+        if (state.look() != Look.AUTO || android.os.Build.VERSION.SDK_INT >= 29) return Look.dark(ctx, state);
         return hr >= 19 || hr < 6;
     }
 
@@ -62,7 +75,7 @@ final class WallpaperRenderer {
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         skyHour = hr;
         night = wantNight(hr);
-        boolean sunset = !night && Look.choice(ctx) == Look.AUTO && android.os.Build.VERSION.SDK_INT < 29 && hr >= 17;
+        boolean sunset = state.scene() == 2 || (state.scene() == 0 && !night && state.look() == Look.AUTO && android.os.Build.VERSION.SDK_INT < 29 && hr >= 17);
         int top, bottom;
         if (night) { top = 0xFF0E1230; bottom = 0xFF2D2350; }
         else if (sunset) { top = 0xFF5B3C88; bottom = 0xFFF28C38; }
@@ -74,8 +87,10 @@ final class WallpaperRenderer {
 
     long draw(Canvas c, long now, long dtMs) {
         if (cat == null) return 1000;
-        boolean d = Look.dark(ctx);
-        if (d != lastDark) { lastDark = d; skyHour = -1; }
+        boolean d = Look.dark(ctx, state);
+        int key = state.scene() * 31 + state.breed() * 7 + (state.christmasOn() ? 1 : 0);
+        if (d != lastDark || key != lastKey) { lastDark = d; lastKey = key; skyHour = -1; xmas = state.christmas(); }
+        cat.speedMul = state.speedMul();
         if (skyHour != Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) makeSky();
         c.drawRect(0, 0, w, h, sky);
         c.drawRect(0, h * 0.80f, w, h, floor);

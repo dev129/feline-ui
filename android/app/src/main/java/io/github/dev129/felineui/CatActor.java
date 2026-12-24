@@ -24,6 +24,8 @@ final class CatActor {
     long stateAt, lastTouch, nextBlink, nextAsk;
     boolean blinking;
     float vy;                   // falling speed
+    float speedMul = 1f;        // Studio animation speed (calm 0.6, playful 1.6)
+    boolean roam = true;        // false = no wandering by itself
     private final Random rnd = new Random();
     private final Paint paint = new Paint();
     private final Rect src = new Rect(0, 0, CatArt.W, CatArt.H);
@@ -70,12 +72,12 @@ final class CatActor {
                 long idle = now - lastTouch;
                 if (sleepy && idle > 20000 || idle > 120000) { set(SLEEP, now); break; }
                 if (hungry && now >= nextAsk) { set(ASK, now); nextAsk = now + 25000; break; }
-                if (now - stateAt > 3000 + rnd.nextInt(5000) && rnd.nextInt(3) > 0)
+                if (roam && now - stateAt > (3000 + rnd.nextInt(5000)) / speedMul && rnd.nextInt(3) > 0)
                     walkTo(minX + rnd.nextFloat() * Math.max(1, maxX - minX), false, now);
                 break;
             case WALK:
             case RUN: {
-                float speed = (state == RUN ? 220 : 55) * dpPx;
+                float speed = (state == RUN ? 220 : 55) * dpPx * speedMul;
                 float step = speed * dt;
                 if (Math.abs(targetX - x) <= step) { x = targetX; set(SIT, now); }
                 else x += Math.signum(targetX - x) * step;

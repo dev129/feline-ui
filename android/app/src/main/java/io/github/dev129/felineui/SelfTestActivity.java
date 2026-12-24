@@ -96,6 +96,18 @@ public class SelfTestActivity extends Activity {
             cal.set(2026, Calendar.DECEMBER, 17); boolean d17 = CatState.isChristmasSeason(cal);
             check("Christmas only from 18 Dec to 1 Jan", d24 && j6 && !j7 && !oct && !d17);
 
+            // 4b. Studio: draft -> apply -> undo keeps the right breed
+            CatState main = new CatState(this), dr = new CatState(this, CatState.DRAFT);
+            int before = main.breed();
+            CatState.copyLook(this, CatState.MAIN, CatState.DRAFT);
+            dr.setBreed((before + 3) % CatArt.BREEDS.length); dr.setAccent(2); dr.prefs().edit().commit();
+            CatState.copyLook(this, CatState.MAIN, CatState.UNDO);
+            CatState.copyLook(this, CatState.DRAFT, CatState.MAIN);
+            boolean applied = new CatState(this).breed() == (before + 3) % CatArt.BREEDS.length && new CatState(this).accentIndex() == 2;
+            CatState.copyLook(this, CatState.UNDO, CatState.MAIN);
+            boolean undone = new CatState(this).breed() == before;
+            check("Studio apply and undo", applied && undone);
+
             // 5. tap means meow (never sleep)
             CatActor a = new CatActor(3, now);
             a.set(CatActor.SLEEP, now);

@@ -8,7 +8,6 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -24,17 +23,10 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
-import android.widget.Spinner;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -127,41 +119,11 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private void toggle(ViewGroup parent, String s, boolean on, CompoundButton.OnCheckedChangeListener l) {
-        Switch sw = new Switch(this);
-        sw.setText(s);
-        sw.setTextColor(pal.text);
-        sw.setTextSize(15);
-        sw.setChecked(on);
-        sw.setOnCheckedChangeListener(l);
-        sw.setPadding(0, px(10), 0, px(4));
-        parent.addView(sw);
-    }
-
-    private void choices(ViewGroup parent, String[] labels, int selected, boolean vertical, RadioGroup.OnCheckedChangeListener l) {
-        RadioGroup g = new RadioGroup(this);
-        g.setOrientation(vertical ? RadioGroup.VERTICAL : RadioGroup.HORIZONTAL);
-        ColorStateList tint = ColorStateList.valueOf(pal.accent);
-        for (int i = 0; i < labels.length; i++) {
-            RadioButton rb = new RadioButton(this);
-            rb.setId(View.generateViewId());
-            rb.setText(labels[i]);
-            rb.setTextColor(pal.text);
-            rb.setButtonTintList(tint);
-            rb.setTag(i);
-            rb.setPadding(0, 0, px(10), 0);
-            g.addView(rb);
-            if (i == selected) rb.setChecked(true);
-        }
-        g.setOnCheckedChangeListener(l);
-        g.setPadding(0, px(6), 0, px(2));
-        parent.addView(g);
-    }
-
     @SuppressWarnings("deprecation")
     private void buildUi() {
         uiDark = Look.dark(this);
         pal = new Look.Pal(uiDark);
+        pal.accent = state.accent();
         getWindow().setStatusBarColor(pal.bg);
         if (uiDark || Build.VERSION.SDK_INT >= 27) getWindow().setNavigationBarColor(pal.bg);
         if (!uiDark) getWindow().getDecorView().setSystemUiVisibility(lightBars());
@@ -233,52 +195,9 @@ public class MainActivity extends Activity {
         TextView tip = text(home, "Widget: long-press your home screen > Widgets > Feline UI.\nQuick tile: pull down twice > edit (pencil) > drag \"Feline cat\" in.", 13, pal.sub, false);
         tip.setPadding(0, px(10), 0, 0);
 
-        // ---- look
-        LinearLayout look = card(root, "🎨 How I look", null);
-        text(look, "Breed", 14, pal.sub, true).setPadding(0, px(10), 0, 0);
-        Spinner breeds = new Spinner(this);
-        String[] names = new String[CatArt.BREEDS.length];
-        for (int i = 0; i < names.length; i++) names[i] = CatArt.BREEDS[i].name;
-        ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, names) {
-            @Override public View getView(int pos, View cv, ViewGroup parent) {
-                View v = super.getView(pos, cv, parent);
-                if (v instanceof TextView) { ((TextView) v).setTextColor(pal.text); ((TextView) v).setTextSize(16); }
-                return v;
-            }
-        };
-        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        breeds.setAdapter(ad);
-        breeds.setSelection(state.breed());
-        breeds.setBackground(round(pal.soft, 16));
-        breeds.setPadding(px(10), px(6), px(10), px(6));
-        breeds.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                if (pos != state.breed()) { state.setBreed(pos); CatWidget.updateAll(MainActivity.this); refresh(); }
-            }
-            @Override public void onNothingSelected(AdapterView<?> p) { }
-        });
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sl.topMargin = px(6);
-        look.addView(breeds, sl);
-
-        text(look, "Size", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
-        choices(look, new String[]{"Small", "Medium", "Large"}, state.size() - 2, false, (g, id) -> {
-            View rb = g.findViewById(id);
-            if (rb != null) state.setSize((Integer) rb.getTag() + 2);
-        });
-        text(look, "Light or dark", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
-        choices(look, new String[]{"📱  Like my phone", "☀️  Always light", "🌙  Always dark"}, Look.choice(this), true, (g, id) -> {
-            View rb = g.findViewById(id);
-            if (rb == null) return;
-            Look.setChoice(this, (Integer) rb.getTag());
-            CatWidget.updateAll(this);
-            if (Look.dark(this) != uiDark) recreate();
-        });
-        toggle(look, "Meow sounds (quiet when your phone is on silent)", state.sounds(), (c, on) -> state.setSounds(on));
-        toggle(look, "Purr vibration", state.haptics(), (c, on) -> state.setHaptics(on));
-        toggle(look, "Christmas hat and snow (18 Dec – 1 Jan)", state.christmasOn(), (c, on) -> {
-            state.setChristmasOn(on); CatWidget.updateAll(this); refresh();
-        });
+        // ---- studio
+        LinearLayout studio = card(root, "🎨 Feline Studio", "Pick my breed, colours, voice, wallpaper scene and how lively I am, with a live preview.");
+        pill(studio, "✨  Open Feline Studio", true, v -> startActivity(new Intent(this, StudioActivity.class)));
 
         TextView about = pill(root, "💛  About me and credits", false, v -> new AlertDialog.Builder(this).setTitle("Feline UI for Android " + version())
                 .setMessage("Free and open source (AGPL-3.0): github.com/dev129/feline-ui\n\n"

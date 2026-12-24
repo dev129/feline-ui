@@ -12,8 +12,15 @@ final class CatState {
 
     private final SharedPreferences p;
 
-    CatState(Context c) {
-        p = c.getApplicationContext().getSharedPreferences("feline", Context.MODE_PRIVATE);
+    static final String MAIN = "feline", DRAFT = "feline_draft", UNDO = "feline_undo";
+
+    /** The look settings Feline Studio edits (not the cat's needs or scores). */
+    static final String[] LOOK_KEYS = {"breed", "size", "sounds", "haptics", "christmas", "look", "scene", "accent", "voice", "speed", "roam"};
+
+    CatState(Context c) { this(c, MAIN); }
+
+    CatState(Context c, String file) {
+        p = c.getApplicationContext().getSharedPreferences(file, Context.MODE_PRIVATE);
         if (!p.contains("lastFed")) {
             long now = System.currentTimeMillis();
             p.edit().putLong("lastFed", now).putLong("lastPlayed", now).apply();
@@ -21,6 +28,49 @@ final class CatState {
     }
 
     SharedPreferences prefs() { return p; }
+
+    /** Copy the Studio settings from one store to another (draft, apply, undo). */
+    static void copyLook(Context c, String from, String to) {
+        SharedPreferences a = c.getApplicationContext().getSharedPreferences(from, Context.MODE_PRIVATE);
+        SharedPreferences.Editor e = c.getApplicationContext().getSharedPreferences(to, Context.MODE_PRIVATE).edit();
+        for (String k : LOOK_KEYS) {
+            Object v = a.getAll().get(k);
+            if (v instanceof Integer) e.putInt(k, (Integer) v);
+            else if (v instanceof Boolean) e.putBoolean(k, (Boolean) v);
+            else e.remove(k);
+        }
+        e.commit();
+    }
+
+    static boolean hasUndo(Context c) {
+        return c.getApplicationContext().getSharedPreferences(UNDO, Context.MODE_PRIVATE).getBoolean("has", false);
+    }
+
+    /** Wallpaper scene: 0 like light/dark mode, 1 day, 2 sunset, 3 night. */
+    int scene() { return p.getInt("scene", 0); }
+    void setScene(int v) { p.edit().putInt("scene", v).apply(); }
+
+    static final int[] ACCENTS = {0xFFF28C38, 0xFFFF7FA3, 0xFF2FB394, 0xFF9B7BE0, 0xFF3E9BE0};
+    static final String[] ACCENT_NAMES = {"Orange", "Pink", "Mint", "Lavender", "Sky"};
+    int accent() { return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, p.getInt("accent", 0)))]; }
+    int accentIndex() { return p.getInt("accent", 0); }
+    void setAccent(int i) { p.edit().putInt("accent", i).apply(); }
+
+    /** Meow voice: 0 mix, 1 Siamese, 2 British Shorthair, 3 little mrrp. */
+    int voice() { return p.getInt("voice", 0); }
+    void setVoice(int v) { p.edit().putInt("voice", v).apply(); }
+
+    /** Animation: 0 calm, 1 normal, 2 playful. */
+    int speed() { return p.getInt("speed", 1); }
+    void setSpeed(int v) { p.edit().putInt("speed", v).apply(); }
+    float speedMul() { return new float[]{0.6f, 1f, 1.6f}[Math.max(0, Math.min(2, speed()))]; }
+
+    /** false = the floating cat stays where you put it. */
+    boolean roam() { return p.getBoolean("roam", true); }
+    void setRoam(boolean b) { p.edit().putBoolean("roam", b).apply(); }
+
+    int look() { return p.getInt("look", 0); }
+    void setLook(int v) { p.edit().putInt("look", v).apply(); }
 
     int breed() { return p.getInt("breed", 0); }
     void setBreed(int b) { p.edit().putInt("breed", b).apply(); }

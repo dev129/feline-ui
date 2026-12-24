@@ -184,6 +184,8 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
         long dt = Math.min(250, now - lastTick);
         lastTick = now;
         boolean hungry = state.hungry();
+        cat.speedMul = state.speedMul();
+        cat.roam = state.roam();
         cat.tick(now, dt, 0, maxX, floorY, hungry, CatState.isNight(), dp);
         if (hungry && cat.state == CatActor.ASK && (lastHungrySound == 0 || now - lastHungrySound > 30 * 60 * 1000L)) {
             lastHungrySound = now;

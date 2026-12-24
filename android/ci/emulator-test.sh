@@ -29,6 +29,9 @@ for m in no yes; do
     A shell am start -W -n $PKG/.MainActivity; sleep 3; shot app-$n
     for k in 2 3; do A shell input swipe 160 560 160 130 900; sleep 2; shot app-$n-$k; done
     A shell input keyevent KEYCODE_BACK; sleep 1
+    A shell am start -W -n $PKG/.StudioActivity; sleep 4; shot studio-$n
+    for k in 2 3 4; do A shell input swipe 160 560 160 300 900; sleep 2; shot studio-$n-$k; done
+    A shell input keyevent KEYCODE_BACK; sleep 1
     A shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT $PKG/.CatWallpaperService; sleep 6; shot wallpaper-$n
     A shell input keyevent KEYCODE_BACK; sleep 1
   else echo "no system dark mode on API $API"; fi

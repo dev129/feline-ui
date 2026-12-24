@@ -36,17 +36,30 @@ final class Sfx {
 
     static void meow(Context c) {
         init(c);
-        if (canPlay(c)) pool.play(new int[]{meow, mew, mrrp}[RND.nextInt(3)], 0.9f, 0.9f, 1, 0, 1f);
+        if (canPlay(c)) pool.play(pick(c, new int[]{meow, mew, mrrp}), 0.9f, 0.9f, 1, 0, 1f);
         purrBuzz(c, false);
     }
 
     /** For widget taps: the process may be cold, so play straight from the file instead of the pool. */
     static void meowOnce(Context c) {
         if (canPlay(c)) {
-            android.media.MediaPlayer mp = android.media.MediaPlayer.create(c.getApplicationContext(), new int[]{R.raw.meow, R.raw.mew, R.raw.mrrp}[RND.nextInt(3)]);
+            android.media.MediaPlayer mp = android.media.MediaPlayer.create(c.getApplicationContext(), pick(c, new int[]{R.raw.meow, R.raw.mew, R.raw.mrrp}));
             if (mp != null) { mp.setOnCompletionListener(android.media.MediaPlayer::release); mp.start(); }
         }
         purrBuzz(c, false);
+    }
+
+    /** The Studio voice: mix picks one of the three at random. */
+    private static int pick(Context c, int[] three) {
+        int v = new CatState(c).voice();
+        return v >= 1 && v <= 3 ? three[v - 1] : three[RND.nextInt(3)];
+    }
+
+    /** Studio "hear it": play one voice now (the user just tapped it). */
+    static void preview(Context c, int voice) {
+        init(c);
+        int[] ids = {meow, mew, mrrp};
+        pool.play(voice >= 1 && voice <= 3 ? ids[voice - 1] : ids[RND.nextInt(3)], 0.9f, 0.9f, 1, 0, 1f);
     }
 
     static void hungry(Context c) { init(c); if (canPlay(c)) pool.play(hungry, 0.9f, 0.9f, 1, 0, 1f); }

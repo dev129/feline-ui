@@ -27,6 +27,7 @@
         </activity>
         <activity android:name=".CoverActivity" android:exported="false"
             android:theme="@style/Feline.Full" />
+        <activity android:name=".StudioActivity" android:exported="false" android:label="Feline Studio" />
         <activity android:name=".GameActivity" android:exported="false" android:theme="@style/Feline.Full" />
         <activity android:name=".SelfTestActivity" android:exported="true"
             android:theme="@style/Feline.Full" tools:ignore="ExportedActivity" />

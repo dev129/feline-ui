@@ -15,22 +15,25 @@ final class Look {
         return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    static boolean dark(Context c) {
-        int ch = choice(c);
+    static boolean dark(Context c) { return dark(c, new CatState(c)); }
+
+    static boolean dark(Context c, CatState s) {
+        int ch = s.look();
         return ch == DARK || (ch == AUTO && phoneDark(c));
     }
 
     /** Colours for the app screen. Warm cream by day, cosy plum night in dark mode. */
     static final class Pal {
         final boolean dark;
-        final int bg, card, text, sub, accent, accentText, soft, softText, bubble, bubbleText, heroTop, heroBottom, paw, chip;
+        int accent;
+        final int bg, card, text, sub, accentText, soft, softText, bubble, bubbleText, heroTop, heroBottom, paw, chip;
         Pal(boolean d) {
             dark = d;
             bg = d ? 0xFF1B1726 : 0xFFFFF4E6;
             card = d ? 0xFF2A2338 : 0xFFFFFFFF;
             text = d ? 0xFFFFF1E4 : 0xFF2A1F26;
             sub = d ? 0xFFCDBFD6 : 0xFF7A6470;
-            accent = 0xFFF28C38;
+            accent = 0xFFF28C38;   // replaced by the Studio colour in pal(Context)
             accentText = 0xFFFFFFFF;
             soft = d ? 0xFF3B3150 : 0xFFFFE3CC;
             softText = d ? 0xFFFFE3CC : 0xFF6B3E1E;
@@ -43,7 +46,7 @@ final class Look {
         }
     }
 
-    static Pal pal(Context c) { return new Pal(dark(c)); }
+    static Pal pal(Context c) { Pal p = new Pal(dark(c)); p.accent = new CatState(c).accent(); return p; }
 
     private Look() {}
 }
