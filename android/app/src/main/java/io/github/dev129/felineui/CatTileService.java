@@ -27,6 +27,8 @@ public class CatTileService extends TileService {
         }
     }
 
+    /** Only used below Android 14, where the PendingIntent version does not exist. */
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     @SuppressWarnings("deprecation")
     private void startActivityAndCollapseCompat(Intent i) { startActivityAndCollapse(i); }
 
