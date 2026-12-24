@@ -53,7 +53,7 @@ $samples = @(); $tot = @(); $gpu = @(); $byName = @{}
 $prev = Snap; $t0 = [Diagnostics.Stopwatch]::StartNew(); $last = 0.0
 $benchJob = $null
 if ($Bench) {
-  # same fixed workload in every scenario: 4 threads hashing 64 MB buffers for ~the whole window
+  # same fixed workload in every scenario: one thread hashing 64 MB buffers for ~the whole window
   $benchJob = Start-Job -ScriptBlock {
     $buf = New-Object byte[] (64MB); (New-Object Random 1).NextBytes($buf)
     $sw = [Diagnostics.Stopwatch]::StartNew(); $n = 0

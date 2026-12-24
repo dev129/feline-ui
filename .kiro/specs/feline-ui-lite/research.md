@@ -27,7 +27,7 @@ so on a 2-core laptop this stretches further. Startup chain: logon task `\Feline
 | DWM (Windows compositor) | 0.07% | **2.31%** | 0.07% | 0.66% |
 | Total of the app | ~390 MB | ~405 MB | ~377 MB | ~400 MB |
 
-"In use" = pointer moving in circles + typing into Notepad for 60 s. A 4-thread hashing benchmark ran
+"In use" = pointer moving in circles + typing into Notepad for 60 s. A hashing benchmark (one thread) ran
 at the same speed with and without Feline (23.0 vs 23.5/s), so steady CPU is not the slow part.
 
 ## Animation smoothness (window position polled every ~1 ms)
