@@ -138,9 +138,9 @@ public class MainActivity extends Activity {
         parent.addView(sw);
     }
 
-    private void choices(ViewGroup parent, String[] labels, int selected, RadioGroup.OnCheckedChangeListener l) {
+    private void choices(ViewGroup parent, String[] labels, int selected, boolean vertical, RadioGroup.OnCheckedChangeListener l) {
         RadioGroup g = new RadioGroup(this);
-        g.setOrientation(RadioGroup.HORIZONTAL);
+        g.setOrientation(vertical ? RadioGroup.VERTICAL : RadioGroup.HORIZONTAL);
         ColorStateList tint = ColorStateList.valueOf(pal.accent);
         for (int i = 0; i < labels.length; i++) {
             RadioButton rb = new RadioButton(this);
@@ -262,12 +262,12 @@ public class MainActivity extends Activity {
         look.addView(breeds, sl);
 
         text(look, "Size", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
-        choices(look, new String[]{"Small", "Medium", "Large"}, state.size() - 2, (g, id) -> {
+        choices(look, new String[]{"Small", "Medium", "Large"}, state.size() - 2, false, (g, id) -> {
             View rb = g.findViewById(id);
             if (rb != null) state.setSize((Integer) rb.getTag() + 2);
         });
-        text(look, "Light or dark (Auto = like your phone)", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
-        choices(look, new String[]{"Auto 📱", "Light ☀️", "Dark 🌙"}, Look.choice(this), (g, id) -> {
+        text(look, "Light or dark", 14, pal.sub, true).setPadding(0, px(12), 0, 0);
+        choices(look, new String[]{"📱  Like my phone", "☀️  Always light", "🌙  Always dark"}, Look.choice(this), true, (g, id) -> {
             View rb = g.findViewById(id);
             if (rb == null) return;
             Look.setChoice(this, (Integer) rb.getTag());
