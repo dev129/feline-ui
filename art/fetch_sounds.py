@@ -13,17 +13,28 @@ OUT = Path("sounds-candidates"); OUT.mkdir(exist_ok=True)
 OK = re.compile(r"^(cc0|cc-zero|public domain|pd|cc by(-sa)? ?[0-9.]*|cc-by(-sa)?-[0-9.]+)$", re.I)
 
 def get(params):
-    params = {**params, "format": "json", "formatversion": "2"}
-    req = urllib.request.Request(API + "?" + urllib.parse.urlencode(params), headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    params = {**params, "format": "json", "formatversion": "2", "maxlag": "5"}
+    url = API + "?" + urllib.parse.urlencode(params)
+    for attempt in range(6):
+        time.sleep(2 + attempt * 6)          # be gentle with Wikimedia (429 otherwise)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                d = json.load(r)
+            if "error" in d:
+                print("api error", d["error"].get("code"), d["error"].get("info", "")[:120]); continue
+            return d
+        except Exception as e:
+            print("retry", attempt, e)
+    return {}
 
 def titles_from_category(cat, depth=1, seen=None):
     seen = seen or set(); out = []
     cont = {}
     while True:
         d = get({"action": "query", "list": "categorymembers", "cmtitle": cat, "cmlimit": "500", "cmtype": "file|subcat", **cont})
-        for m in d["query"]["categorymembers"]:
+        print(cat, len(d.get("query", {}).get("categorymembers", [])))
+        for m in d.get("query", {}).get("categorymembers", []):
             t = m["title"]
             if t.startswith("Category:") and depth > 0 and t not in seen:
                 seen.add(t); out += titles_from_category(t, depth - 1, seen)
@@ -34,11 +45,13 @@ def titles_from_category(cat, depth=1, seen=None):
     return out
 
 def search(q):
-    d = get({"action": "query", "list": "search", "srsearch": q + " filetype:audio", "srnamespace": "6", "srlimit": "50"})
-    return [x["title"] for x in d["query"]["search"]]
+    d = get({"action": "query", "list": "search", "srsearch": q + " filemime:audio", "srnamespace": "6", "srlimit": "50"})
+    res = [x["title"] for x in d.get("query", {}).get("search", [])]
+    print("search", q, len(res))
+    return res
 
 titles = set()
-for c in ("Category:Meowing", "Category:Sounds of cats", "Category:Purring", "Category:Audio files of cats"):
+for c in ("Category:Meowing", "Category:Cat sounds", "Category:Sounds of cats", "Category:Purring", "Category:Audio files of cats", "Category:Felis catus sounds"):
     try: titles.update(titles_from_category(c))
     except Exception as e: print("category", c, e)
 for q in ("cat meow", "cat meowing", "kitten meow", "cat purring", "cat purr", "cat chirp", "cat trill", "cat eating", "cat hiss"):
@@ -50,8 +63,8 @@ print(len(titles), "audio files found")
 manifest = []
 for i in range(0, len(titles), 40):
     batch = titles[i:i + 40]
-    d = get({"action": "query", "titles": "|".join(batch), "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime|duration"})
-    for p in d["query"]["pages"]:
+    d = get({"action": "query", "titles": "|".join(batch), "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime"})
+    for p in d.get("query", {}).get("pages", []):
         if "imageinfo" not in p: continue
         ii = p["imageinfo"][0]; md = ii.get("extmetadata", {})
         lic = (md.get("LicenseShortName", {}).get("value") or "").strip()
@@ -67,6 +80,7 @@ for n, m in enumerate([m for m in manifest if m["ok"]]):
     slug = re.sub(r"[^a-z0-9]+", "-", m["title"][5:].rsplit(".", 1)[0].lower()).strip("-")[:50]
     raw = OUT / f"raw-{n}"
     try:
+        time.sleep(2)
         req = urllib.request.Request(m["url"], headers={"User-Agent": UA})
         raw.write_bytes(urllib.request.urlopen(req, timeout=120).read())
         dst = OUT / f"{n:02d}-{slug}.wav"
