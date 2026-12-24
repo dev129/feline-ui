@@ -36,9 +36,10 @@ function Snapshot {
         if (Test-Path $ini) { [void]$o.AppendLine("I $ini $((Get-FileHash $ini).Hash) $([int](Get-Item $ini -Force).Attributes)") } else { [void]$o.AppendLine("I $ini none") }
     }
     Get-ChildItem $pics -File -ErrorAction SilentlyContinue | ForEach-Object { [void]$o.AppendLine("P $($_.Name) $((Get-FileHash $_.FullName).Hash)") }
-    $o.ToString()
+    # registry enumeration order can change after a value is deleted and re-added, so compare sorted lines
+    (($o.ToString() -split "`r?`n") | Where-Object { $_ } | Sort-Object -CaseSensitive) -join "`n"
 }
-function Diff($a, $b) { Compare-Object ($a -split "`n") ($b -split "`n") | ForEach-Object { Write-Host "   diff $($_.SideIndicator) $($_.InputObject)" } }
+function Diff($a, $b) { Compare-Object ($a -split "`n") ($b -split "`n") -CaseSensitive | ForEach-Object { Write-Host "   diff $($_.SideIndicator) $($_.InputObject)" } }
 
 $before = Snapshot
 
@@ -54,8 +55,8 @@ Check (Test-Path (Join-Path $env:ProgramData 'FelineUI\backup\explorer-machine.j
 Check ((Run 'Explorer' 'Apply' @()) -eq 0) 'Explorer re-apply (idempotent)'
 Check ((Run 'Explorer' 'Undo' @()) -eq 0) 'Explorer undo exits 0'
 $after = Snapshot
-Check ($after -eq $before) 'Explorer undo restores everything exactly'
-if ($after -ne $before) { Diff $before $after }
+Check ($after -ceq $before) 'Explorer undo restores everything exactly'
+if ($after -cne $before) { Diff $before $after }
 
 # ---- Sign-in ----
 Check ((Run 'SignIn' 'Apply' @('-Greeting', '-AccountPicture')) -eq 0) 'Sign-in apply exits 0'
@@ -66,13 +67,13 @@ Check ((Get-FileHash (Join-Path $pics 'user.png')).Hash -ne (($before -split "`n
 Check ((Run 'SignIn' 'Apply' @()) -eq 0) 'Sign-in re-apply (idempotent)'
 Check ((Run 'SignIn' 'Undo' @()) -eq 0) 'Sign-in undo exits 0'
 $after2 = Snapshot
-Check ($after2 -eq $before) 'Sign-in undo restores everything exactly'
-if ($after2 -ne $before) { Diff $before $after2 }
+Check ($after2 -ceq $before) 'Sign-in undo restores everything exactly'
+if ($after2 -cne $before) { Diff $before $after2 }
 
 # ---- undo with nothing applied is harmless ----
 Check ((Run 'Explorer' 'Undo' @('-Quiet')) -eq 0) 'Explorer undo with nothing applied'
 Check ((Run 'SignIn' 'Undo' @('-Quiet')) -eq 0) 'Sign-in undo with nothing applied'
-Check ((Snapshot) -eq $before) 'still identical'
+Check ((Snapshot) -ceq $before) 'still identical'
 
 Write-Host $(if ($fails -eq 0) { 'WINDOWS PACK TESTS OK' } else { "WINDOWS PACK TESTS FAILED ($fails)" })
 exit $fails
