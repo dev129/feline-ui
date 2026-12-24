@@ -9,6 +9,11 @@
   nsExec::Exec $1
   Pop $0
 
+  StrCpy $1 "taskkill.exe /F /T /IM feline-cat.exe"
+  DetailPrint 'Exec: $1'
+  nsExec::Exec $1
+  Pop $0
+
   StrCpy $1 "taskkill.exe /F /T /IM feline-ui.exe"
   DetailPrint 'Exec: $1'
   nsExec::Exec $1
@@ -44,6 +49,8 @@
 !macro NSIS_HOOK_PREUNINSTALL
   ; Feline UI: stop the cat and undo every Windows change (theme, Explorer icons, sign-in screen)
   nsExec::Exec 'taskkill.exe /F /T /IM CatPet.exe'
+  Pop $0
+  nsExec::Exec 'taskkill.exe /F /T /IM feline-cat.exe'
   Pop $0
   ${If} $UpdateMode <> 1
     nsExec::Exec 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\windows-theme\Feline.ps1" -Module Explorer -Action Undo -Quiet'

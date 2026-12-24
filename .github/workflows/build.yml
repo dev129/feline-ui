@@ -20,6 +20,33 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Build the cat
         run: dotnet build catpet/src -c Release -o catpet/dist
+      - name: Native cat (Rust) - tests
+        working-directory: cat
+        run: cargo test --release
+      - name: Native cat (Rust) - build
+        working-directory: cat
+        run: |
+          cargo build --release
+          Copy-Item target/release/feline-cat.exe ../catpet/dist/feline-cat.exe
+          Write-Host ("feline-cat.exe: {0:N0} KB" -f ((Get-Item ../catpet/dist/feline-cat.exe).Length / 1KB))
+      - name: Native cat - Pip chase demo (real windows)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath catpet/dist/feline-cat.exe -ArgumentList "--chase-demo" -Wait -PassThru -NoNewWindow -RedirectStandardOutput rchase.txt
+          Get-Content rchase.txt
+          if ($p.ExitCode -ne 0) { throw "native chase demo failed ($($p.ExitCode))" }
+      - name: Native cat - memory and CPU check (60 s, must stay under 20 MB)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath catpet/dist/feline-cat.exe -PassThru
+          Start-Sleep -Seconds 60
+          $p.Refresh()
+          if ($p.HasExited) { throw "The native cat exited by itself (code $($p.ExitCode))" }
+          $priv = [math]::Round($p.PrivateMemorySize64 / 1MB, 1); $ws = [math]::Round($p.WorkingSet64 / 1MB, 1)
+          $cpu = [math]::Round($p.TotalProcessorTime.TotalSeconds, 2)
+          Write-Host "Native cat private: $priv MB, working set: $ws MB, CPU used in 60 s: $cpu s"
+          Stop-Process -Id $p.Id -Force
+          if ($priv -gt 20) { throw "The native cat uses too much memory ($priv MB)" }
       - name: Cat self-test
         shell: pwsh
         run: |
@@ -83,7 +110,7 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio-shots
       - name: Remove the smoke test copy of the cat from the artifact
         shell: pwsh
-        run: Remove-Item smoke.txt, chase.txt -ErrorAction SilentlyContinue
+        run: Remove-Item smoke.txt, chase.txt, rchase.txt -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: catpet
@@ -209,7 +236,7 @@ jobs:
             throw "msi install failed"
           }
 
-          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'sluhk.dll', 'SHA256SUMS', 'SHA256SUMS.sig', 'catpet\CatPet.exe', 'windows-theme\Feline.ps1', 'static') {
+          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'sluhk.dll', 'SHA256SUMS', 'SHA256SUMS.sig', 'catpet\CatPet.exe', 'catpet\feline-cat.exe', 'static\feline-lite\day.jpg', 'windows-theme\Feline.ps1', 'static') {
             if (Test-Path (Join-Path $dir $f)) { Write-Host "OK   $f" } else { Fail "missing after install: $f" }
           }
           if (Test-Path (Join-Path $dir 'seelen-ui.exe')) { Fail 'old seelen-ui.exe name found' }
@@ -231,7 +258,7 @@ jobs:
           if (Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue) { Fail 'service task still registered' } else { Write-Host 'OK   service task removed' }
           if ((Get-ItemProperty $si -ErrorAction SilentlyContinue).'3') { Fail 'cat folder icons still set after uninstall' } else { Write-Host 'OK   folder icons back to Windows default' }
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'FelineUI\backup\explorer-user.json')) { Fail 'user folder icons not undone' } else { Write-Host 'OK   user folders back to normal' }
-          if (Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue) { Fail 'Feline processes still running' }
+          if (Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue) { Fail 'Feline processes still running' }
           if ($bad) { throw 'MSI TEST FAILED' }
           Write-Host 'MSI INSTALL + UNINSTALL TEST OK'
       - uses: actions/upload-artifact@v4
@@ -280,7 +307,7 @@ jobs:
           if ((Get-FileHash "$env:APPDATA\FelineUI\catpet.ini").Hash -eq $iniBefore) { Write-Host 'OK   cat settings kept' } else { Fail 'cat settings changed by the upgrade' }
           $newCat = (Get-FileHash (Join-Path $dir 'catpet\CatPet.exe')).Hash
           if ($newCat -eq $oldCat) { Fail 'CatPet.exe was not replaced by the new one' } else { Write-Host 'OK   new cat installed' }
-          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'catpet\CatPet.exe', 'windows-theme\Feline.ps1', 'static') { if (-not (Test-Path (Join-Path $dir $f))) { Fail "missing after upgrade: $f" } }
+          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'catpet\CatPet.exe', 'catpet\feline-cat.exe', 'windows-theme\Feline.ps1', 'static') { if (-not (Test-Path (Join-Path $dir $f))) { Fail "missing after upgrade: $f" } }
           if (Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue) { Write-Host 'OK   service task still registered' } else { Fail 'service task missing after upgrade' }
 
           Run "/x `"$new`"" 'uninstall.log'

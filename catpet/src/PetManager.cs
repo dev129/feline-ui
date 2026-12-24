@@ -16,12 +16,15 @@ namespace CatPet
         readonly ActivityWatcher activity = new ActivityWatcher();
         readonly PasswordWatcher password;
         readonly AlertWatcher alerts;
+        /// helper = only a window (Feline Studio, Settings, games, photo) for the native cat (feline-cat.exe);
+        /// no cats, tray, watchers or timers. Settings go through catpet.ini, which the native cat watches.
+        readonly bool helper;
         Point lastMouse; int lastMouseMove;
         int seed = Environment.TickCount;
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "FelineUI.Cat", OldRunName = "CatOS.CatPet";
 
         public bool Typing => Settings.Typing && activity.Typing;
-        public bool PasswordFocused => Settings.Privacy && password.IsPassword;
+        public bool PasswordFocused => Settings.Privacy && password != null && password.IsPassword;
         public bool IdleNap => activity.IdleSeconds >= Settings.NapSeconds;
 
         // ---------- v3 ----------
@@ -35,16 +38,25 @@ namespace CatPet
         MouseForm pip; GameForm games; SettingsDialog dialog;
         readonly Random rnd = new Random();
 
-        public PetManager()
+        public PetManager() : this(false) { }
+
+        public PetManager(bool helper)
         {
+            this.helper = helper;
             Settings = Settings.Load();
             LoadCustom();
+            if (helper)
+            {
+                Needs = new NeedsEngine(Settings);
+                UpdateOccasion();
+                return;
+            }
             password = new PasswordWatcher();
             alerts = new AlertWatcher();
             alerts.Flash += OnFlash;
             alerts.Uac += OnUac;
             Needs = new NeedsEngine(Settings);
-            Needs.Ask += w => { foreach (var c in cats) c.Ask(w); tray.ShowBalloonTip(4000, "Your cat", w == Want.Food ? "Your cat is hungry. Click the bowl to feed it." : "Your cat wants to play. Click the yarn!", ToolTipIcon.None); };
+            Needs.Ask += w => { foreach (var c in cats) c.Ask(w); tray?.ShowBalloonTip(4000, "Your cat", w == Want.Food ? "Your cat is hungry. Click the bowl to feed it." : "Your cat wants to play. Click the yarn!", ToolTipIcon.None); };
             Needs.Sulk += () => { foreach (var c in cats) c.Sulk(); };
             UpdateOccasion();
             nextChase = Settings.ChaseMinutes * (0.7 + 0.6 * rnd.NextDouble());
@@ -191,12 +203,17 @@ namespace CatPet
             Settings.Save();
         }
         public IEnumerable<CatForm> Cats => cats;
-        public void SetAllBreeds(string b) { foreach (var c in cats) c.SetBreed(b); SaveCats(); }
+        public void SetAllBreeds(string b)
+        {
+            if (helper) { Settings.Cats = Settings.Cats.Select(_ => b).ToList(); Settings.Save(); return; }
+            foreach (var c in cats) c.SetBreed(b); SaveCats();
+        }
         public void AddCatPublic(string b) => AddCat(b);
         /// Feline Studio: exactly these cats (breeds) on screen
         public void SetCats(List<string> want)
         {
             if (want == null || want.Count == 0) want = new List<string> { Sprites.Breeds[0].Name };
+            if (helper) { Settings.Cats = want.ToList(); Settings.Save(); return; }
             while (cats.Count > want.Count) { var c = cats[cats.Count - 1]; cats.RemoveAt(cats.Count - 1); c.Close(); }
             for (int i = 0; i < want.Count; i++)
                 if (i < cats.Count) { if (cats[i].Breed != want[i]) cats[i].SetBreed(want[i]); }
@@ -245,7 +262,7 @@ namespace CatPet
             if (save) SaveCats();
         }
 
-        void SaveCats() { if (quitting) return; Settings.Cats = cats.Where(c => !c.Leaving).Select(c => c.Breed).ToList(); Settings.Save(); }
+        void SaveCats() { if (helper) { Settings.Save(); return; } if (quitting) return; Settings.Cats = cats.Where(c => !c.Leaving).Select(c => c.Breed).ToList(); Settings.Save(); }
 
         // ---------- menu ----------
         public void ShowCatMenu(CatForm target, Point at)
@@ -352,6 +369,7 @@ namespace CatPet
                         Settings.Custom = rgb; Settings.CustomPattern = pat.ToString();
                     }
                     LoadCustom(); Sprites.ClearCache();
+                    if (helper && Settings.Cats.Count > 0) Settings.Cats[0] = Sprites.MyCat;
                     var target = cats.FirstOrDefault();
                     if (target != null) target.SetBreed(Sprites.MyCat);
                     foreach (var c in cats) c.SetBreed(c.Breed);
@@ -418,6 +436,31 @@ namespace CatPet
             catch { }
         }
 
+        /// the native cat when it is installed next to CatPet.exe, else CatPet itself
+        static string CatExe
+        {
+            get
+            {
+                var native = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "feline-cat.exe");
+                return System.IO.File.Exists(native) ? native : Application.ExecutablePath;
+            }
+        }
+
+        /// helper mode: opens one window and ends when it closes
+        public void RunHelper(string what, string arg)
+        {
+            switch (what)
+            {
+                case "studio": OpenStudio(); studio.FormClosed += (s, e) => ExitThread(); break;
+                case "settings": OpenSettings(int.TryParse(arg, out int t) ? t : 0); dialog.FormClosed += (s, e) => ExitThread(); break;
+                case "games": OpenGames(); games.FormClosed += (s, e) => { Settings.Save(); ExitThread(); }; break;
+                case "photo": PickPhoto(); ExitThreadSoon(); break;
+                case "colour": AdjustColour(int.TryParse(arg, out int i) ? Math.Max(0, Math.Min(5, i)) : 0); ExitThreadSoon(); break;
+                default: ExitThreadSoon(); break;
+            }
+        }
+        void ExitThreadSoon() { var t = new Timer { Interval = 50 }; t.Tick += (s, e) => { t.Stop(); ExitThread(); }; t.Start(); }
+
         public bool Autostart
         {
             get { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue(RunName) != null; }
@@ -425,7 +468,7 @@ namespace CatPet
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) k.SetValue(RunName, "\"" + Application.ExecutablePath + "\"");
+                    if (value) k.SetValue(RunName, "\"" + CatExe + "\"");
                     else k.DeleteValue(RunName, false);
                 }
             }
@@ -438,8 +481,8 @@ namespace CatPet
             timer.Stop(); slow.Stop();
             pip?.Close(); games?.Close(); dialog?.Close(); studio?.Close();
             Settings.Save();
-            password.Dispose(); alerts.Dispose();
-            tray.Visible = false; tray.Dispose();
+            password?.Dispose(); alerts?.Dispose();
+            if (tray != null) { tray.Visible = false; tray.Dispose(); }
             foreach (var c in cats.ToArray()) c.Close();
             ExitThread();
         }

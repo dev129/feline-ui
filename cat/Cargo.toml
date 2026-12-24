@@ -1,0 +1,47 @@
+[package]
+name = "feline-cat"
+version = "3.0.0"
+edition = "2024"
+description = "Feline UI cat buddy, native Rust (smooth, light). AGPL-3.0"
+license = "AGPL-3.0-only"
+publish = false
+
+# standalone: not part of the Seelen workspace (no WebView, no async runtime)
+[workspace]
+
+[[bin]]
+name = "feline-cat"
+path = "src/main.rs"
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dwm",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_System_SystemInformation",
+  "Win32_System_Com",
+  "Win32_System_Variant",
+  "Win32_System_Registry",
+  "Win32_System_Ole",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Accessibility",
+  "Win32_Media_Audio",
+  "Win32_Media",
+  "Win32_Security",
+  "Win32_UI_HiDpi",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Performance",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

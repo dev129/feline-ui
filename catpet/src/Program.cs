@@ -14,6 +14,19 @@ namespace CatPet
             if (args.Length > 1 && args[0] == "--studio-json") { System.IO.File.WriteAllText(args[1], StudioData.InitJson(new Settings(), StudioData.WallpaperDir())); return 0; }   // for the Studio preview render
             if (args.Length > 1 && args[0] == "--studio-smoke") return StudioSmoke(args[1]);
             if (args.Length > 1 && args[0] == "--chase-demo") return ChaseDemo(args[1]);   // CI: real windows, Pip chase + send away, saves frames   // CI: opens Feline Studio for real, saves a screenshot
+            if (args.Length > 1 && args[0] == "--helper")   // a window for the native cat (feline-cat.exe)
+            {
+                using (var hm = new Mutex(true, @"Local\FelineUI.CatHelper." + args[1], out bool firstHelper))
+                {
+                    if (!firstHelper) return 0;   // that window is already open
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    var hmgr = new PetManager(true);
+                    hmgr.RunHelper(args[1], args.Length > 2 ? args[2] : null);
+                    Application.Run(hmgr);
+                }
+                return 0;
+            }
             using (var mutex = new Mutex(true, @"Local\FelineUI.Cat", out bool first))
             {
                 if (!first) return 0;   // one buddy at a time

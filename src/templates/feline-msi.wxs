@@ -36,7 +36,7 @@
     <CustomAction Id="FelineKillAfterUndo" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
 
     <SetProperty Id="FelineKill" Sequence="execute" Before="FelineKill"
-      Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">NOT (REMOVE~="ALL")</SetProperty>
+      Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-cat.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">NOT (REMOVE~="ALL")</SetProperty>
     <SetProperty Id="FelineSvcInstall" Sequence="execute" Before="FelineSvcInstall"
       Value="&quot;[INSTALLDIR]slu-service.exe&quot; install">NOT (REMOVE~="ALL")</SetProperty>
 
@@ -55,7 +55,7 @@
     <SetProperty Id="FelineSvcUninstallMachine" Sequence="execute" Before="FelineSvcUninstallMachine"
       Value="&quot;[INSTALLDIR]slu-service.exe&quot; uninstall">REMOVE~="ALL"</SetProperty>
     <SetProperty Id="FelineKillAfterUndo" Sequence="execute" Before="FelineKillAfterUndo"
-      Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">REMOVE~="ALL"</SetProperty>
+      Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-cat.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">REMOVE~="ALL"</SetProperty>
 
     <InstallExecuteSequence>
       <!-- install / upgrade (Windows needs RemoveExistingProducts right after InstallInitialize, so ours come after it) -->
