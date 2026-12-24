@@ -133,7 +133,7 @@ fn start_end_session_listener(on_event: Arc<EventCallback>) -> Result<()> {
 /// will lock until the window is closed
 unsafe fn create_end_session_window(done: &crossbeam_channel::Sender<()>) -> Result<()> {
     unsafe {
-        let title = WindowsString::from_str("Seelen UI Service Shutdown Window");
+        let title = WindowsString::from_str("Feline UI Service Shutdown Window");
         let class = WindowsString::from_str("SeelenServiceShutdownWindow");
 
         let h_module = GetModuleHandleW(None)?;

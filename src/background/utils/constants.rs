@@ -47,7 +47,7 @@ impl SeelenCommon {
         let temp_dir = resolver
             .temp_dir()
             .expect("Failed to get temp dir")
-            .join("io.github.dev129.catos");
+            .join("io.github.dev129.felineui");
 
         let system_dir = paths::os_root_dir().expect("Failed to get system dir");
 

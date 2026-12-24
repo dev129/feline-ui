@@ -547,7 +547,7 @@ pub struct Settings {
     pub unlock_shortcuts: bool,
 }
 
-/// Cat OS: fixed id of the bundled "Cats" wallpaper collection used on first run.
+/// Feline UI: fixed id of the bundled "Cats" wallpaper collection used on first run.
 pub const CATOS_WALLPAPER_COLLECTION: uuid::Uuid = uuid::Uuid::from_u128(0x6361_745f_6f73_5f77_616c_6c70_6170_6572);
 
 impl Default for Settings {
@@ -558,7 +558,7 @@ impl Default for Settings {
             shortcuts: SluShortcutsSettings::default(),
             drpc: false,
             old_active_themes: Vec::new(),
-            // Cat OS: cat theme on by default (cat icons live in the bundled system pack)
+            // Feline UI: cat theme on by default (cat icons live in the bundled system pack)
             active_themes: vec!["@default/theme".into(), "@catos/theme".into()],
             active_icon_packs: vec!["@system/icon-pack".into()],
             monitors_v3: HashMap::new(),

@@ -1,7 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Cat OS",
-  "identifier": "io.github.dev129.catos",
+  "productName": "Feline UI",
+  "identifier": "io.github.dev129.felineui",
+  "mainBinaryName": "feline-ui",
   "version": "../package.json",
   "app": {
     "security": {
@@ -33,13 +34,13 @@
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": false,
-    "publisher": "Cat OS",
+    "publisher": "Feline UI",
     "category": "Utility",
-    "copyright": "Cat OS (AGPL-3.0), based on Seelen UI © eythaann",
-    "shortDescription": "Cat OS",
-    "longDescription": "Cat OS: a cat-themed desktop for Windows, built on Seelen UI",
+    "copyright": "Feline UI (AGPL-3.0), based on Seelen UI © eythaann",
+    "shortDescription": "Feline UI",
+    "longDescription": "Feline UI: a cat-themed desktop for Windows, built on Seelen UI",
     "licenseFile": "../LICENSE",
-    "homepage": "https://github.com/dev129/cat-os",
+    "homepage": "https://github.com/dev129/feline-ui",
     "resources": {
       "static": "static",
       "../catpet/dist/": "catpet/",
@@ -61,7 +62,7 @@
         "template": "templates/installer.nsi",
         "installerHooks": "templates/installer-hooks.nsh",
         "installMode": "perMachine",
-        "startMenuFolder": "Cat OS",
+        "startMenuFolder": "Feline UI",
         "displayLanguageSelector": true,
         "languages": [
           "arabic",
@@ -107,7 +108,7 @@
       "mobile": [],
       "desktop": {
         "schemes": [
-          "cat-os.uri"
+          "feline-ui.uri"
         ]
       }
     }

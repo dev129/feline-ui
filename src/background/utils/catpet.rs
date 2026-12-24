@@ -1,4 +1,4 @@
-//! Cat OS: start the CatPet buddy (bundled at `<install>/catpet/CatPet.exe`) together with Cat OS.
+//! Feline UI: start the CatPet buddy (bundled at `<install>/catpet/CatPet.exe`) together with Feline UI.
 //! CatPet keeps a single instance itself, so starting it twice is harmless.
 
 use tauri::Manager;

@@ -28,7 +28,7 @@ use crate::{
     widgets::{show_settings_at, trigger_dialog_backend},
 };
 
-pub const URI: &str = "cat-os.uri:";
+pub const URI: &str = "feline-ui.uri:";
 
 pub async fn process_uri(uri: &str) -> Result<()> {
     log::trace!("Loading URI: {uri}");

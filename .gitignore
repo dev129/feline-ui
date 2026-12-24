@@ -18,6 +18,6 @@ rustc-ice-*.txt
 CLAUDE.md
 GEMINI.md
 .claude
-# Cat OS
+# Feline UI
 catpet/**/bin/
 catpet/**/obj/

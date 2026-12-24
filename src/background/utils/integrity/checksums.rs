@@ -31,7 +31,7 @@ pub async fn ensure_bundle_files_integrity(app: &tauri::AppHandle) -> Result<()>
 
     // Skip signature validation in development mode
     if !crate::is_local_dev() {
-        // Cat OS: builds are signed with the Cat OS build key (embedded at compile time).
+        // Feline UI: builds are signed with the Feline UI build key (embedded at compile time).
         let key = option_env!("CATOS_MINISIGN_PUBKEY").unwrap_or(MINISIGN_PUBLIC_KEY);
         verify_external_signature(&checksums_path, &signature_path, key)?;
     }

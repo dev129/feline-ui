@@ -82,7 +82,7 @@ pub fn paths_eq(a: &str, b: &str) -> bool {
 /// as the user's own wallpaper, even if left by a previous session that didn't restore it.
 pub fn is_seelen_owned(wallpaper: &str) -> bool {
     let lower = wallpaper.to_lowercase();
-    if lower.contains("com.seelen.seelen-ui") || lower.contains("io.github.dev129.catos") || lower.contains("seelen.seelenui_") {
+    if lower.contains("com.seelen.seelen-ui") || lower.contains("io.github.dev129.felineui") || lower.contains("seelen.seelenui_") {
         return true;
     }
     std::env::current_exe()

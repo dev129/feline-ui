@@ -7,7 +7,7 @@
     - unmanage
 - name: Seelen
   identifier:
-    id: seelen-ui.exe
+    id: feline-ui.exe
     kind: Exe
     matchingStrategy: Equals
   options:

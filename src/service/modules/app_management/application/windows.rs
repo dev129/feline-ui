@@ -5,7 +5,7 @@ use crate::{
     error::Result, modules::app_management::domain::AppManagementSystem, windows_api::WindowsApi,
 };
 
-const APP_EXE_NAME: &str = "seelen-ui.exe";
+const APP_EXE_NAME: &str = "feline-ui.exe";
 const APP_MSIX_AUMID: &str = "Seelen.SeelenUI_p6yyn03m1894e!App";
 
 pub struct WindowsAppManagement;
