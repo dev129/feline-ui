@@ -123,8 +123,11 @@ jobs:
           - Floating cat over your apps: tap it for a meow and a purr vibration, drag it and let go
           - Cat Cover: a sleeping cat, clock and battery milk bowl, as a screen saver while charging or with "Cat Cover now"
           - Cat live wallpaper, home screen widget (Feed / Play) and a Quick Settings tile
-          - Laser Dot game, 8 cat breeds, Christmas hat and snow (15 Dec – 6 Jan)
+          - Laser Dot game, 8 cat breeds, Christmas hat and snow (18 Dec – 1 Jan)
           - Light: no internet permission, no tracking, made for 4 GB RAM phones
+
+          If Google Play Protect asks, tap **More details > Install anyway** (the app isn't on the Play Store).
+          This test build has a test signature: to install a later version you may need to uninstall this one first.
 
           Tested on Android 8.0 and Android 14 emulators. SHA-256: \`${sha}\`
           NOTES

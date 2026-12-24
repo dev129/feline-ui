@@ -38,12 +38,12 @@ final class CatState {
     boolean christmasOn() { return p.getBoolean("christmas", true); }
     void setChristmasOn(boolean b) { p.edit().putBoolean("christmas", b).apply(); }
 
-    /** Santa hat and snow: 15 Dec to 6 Jan, unless turned off. */
+    /** Santa hat and snow: 18 Dec to 1 Jan (same dates as Feline UI on Windows), unless turned off. */
     boolean christmas() { return christmasOn() && isChristmasSeason(Calendar.getInstance()); }
 
     static boolean isChristmasSeason(Calendar c) {
         int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
-        return (m == Calendar.DECEMBER && d >= 15) || (m == Calendar.JANUARY && d <= 6);
+        return (m == Calendar.DECEMBER && d >= 18) || (m == Calendar.JANUARY && d <= 1);
     }
 
     boolean hungry() { return System.currentTimeMillis() - p.getLong("lastFed", 0) > HUNGRY_AFTER_MS; }

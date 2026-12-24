@@ -72,10 +72,11 @@ public class SelfTestActivity extends Activity {
             // 4. Christmas dates
             Calendar cal = Calendar.getInstance();
             cal.set(2026, Calendar.DECEMBER, 24); boolean d24 = CatState.isChristmasSeason(cal);
-            cal.set(2027, Calendar.JANUARY, 6); boolean j6 = CatState.isChristmasSeason(cal);
-            cal.set(2027, Calendar.JANUARY, 7); boolean j7 = CatState.isChristmasSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 1); boolean j6 = CatState.isChristmasSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 2); boolean j7 = CatState.isChristmasSeason(cal);
             cal.set(2026, Calendar.OCTOBER, 20); boolean oct = CatState.isChristmasSeason(cal);
-            check("Christmas only from 15 Dec to 6 Jan", d24 && j6 && !j7 && !oct);
+            cal.set(2026, Calendar.DECEMBER, 17); boolean d17 = CatState.isChristmasSeason(cal);
+            check("Christmas only from 18 Dec to 1 Jan", d24 && j6 && !j7 && !oct && !d17);
 
             // 5. tap means meow (never sleep)
             CatActor a = new CatActor(3, now);

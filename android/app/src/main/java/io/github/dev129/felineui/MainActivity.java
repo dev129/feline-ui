@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
 
         toggle(root, "Meow sounds (quiet when the phone is on silent)", state.sounds(), (c, on) -> state.setSounds(on));
         toggle(root, "Purr vibration", state.haptics(), (c, on) -> state.setHaptics(on));
-        toggle(root, "Christmas hat and snow (15 Dec – 6 Jan)", state.christmasOn(), (c, on) -> {
+        toggle(root, "Christmas hat and snow (18 Dec – 1 Jan)", state.christmasOn(), (c, on) -> {
             state.setChristmasOn(on); CatWidget.updateAll(this); refresh();
         });
 

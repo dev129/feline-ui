@@ -15,7 +15,7 @@ par bhi smoothly chal paaye woh wali hee banao, uska link website par upload kar
 5. Home screen widget (cat + mood + Feed / Play) and a Quick Settings tile that shows/hides the floating cat.
 6. One small game: Laser Dot.
 7. Simple needs: hungry after 4 h without food (asks with a meow pose), fed from the widget or the notification.
-8. Occasions: Christmas only (Santa hat + snow, 15 Dec – 6 Jan, can be turned off).
+8. Occasions: Christmas only (Santa hat + snow, 18 Dec – 1 Jan, can be turned off).
 9. Same original pixel cats as Windows CatPet (8 breeds), same CC0/CC-BY/public-domain sounds with credits shown in the app.
 10. No data leaves the phone; no internet permission.
 
