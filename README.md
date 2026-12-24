@@ -10,7 +10,7 @@ and a little pixel cat who lives in the corner of your screen, gets hungry, want
 <p align="center">
   <a href="https://feline-ui.vercel.app/">Website</a> ·
   <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.3/Feline-UI_2.9.3_x64.msi">Download for Windows</a> ·
-  <a href="https://github.com/dev129/feline-ui/releases/download/android-v3.1.1/Feline-UI-Android-3.1.1.apk">Download for Android</a> ·
+  <a href="https://github.com/dev129/feline-ui/releases/download/android-v3.2.0/Feline-UI-Android-3.2.0.apk">Download for Android</a> ·
   <a href="#guide-for-everyone-no-coding-needed">Guide (no coding needed)</a> ·
   <a href="#if-the-sign-in-screen-looks-wrong">Undo &amp; recovery</a>
 </p>
@@ -137,13 +137,13 @@ Feline UI only changes documented Windows settings (no system files), so this sh
 
 The same pixel cat on your phone (Android 8.0 or newer, light enough for 4 GB RAM phones, no internet permission).
 
-1. On the phone, open **[Feline-UI-Android-3.1.1.apk](https://github.com/dev129/feline-ui/releases/download/android-v3.1.1/Feline-UI-Android-3.1.1.apk)** and tap **Install** (allow installs from your browser once; if Play Protect asks, **More details > Install anyway**). Have 3.1.0 or older? Uninstall it once first (test signature). From 3.1.1 on, updates install straight over the old version and keep your settings.
+1. On the phone, open **[Feline-UI-Android-3.2.0.apk](https://github.com/dev129/feline-ui/releases/download/android-v3.2.0/Feline-UI-Android-3.2.0.apk)** and tap **Install** (allow installs from your browser once; if Play Protect asks, **More details > Install anyway**). Have 3.1.0 or older? Uninstall it once first (test signature). From 3.1.1 on, updates install straight over the old version and keep your settings.
 2. Open **Feline UI** > **Let me roam your screen** and allow **Display over other apps**.
-3. Optional: **Set me as live wallpaper**, add the **Feline cat** widget, add the Quick Settings tile, and pick **Feline Cat Cover** in Settings > Display > Screen saver.
+3. Optional: **Set me as live wallpaper**, add the **Feline cat** widget, add the Quick Settings tile, and turn on **Charging Cover** (on Samsung also tap **Keep me awake**).
 
-What it does: floating cat over your apps (tap = meow + purr vibration, drag and drop), Cat Cover (sleeping cat, clock, battery milk bowl),
+What it does: floating cat over your apps (tap = meow + purr vibration, drag and drop), Charging Cover (opens over the lock screen / Always On Display when you plug in; the cat eats, battery = its energy), pixel or smooth 2D cat,
 live wallpaper, widget with Feed / Play, Quick Settings tile, Laser Dot, Feline Studio (live preview, looks, colours, voice, Apply / Undo), 8 breeds, Christmas hat and snow (18 Dec – 1 Jan).
-Code: [`android/`](android) (plain Java, no libraries). Spec: `.kiro/specs/feline-android`.
+Code: [`android/`](android) (Java + Jetpack Compose with Material 3 Expressive for the app screens). Spec: `.kiro/specs/feline-android`.
 
 ## For developers
 
