@@ -72,10 +72,10 @@ function Restore-RegState($s) {
         }
     }
 }
-# remove keys we created, deepest first (DriveIcons\C\DefaultIcon -> DriveIcons\C -> ...)
+# remove keys that did not exist before we applied, deepest first (everything inside them is ours)
 function Remove-EmptyCreated($keys) {
     foreach ($k in (@($keys) | Where-Object { $_ } | Sort-Object { $_.Length } -Descending)) {
-        if (Test-Path $k) { $i = Get-Item $k; if ($i.ValueCount -eq 0 -and $i.SubKeyCount -eq 0) { Remove-Item $k -Force } }
+        if (Test-Path $k) { Remove-Item $k -Recurse -Force }
     }
 }
 function Refresh-Icons {
