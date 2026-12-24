@@ -15,6 +15,8 @@ final class CoverView extends View {
     private boolean live;
     private final Runnable tick = new Runnable() { @Override public void run() { invalidate(); } };
 
+    CoverRenderer renderer() { return renderer; }
+
     CoverView(Context c, boolean tappable) {
         super(c);
         this.tappable = tappable;
@@ -32,7 +34,7 @@ final class CoverView extends View {
         long now = SystemClock.uptimeMillis();
         renderer.draw(c, now, Math.min(500, now - last));
         last = now;
-        if (live) postDelayed(tick, renderer.animated() ? 100 : 650);
+        if (live) postDelayed(tick, renderer.animated() ? renderer.frameMs() : 650);
     }
 
     @SuppressLint("ClickableViewAccessibility")

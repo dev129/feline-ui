@@ -7,7 +7,7 @@ def ks = System.getenv("FELINE_KEYSTORE")   // path to a keystore file, only set
 
 android {
     namespace 'io.github.dev129.felineui'
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId 'io.github.dev129.felineui'
         minSdk 26

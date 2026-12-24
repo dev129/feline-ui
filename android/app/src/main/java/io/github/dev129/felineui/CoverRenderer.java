@@ -15,7 +15,11 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Random;
 
-/** Cat Cover: black (OLED friendly) scene with a sleeping cat, the time, and the battery as a milk bowl. */
+/**
+ * Cat Cover: black (OLED friendly) scene with the time and the cat. Battery = the cat's energy.
+ * While charging the cat eats from its bowl (kibble, then milk, switching every few minutes);
+ * at 100% it has a full tummy and naps. Not charging: it naps.
+ */
 final class CoverRenderer {
     private final Context ctx;
     private final CatState state;
@@ -24,6 +28,9 @@ final class CoverRenderer {
     private final RectF r = new RectF();
     private CatActor cat;
     private Bitmap[] frames;
+    private SmoothCat smooth;
+    private final Paint bowl = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path path = new android.graphics.Path();
     private int w, h, battery = -1;
     private boolean charging;
     private long batteryAt;
@@ -54,9 +61,18 @@ final class CoverRenderer {
         for (int i = 0; i < 60; i++) { snowX[i] = rnd.nextFloat() * w; snowY[i] = rnd.nextFloat() * h; snowV[i] = 20 + rnd.nextFloat() * 50; }
     }
 
-    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas, true); }
+    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas, true); smooth = SmoothCat.pick(state, true); }
 
-    boolean animated() { return xmas; }
+    boolean animated() { return xmas || charging || smooth != null; }
+
+    boolean charging() { return charging; }
+
+    long frameMs() { return smooth != null ? 50 : 100; }
+
+    int battery() { return battery; }
+
+    /** Battery is read again now (charger plugged in or out). */
+    void batteryChanged() { batteryAt = 0; }
 
     /** Tap on the cover: meow if the cat was hit. */
     boolean tap(float x, float y, long now) {
@@ -72,12 +88,13 @@ final class CoverRenderer {
         int lvl = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), sc = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         battery = lvl < 0 ? -1 : Math.round(lvl * 100f / Math.max(1, sc));
         int st = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
+        charging = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                || st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
     }
 
     void draw(Canvas c, long now, long dtMs) {
         if (cat == null) return;
-        if (now - batteryAt > 30000 || battery < 0) { readBattery(); batteryAt = now; }
+        if (now - batteryAt > (charging ? 10000 : 30000) || battery < 0 || batteryAt == 0) { readBattery(); batteryAt = now; }
         c.drawColor(Color.BLACK);
         // move the whole scene a little every minute so nothing burns into the screen
         long minute = System.currentTimeMillis() / 60000;
@@ -93,24 +110,43 @@ final class CoverRenderer {
         c.drawText(time, cx, h * 0.25f + oy, text);
         c.drawText(date, cx, h * 0.25f + oy + small.getTextSize() * 1.6f, small);
 
-        // cat napping above the bowl; after a meow it goes back to sleep
-        if (cat.state == CatActor.SIT) cat.set(CatActor.SLEEP, now);
+        // the cat: eating while charging, napping when full or unplugged
+        boolean full = battery >= 100;
+        boolean eat = charging && !full;
+        if (cat.state == CatActor.SIT || (eat && cat.state == CatActor.SLEEP) || (!eat && cat.state == CatActor.EAT))
+            cat.set(eat ? CatActor.EAT : CatActor.SLEEP, now);
+        cat.smooth = smooth;
         cat.tick(now, dtMs, 0, w, 0, false, true, 1);
+        float bw = Math.min(w, h) * 0.24f, bh = bw * 0.36f;
         cat.x = cx - cat.w / 2f;
         cat.y = h * 0.52f + oy - cat.h / 2f;
         cat.draw(c, frames, now);
+        boolean milk = (System.currentTimeMillis() / 180000) % 2 == 1;   // kibble, then milk, every 3 minutes
+        if (eat) drawBowl(c, cx + cat.w * 0.02f, cat.y + cat.h * 0.70f, bw, bh, milk, now);
 
-        // milk bowl = battery
-        float bw = Math.min(w, h) * 0.34f, bh = bw * 0.32f, bx = cx - bw / 2f, by = h * 0.76f + oy;
+        // energy bar = battery
+        float ew = Math.min(w, h) * 0.62f, eh = Math.max(10, Math.min(w, h) * 0.028f), ex = cx - ew / 2f, ey = h * 0.78f + oy;
         int pct = Math.max(0, battery);
-        fill.setColor(0xFFF4F1EA);
-        r.set(bx + bw * 0.08f, by + bh * (1 - pct / 100f) * 0.7f, bx + bw * 0.92f, by + bh * 0.75f);
-        c.drawRoundRect(r, bh * 0.3f, bh * 0.3f, fill);
-        fill.setColor(0xFF5B8DEF);
-        r.set(bx, by + bh * 0.45f, bx + bw, by + bh);
-        c.drawRoundRect(r, bh * 0.35f, bh * 0.35f, fill);
-        String batt = battery < 0 ? "" : ("Milk bowl " + battery + "%" + (charging ? " · charging" : ""));
-        c.drawText(batt, cx, by + bh + small.getTextSize() * 1.8f, small);
+        bar.setColor(0x33FFFFFF);
+        r.set(ex, ey, ex + ew, ey + eh);
+        c.drawRoundRect(r, eh / 2, eh / 2, bar);
+        int col = pct <= 15 ? 0xFFFF6B6B : pct <= 40 ? 0xFFFFC857 : 0xFF7BE0A0;
+        bar.setColor(col);
+        float fw = Math.max(eh, ew * pct / 100f);
+        if (charging && !full) {   // a soft shimmer moving along the bar while it fills
+            float sh = (now % 1800) / 1800f;
+            bar.setShader(new android.graphics.LinearGradient(ex + fw * (sh - 0.3f), 0, ex + fw * sh, 0,
+                    col, 0xFFFFFFFF & (col | 0x00404040), android.graphics.Shader.TileMode.MIRROR));
+        }
+        r.set(ex, ey, ex + fw, ey + eh);
+        c.drawRoundRect(r, eh / 2, eh / 2, bar);
+        bar.setShader(null);
+        String line;
+        if (battery < 0) line = "";
+        else if (charging && full) line = "Energy 100% · full tummy, nap time 💤";
+        else if (charging) line = "⚡ Energy " + battery + "% · " + (milk ? "drinking milk 🥛" : "eating kibble 🐟");
+        else line = "Energy " + battery + "%" + (battery <= 15 ? " · I'm hungry, plug me in 🔌" : "");
+        c.drawText(line, cx, ey + eh + small.getTextSize() * 1.7f, small);
 
         if (xmas) {
             Calendar cal = Calendar.getInstance();
@@ -125,6 +161,46 @@ final class CoverRenderer {
                 if (snowY[i] > h) { snowY[i] = -4; snowX[i] = rnd.nextFloat() * w; }
                 c.drawCircle(snowX[i], snowY[i], 2 + (i % 3), dot);
             }
+        }
+    }
+
+    /** A blue bowl with kibble or milk; little crumbs / drops pop up while the cat eats. */
+    private void drawBowl(Canvas c, float cx, float top, float bw, float bh, boolean milk, long now) {
+        float x0 = cx - bw / 2f, x1 = cx + bw / 2f;
+        // contents
+        bowl.setColor(milk ? 0xFFF7F4EE : 0xFFB0703A);
+        r.set(x0 + bw * 0.1f, top - bh * 0.12f, x1 - bw * 0.1f, top + bh * 0.4f);
+        c.drawOval(r, bowl);
+        if (!milk) {
+            bowl.setColor(0xFF8A5228);
+            for (int i = 0; i < 7; i++) c.drawCircle(x0 + bw * (0.22f + i * 0.09f), top + bh * (0.06f + (i % 2) * 0.12f), bh * 0.09f, bowl);
+        }
+        // bowl
+        path.reset();
+        path.moveTo(x0, top + bh * 0.12f);
+        path.lineTo(x1, top + bh * 0.12f);
+        path.lineTo(x1 - bw * 0.12f, top + bh);
+        path.lineTo(x0 + bw * 0.12f, top + bh);
+        path.close();
+        bowl.setColor(0xFF5B8DEF);
+        c.drawPath(path, bowl);
+        bowl.setColor(0xFF84A9F5);
+        r.set(x0, top, x1, top + bh * 0.26f);
+        c.drawRoundRect(r, bh * 0.13f, bh * 0.13f, bowl);
+        // paw print on the bowl
+        bowl.setColor(0xFFFFFFFF);
+        float px = cx, py = top + bh * 0.62f, u = bh * 0.09f;
+        c.drawCircle(px, py, u * 1.3f, bowl);
+        c.drawCircle(px - u * 1.6f, py - u * 1.4f, u * 0.6f, bowl);
+        c.drawCircle(px, py - u * 2f, u * 0.6f, bowl);
+        c.drawCircle(px + u * 1.6f, py - u * 1.4f, u * 0.6f, bowl);
+        // crumbs or drops hopping
+        float t = (now % 900) / 900f;
+        bowl.setColor(milk ? 0xE6FFFFFF : 0xFFC9874A);
+        for (int i = 0; i < 3; i++) {
+            float k = (t + i / 3f) % 1f;
+            float hx = cx + (i - 1) * bw * 0.16f, hy = top - bh * 0.2f - (float) Math.sin(k * Math.PI) * bh * 0.5f;
+            c.drawCircle(hx, hy, bh * 0.06f * (1 - k * 0.5f), bowl);
         }
     }
 }
