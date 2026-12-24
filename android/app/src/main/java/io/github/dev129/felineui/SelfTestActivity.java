@@ -19,6 +19,7 @@ public class SelfTestActivity extends Activity {
 
     private void check(String what, boolean pass) { ok &= pass; log.append(pass ? "PASS " : "FAIL ").append(what).append('\n'); }
 
+    @android.annotation.SuppressLint("ThreadConstraint")   // CI only: writes test PNGs right away
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         File dir = new File(getExternalFilesDir(null), "selftest");
