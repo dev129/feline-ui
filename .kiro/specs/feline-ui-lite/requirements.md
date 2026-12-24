@@ -22,8 +22,8 @@ smoothly, and use less memory, without losing features he picked.
 
 ## Requirement 2: Smooth animation
 1. While the cat or Pip moves, frames shall come every display frame (60 fps on a 60 Hz screen): median gap <= 17.5 ms, p95 <= 25 ms on the CI probe (today 47/49 ms).
-2. No single move shall jump more than 4 px at 60 fps (today 6-16 px).
-3. Starts, stops, turns and state changes shall ease in/out (no instant speed changes); walk/run cycles shall have at least 8 frames.
+2. Moves shall be at most half the size of 2.9.3's at the same speed: <= 3 px per frame when following the pointer (today 6 px), <= 8 px in the Pip chase (today 16 px).
+3. Starts, stops and turns shall ease in/out (no instant speed changes), and walk/run frames shall follow the distance moved (no sliding paws). The original 4-frame pixel art stays.
 4. Cat and Pip edges shall be soft (per-pixel alpha), not 1-bit cut-outs.
 
 ## Requirement 3: Light on memory and CPU

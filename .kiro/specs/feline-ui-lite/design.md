@@ -36,14 +36,16 @@ on his laptop.
 - **Motion**: fixed 120 Hz simulation step with interpolation to the frame time; velocity eased with
   critically-damped springs for start/stop/turn; position kept as float, window moves only when the
   rounded position changes (<= 4 px per frame at 60 fps).
-- **Sprites**: art/gen_v2.py generates 8-frame walk/run, 6-frame sit/stand transitions, 4-frame blink,
-  pre-scaled per DPI at start, cached as premultiplied bitmaps.
+- **Sprites**: the same procedural pixel art as CatPet (40x32 grid, 8 breeds + own-photo colours), ported
+  1:1 to Rust (`cat/src/art.rs`), pre-scaled per DPI, cached as premultiplied bitmaps. Smoothness comes from
+  60 fps motion, easing and distance-synced frames, not from new art.
 - **Features kept**: breeds, needs, occasions (Christmas), Pip chase/send away, typing reaction (key count
   only), password cover, approval alerts, sounds (`PlaySound` async, loaded on first play), tray menu,
-  games and Feline Studio launched as separate on-demand windows (Studio stays WebView2, opened only when
-  asked).
-- **Password cover without global UIA**: `SetWinEventHook(EVENT_OBJECT_FOCUS)` out-of-context, then
-  check the focused element's password flag only for that one object.
+  games, Settings, Feline Studio, own-photo and colour pickers open on demand through
+  `CatPet.exe --helper studio|settings [tab]|games|photo|colour <i>` (the .NET part runs only while such a
+  window is open); they write catpet.ini, which the native cat watches.
+- **Password cover without global UIA**: `SetWinEventHook(EVENT_OBJECT_FOCUS)` out-of-context, then read
+  only the MSAA `STATE_SYSTEM_PROTECTED` flag of that one focused object.
 - **Migration**: installer replaces `catpet\CatPet.exe` with `feline-cat.exe`; settings read from the same
   files; CatPet code stays in git until B passes every test, then removed.
 
