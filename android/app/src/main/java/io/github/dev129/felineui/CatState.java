@@ -15,7 +15,7 @@ final class CatState {
     static final String MAIN = "feline", DRAFT = "feline_draft", UNDO = "feline_undo";
 
     /** The look settings Feline Studio edits (not the cat's needs or scores). */
-    static final String[] LOOK_KEYS = {"breed", "size", "sounds", "haptics", "christmas", "look", "scene", "accent", "voice", "speed", "roam"};
+    static final String[] LOOK_KEYS = {"breed", "size", "sounds", "haptics", "christmas", "look", "scene", "accent", "voice", "speed", "roam", "catstyle"};
 
     CatState(Context c) { this(c, MAIN); }
 
@@ -68,6 +68,15 @@ final class CatState {
     /** false = the floating cat stays where you put it. */
     boolean roam() { return p.getBoolean("roam", true); }
     void setRoam(boolean b) { p.edit().putBoolean("roam", b).apply(); }
+
+    /** 0 = pixel cat, 1 = smooth 2D cat. */
+    int catStyle() { return p.getInt("catstyle", 0); }
+    void setCatStyle(int v) { p.edit().putInt("catstyle", v).apply(); }
+    boolean smooth() { return catStyle() == 1; }
+
+    /** Cat Cover opens by itself when the charger goes in. */
+    boolean chargeCover() { return p.getBoolean("chargeCover", false); }
+    void setChargeCover(boolean b) { p.edit().putBoolean("chargeCover", b).apply(); }
 
     int look() { return p.getInt("look", 0); }
     void setLook(int v) { p.edit().putInt("look", v).apply(); }

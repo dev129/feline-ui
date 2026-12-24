@@ -14,7 +14,7 @@ import java.util.Random;
  * Positions are in screen pixels; x is the left edge of the sprite.
  */
 final class CatActor {
-    static final int SIT = 0, WALK = 1, RUN = 2, SLEEP = 3, MEOW = 4, HELD = 5, FALL = 6, ASK = 7;
+    static final int SIT = 0, WALK = 1, RUN = 2, SLEEP = 3, MEOW = 4, HELD = 5, FALL = 6, ASK = 7, EAT = 8;
 
     final float pxPerArt;       // screen px per art pixel
     final float w, h;           // sprite size on screen
@@ -26,6 +26,8 @@ final class CatActor {
     float vy;                   // falling speed
     float speedMul = 1f;        // Studio animation speed (calm 0.6, playful 1.6)
     boolean roam = true;        // false = no wandering by itself
+    /** Smooth 2D look (Studio "Smooth 2D cat"); null = pixel cat. Set by whoever draws the cat. */
+    SmoothCat smooth;
     private final Random rnd = new Random();
     private final Paint paint = new Paint();
     private final Rect src = new Rect(0, 0, CatArt.W, CatArt.H);
@@ -96,6 +98,7 @@ final class CatActor {
                 y += vy * dt;
                 if (y >= floorY) { y = floorY; vy = 0; set(MEOW, now); }
                 break;
+            case EAT:
             case SLEEP:
             case HELD:
             default:
@@ -113,6 +116,7 @@ final class CatActor {
             case HELD: return CatArt.HELD;
             case FALL: return CatArt.FALL;
             case ASK: return (now / 300) % 2 == 0 ? CatArt.ALERT0 : CatArt.ALERT1;
+            case EAT: return (now / 420) % 2 == 0 ? CatArt.EAT0 : CatArt.EAT1;
             default: return blinking ? CatArt.BLINK : CatArt.SIT;
         }
     }
@@ -125,6 +129,7 @@ final class CatActor {
     }
 
     void drawAt(Canvas c, Bitmap[] frames, long now, float left, float top) {
+        if (smooth != null) { smooth.draw(c, this, now, left, top); return; }
         Bitmap b = frames[frame(now) * 2 + (mirrored() ? 1 : 0)];
         dst.set(left, top, left + w, top + h);
         c.drawBitmap(b, src, dst, paint);
@@ -137,9 +142,10 @@ final class CatActor {
 
     /** Next frame delay: smooth while moving, slow while napping (saves battery). */
     long frameDelay() {
+        if (smooth != null) return state == SLEEP ? 120 : 50;   // smooth cat: ~20 fps, slower while napping
         if (moving()) return 80;
         if (state == SLEEP) return 650;
-        if (state == MEOW || state == ASK) return 120;
+        if (state == MEOW || state == ASK || state == EAT) return 120;
         return 160;
     }
 
