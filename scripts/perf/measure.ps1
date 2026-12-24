@@ -19,7 +19,7 @@ function Group-Of($p, $byId) {
     switch -Regex ($cur.Name) {
       '^(feline-ui|seelen-ui)\.exe$' { if ($cur -eq $p) { return 'shell' } else { return 'shell-webview2' } }
       '^slu-service\.exe$'           { return 'service' }
-      '^CatPet\.exe$'                { if ($cur -eq $p) { return 'cat' } else { return 'cat-webview2' } }
+      '^(CatPet|feline-cat)\.exe$'   { if ($cur -eq $p) { return 'cat' } else { return 'cat-webview2' } }
     }
     $cur = $byId[[int]$cur.ParentProcessId]; $hops++
   }

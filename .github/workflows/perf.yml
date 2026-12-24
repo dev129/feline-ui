@@ -6,11 +6,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Feline UI release to measure"
+        description: "Feline UI release to measure (ignored when build_run is set)"
         default: "2.9.3"
+      build_run:
+        description: "Optional: run id of a 'Build Feline UI' run whose .msi to measure"
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   perf:
@@ -20,6 +24,13 @@ jobs:
       VER: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: inputs.build_run != ''
+        with:
+          name: feline-ui-installer
+          path: built
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -45,10 +56,11 @@ jobs:
         shell: pwsh
         run: |
           $msi = "$env:RUNNER_TEMP\feline.msi"
-          Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v$env:VER/Feline-UI_${env:VER}_x64.msi" -OutFile $msi
+          if ('${{ inputs.build_run }}') { Copy-Item (Get-ChildItem built/*.msi | Select-Object -First 1).FullName $msi }
+          else { Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v$env:VER/Feline-UI_${env:VER}_x64.msi" -OutFile $msi }
           $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
           if ($p.ExitCode -notin 0, 3010) { throw "install failed $($p.ExitCode)" }
-          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
           "== what starts at logon ==" | Tee-Object "$env:OUT\autostart.txt"
           Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object { "$($_.TaskPath)$($_.TaskName) | $($_.Triggers.CimClass.CimClassName -join ',') | $($_.Actions.Execute) $($_.Actions.Arguments)" } | Tee-Object -Append "$env:OUT\autostart.txt"
           Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue | Out-String | Tee-Object -Append "$env:OUT\autostart.txt"
@@ -71,7 +83,8 @@ jobs:
         run: |
           $load = Start-Job -FilePath scripts/perf/load.ps1 -ArgumentList 70
           Start-Sleep 3
-          $cat = Get-Process CatPet -ErrorAction SilentlyContinue | Select-Object -First 1
+          Start-Sleep 25   # the cat now waits for a calm PC after sign-in
+          $cat = Get-Process feline-cat, CatPet -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($cat) { $pace = Start-Job -ScriptBlock { param($id, $f) & "$using:PWD\scripts\perf\pace.ps1" -ProcessId $id -Seconds 40 -OutFile $f -Label cat-follow } -ArgumentList $cat.Id, "$env:OUT\pace-cat-follow.json" }
           scripts/perf/measure.ps1 -Label feline-active -Seconds 60 -Out $env:OUT
           if ($pace) { Receive-Job $pace -Wait }
@@ -79,12 +92,12 @@ jobs:
       - name: 5 shell only (cat closed)
         shell: pwsh
         run: |
-          Get-Process CatPet -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
+          Get-Process CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
           scripts/perf/measure.ps1 -Label feline-shell-only -Seconds 60 -Out $env:OUT
       - name: 6 Feline with snow off (restart, warm start)
         shell: pwsh
         run: |
-          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
           $d = "$env:APPDATA\FelineUI"; New-Item -ItemType Directory -Force $d | Out-Null
           $f = "$d\feline.json"; $j = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
           $j.snow = 'off'; $j | ConvertTo-Json -Depth 5 | Set-Content $f -Encoding utf8
@@ -93,18 +106,20 @@ jobs:
       - name: 7 cat only (shell closed) + Pip chase pacing
         shell: pwsh
         run: |
-          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
-          $c = Start-Process "$env:ProgramFiles\Feline UI\catpet\CatPet.exe" -PassThru; Start-Sleep 15
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
+          $exe = if (Test-Path "$env:ProgramFiles\Feline UI\catpet\feline-cat.exe") { "$env:ProgramFiles\Feline UI\catpet\feline-cat.exe" } else { "$env:ProgramFiles\Feline UI\catpet\CatPet.exe" }
+          $c = Start-Process $exe -PassThru; Start-Sleep 15
           scripts/perf/measure.ps1 -Label cat-only -Seconds 60 -Out $env:OUT
           Stop-Process -Id $c.Id -Force; Start-Sleep 3
           $env:FELINE_DEMO_NOSHOTS = '1'
-          $d = Start-Process "$env:RUNNER_TEMP\catsrc\CatPet.exe" -ArgumentList '--chase-demo', "$env:RUNNER_TEMP\chase" -PassThru -NoNewWindow -RedirectStandardOutput "$env:OUT\chase-log.txt"
+          if ($exe -like '*feline-cat.exe') { $d = Start-Process $exe -ArgumentList '--chase-demo' -PassThru -NoNewWindow -RedirectStandardOutput "$env:OUT\chase-log.txt" }
+          else { $d = Start-Process "$env:RUNNER_TEMP\catsrc\CatPet.exe" -ArgumentList '--chase-demo', "$env:RUNNER_TEMP\chase" -PassThru -NoNewWindow -RedirectStandardOutput "$env:OUT\chase-log.txt" }
           scripts/perf/pace.ps1 -ProcessId $d.Id -Seconds 45 -OutFile "$env:OUT\pace-chase.json" -Label pip-chase
           $d.WaitForExit(40000) | Out-Null; Get-Content "$env:OUT\chase-log.txt"
       - name: Uninstall Feline UI
         shell: pwsh
         run: |
-          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
           $p = Start-Process msiexec.exe -ArgumentList "/x `"$env:RUNNER_TEMP\feline.msi`" /qn /norestart" -Wait -PassThru
           Write-Host "uninstall exit $($p.ExitCode)"
 
