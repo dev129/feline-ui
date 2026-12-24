@@ -700,16 +700,19 @@ fn compose(img: &mut Img, cat: &Cat, sprites: &[Vec<Img>; 2], acc: Accessory, zz
     *text_rect = None;
     if let Some(b) = cat.bubble.as_deref().filter(|b| !b.is_empty()) {
         let (tw, th) = text.measure(b);
-        let bw = (tw + 2 * s).min(img.w - 1); let bh = th + s;
-        let bx = (hx * s - bw / 2).clamp(0, (img.w - bw - 1).max(0)); let by = (top - bh - 3 * s).max(0);
+        let bw = (tw + 2 * s).max(6 * s).min(img.w - 1); let bh = th + s;
+        let bx = clampi(hx * s - bw / 2, 0, img.w - bw - 1); let by = (top - bh - 3 * s).max(0);
         let ink = art::INK_RGB;
         img.fill(bx + s, by, bw - 2 * s, bh, ink); img.fill(bx, by + s, bw, bh - 2 * s, ink);
         img.fill(bx + s, by + s, bw - 2 * s, bh - 2 * s, 0xFFFFFF);
-        let tx = (hx * s - s).clamp(bx + s, bx + bw - 3 * s);
+        let tx = clampi(hx * s - s, bx + s, bx + bw - 3 * s);
         img.fill(tx, by + bh - s, 2 * s, 2 * s, ink); img.fill(tx + s / 2, by + bh - s, s, s, 0xFFFFFF);
         *text_rect = Some((RECT { left: bx + s, top: by + s / 2, right: bx + bw - s, bottom: by + bh }, b.to_string()));
     }
 }
+
+/// clamp that never panics when the range is empty (tiny bubbles, tiny screens)
+fn clampi(v: i32, lo: i32, hi: i32) -> i32 { if hi < lo { lo } else { v.clamp(lo, hi) } }
 
 fn draw_text(layer: &mut Layer, text: &Text, r: &RECT, t: &str) {
     unsafe {
@@ -800,6 +803,11 @@ fn set_autostart(on: bool) {
 
 // ---------------------------------------------------------------- main loop
 pub fn run(args: Vec<String>) -> i32 {
+    std::panic::set_hook(Box::new(|info| {
+        let msg = format!("feline-cat crashed: {info}");
+        println!("{msg}");
+        let _ = std::fs::write(std::env::temp_dir().join("feline-cat-crash.txt"), &msg);
+    }));
     let demo = args.first().map(String::as_str) == Some("--chase-demo");
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);

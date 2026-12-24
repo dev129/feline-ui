@@ -74,9 +74,10 @@ impl PipRun {
     pub fn lure(a: Area, scale: i32, cat_center: f64, rng: Rng) -> PipRun {
         let s = scale.max(2) as f64; let w = 12.0 * s;
         let edge = if cat_center - a.left < a.right - cat_center { -1 } else { 1 };
-        let start = (cat_center - edge as f64 * 30.0 * s).clamp(a.left, a.right - w);
+        let fit = |v: f64| v.max(a.left).min((a.right - w).max(a.left));
+        let start = fit(cat_center - edge as f64 * 30.0 * s);
         let mut r = PipRun::new(scale, start, edge, rng);
-        r.legs = vec![(start - edge as f64 * 14.0 * s).clamp(a.left, a.right - w), if edge < 0 { a.left - w * 2.0 } else { a.right + w }];
+        r.legs = vec![fit(start - edge as f64 * 14.0 * s), if edge < 0 { a.left - w * 2.0 } else { a.right + w }];
         r.pause = ticks(15);
         r
     }
@@ -230,7 +231,7 @@ impl Cat {
     pub fn alert(&mut self, text: &str, screen_x: Option<f64>, jump: bool, a: Area) {
         if self.dragging { return; }
         if let Some(sx) = screen_x {
-            self.target_x = sx.clamp(a.left + self.w / 2.0, a.right - self.w / 2.0);
+            self.target_x = sx.max(a.left + self.w / 2.0).min((a.right - self.w / 2.0).max(a.left + self.w / 2.0));
             if (self.target_x - self.center_x()).abs() > 30.0 * self.sf() { self.go(State::Run, ticks(30 * 6)); self.say("!", 20); self.pending_alert = Some(text.into()); return; }
         }
         self.start_alert(text, jump, a);
@@ -365,7 +366,7 @@ impl Cat {
                 self.y = wa.bottom - self.h;
                 let arrived = self.ease_to(1.1 * s * K);
                 self.state_ticks -= 1;
-                if arrived || self.state_ticks <= 0 { self.x = self.x.clamp(wa.left, wa.right - self.w); let n = ticks(60 + self.rng.n(90)); self.go(State::Sit, n); }
+                if arrived || self.state_ticks <= 0 { self.x = self.x.max(wa.left).min((wa.right - self.w).max(wa.left)); let n = ticks(60 + self.rng.n(90)); self.go(State::Sit, n); }
                 self.frame = self.walk_frame(4.4);
             }
             State::Sleep => {
@@ -421,7 +422,7 @@ impl Cat {
             }
         }
         if self.state == State::Away { return; }
-        if !self.on_chase() { self.x = self.x.clamp(wa.left, wa.right - self.w); }
+        if !self.on_chase() { self.x = self.x.max(wa.left).min((wa.right - self.w).max(wa.left)); }
     }
 
     fn start_chase(&mut self, mouse_x: f64) {
