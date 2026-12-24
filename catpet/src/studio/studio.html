@@ -174,12 +174,12 @@ function toggle(label, key, hint) {
 function wallGrid(key) {
   const g = el('<div class="grid"></div>');
   walls.filter(w => w.base).forEach(w => {
-    const t = el('<div class="th"><iframe sandbox=""></iframe><span></span></div>');
+    const t = el('<div class="th"><span></span></div>');
     t.querySelector("span").textContent = w.name; if (S[key] === w.id) t.classList.add("on");
-    const f = t.querySelector("iframe"); f.srcdoc = doc(w, true);
+    if (w.thumb) t.style.background = "url(" + w.thumb + ") center/cover";
+    else { const f = el('<iframe sandbox=""></iframe>'); f.srcdoc = doc(w, true); t.prepend(f); requestAnimationFrame(() => { f.style.transform = "scale(" + (t.clientWidth / 1920) + ")"; }); }
     t.onclick = () => { set(key, w.id); previewDark = key === "walldark"; };
     g.appendChild(t);
-    requestAnimationFrame(() => { f.style.transform = "scale(" + (t.clientWidth / 1920) + ")"; });
   });
   const own = el('<div class="th"><span>My photo / video</span></div>');
   own.style.background = ownInfo && ownInfo.preview ? "url(" + ownInfo.preview + ") center/cover" : "rgba(255,255,255,.08)";

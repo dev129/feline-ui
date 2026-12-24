@@ -86,6 +86,7 @@ namespace CatPet
                 sb.Append("{\"id\":").Append(Q(id)).Append(",\"name\":").Append(Q(DisplayName(meta, id)))
                   .Append(",\"html\":").Append(Q(File.ReadAllText(Path.Combine(dir, "bg.html"))))
                   .Append(",\"css\":").Append(Q(File.Exists(Path.Combine(dir, "styles.css")) ? File.ReadAllText(Path.Combine(dir, "styles.css")) : ""))
+                  .Append(",\"thumb\":").Append(Q(File.Exists(Path.Combine(dir, "thumb.jpg")) ? "data:image/jpeg;base64," + Convert.ToBase64String(File.ReadAllBytes(Path.Combine(dir, "thumb.jpg"))) : ""))
                   .Append(",\"base\":").Append(BaseWallpapers.Contains(id) ? "true" : "false").Append('}');
             }
             sb.Append("],\"breeds\":[");

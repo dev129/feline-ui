@@ -140,7 +140,7 @@ namespace CatPet
                 string j = StudioData.InitJson(new Settings(), dir);
                 int walls = j.Split(new[] { "\"html\":" }, StringSplitOptions.None).Length - 1;
                 if (walls != 10) throw new Exception($"{walls} wallpapers in {dir}");
-                if (!j.Contains("@catos/wallpaper-christmas-night-moresnow") || !j.Contains("data:image/png;base64,") || !j.Contains("\"purr\"")) throw new Exception("missing parts");
+                if (!j.Contains("@catos/wallpaper-christmas-night-moresnow") || !j.Contains("data:image/png;base64,") || !j.Contains("data:image/jpeg;base64,") || !j.Contains("\"purr\"")) throw new Exception("missing parts");
                 if (j.Contains("</script")) throw new Exception("unescaped html");
                 Console.WriteLine($"  studio init: {walls} wallpapers, {j.Length / 1024} KB");
             });
