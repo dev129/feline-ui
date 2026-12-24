@@ -52,6 +52,15 @@ jobs:
 
           Windows may say "Windows protected your PC" because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
 
+          ### New in 3.0.0: light and smooth
+          - **New cat engine written in Rust** (`feline-cat.exe`) replaces the old .NET cat: about 4 MB of memory instead of 39 MB, and almost no CPU
+          - **Smooth animation**: the cat and Pip now move 60 times a second with gentle speed-up and slow-down (before: about 21 times a second, in jumps up to twice as big). Paws keep step with the ground, and the cat has soft edges
+          - **Lite mode** (Feline Studio > Animations, or automatic on PCs with 8 GB of memory or less): a still cat picture as the Windows wallpaper instead of the animated web one, and no blur behind the bar and dock. Your own Windows wallpaper comes back when you turn it off
+          - Faster sign-in: the cat waits until the PC calms down after you sign in, and the update check waits 10 minutes
+          - Approval alerts now listen for Windows' own event instead of checking the process list twice a second; the password-box cover no longer hooks into every app's accessibility events
+          - Feline Studio, Settings and the games open on demand and close fully when you close them
+          - 2.9.3 updates to this by itself (tested: 2.9.3 installed, then this version installed over it, settings kept)
+
           ### New in 2.9.3
           - Pip the mouse now really gets chased: Pip roams across the screen, stops to sniff, doubles back, and your cat runs after it until both dash off the edge of the screen. A few seconds later your cat trots back in
           - "Send this cat away" and "Quit the cat": Pip pops up, and the cat chases it off-stage instead of just vanishing
