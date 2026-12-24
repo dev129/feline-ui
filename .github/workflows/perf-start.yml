@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         # release = the public .msi of `version`, build = the .msi of `build_run`, seelen = plain upstream Seelen UI
-        product: [release, build, seelen]
+        product: [release, build, build-lite, seelen]
         rep: [1, 2, 3]
         variant: [full]
     runs-on: windows-2025
@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        if: matrix.product == 'build'
+        if: matrix.product == 'build' || matrix.product == 'build-lite'
         with:
           name: feline-ui-installer
           path: built
@@ -51,11 +51,17 @@ jobs:
             Start-Sleep 5; Get-Process seelen-ui, slu-service -ErrorAction SilentlyContinue | Stop-Process -Force
             "TASKLIKE=*Seelen*" >> $env:GITHUB_ENV
           } else {
-            if ($prod -eq 'build') { $msi = (Get-ChildItem built/*.msi | Select-Object -First 1).FullName }
+            if ($prod -like 'build*') { $msi = (Get-ChildItem built/*.msi | Select-Object -First 1).FullName }
             else { $msi = "$env:RUNNER_TEMP\feline.msi"; Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v${{ inputs.version }}/Feline-UI_${{ inputs.version }}_x64.msi" -OutFile $msi }
             $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
             if ($p.ExitCode -notin 0, 3010) { throw "install failed $($p.ExitCode)" }
             "TASKLIKE=*Feline*" >> $env:GITHUB_ENV
+            if ($prod -eq 'build-lite') {
+              # Lite mode as on an 8 GB laptop: the cat writes it to feline.json, the shell reads it
+              New-Item -ItemType Directory -Force "$env:APPDATA\FelineUI" | Out-Null
+              "lite=on" | Set-Content "$env:APPDATA\FelineUI\catpet.ini"
+              '{"lite":"on"}' | Set-Content "$env:APPDATA\FelineUI\feline.json"
+            }
           }
           Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
           $v = '${{ matrix.variant }}'
