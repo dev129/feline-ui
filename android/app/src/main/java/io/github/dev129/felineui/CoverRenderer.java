@@ -74,6 +74,9 @@ final class CoverRenderer {
     /** Battery is read again now (charger plugged in or out). */
     void batteryChanged() { batteryAt = 0; }
 
+    /** Self test only: pretend the battery is at pct and (not) charging. */
+    void fakeBattery(int pct, boolean plugged) { battery = pct; charging = plugged; batteryAt = Long.MAX_VALUE / 2; }
+
     /** Tap on the cover: meow if the cat was hit. */
     boolean tap(float x, float y, long now) {
         if (cat == null || !cat.hit(x, y)) return false;
@@ -94,7 +97,7 @@ final class CoverRenderer {
 
     void draw(Canvas c, long now, long dtMs) {
         if (cat == null) return;
-        if (now - batteryAt > (charging ? 10000 : 30000) || battery < 0 || batteryAt == 0) { readBattery(); batteryAt = now; }
+        if (batteryAt < Long.MAX_VALUE / 4 && (now - batteryAt > (charging ? 10000 : 30000) || battery < 0 || batteryAt == 0)) { readBattery(); batteryAt = now; }
         c.drawColor(Color.BLACK);
         // move the whole scene a little every minute so nothing burns into the screen
         long minute = System.currentTimeMillis() / 60000;
