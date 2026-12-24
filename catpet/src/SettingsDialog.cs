@@ -210,8 +210,8 @@ namespace CatPet
             f.Controls.Add(lv);
             f.Controls.Add(Note("Works offline. New occasions arrive with updates."));
             f.Controls.Add(Head("Updates"));
-            f.Controls.Add(Check("Update Feline UI automatically", S.AutoUpdate, v => S.AutoUpdate = v));
-            f.Controls.Add(Note("Once a day Feline UI looks for a new release on GitHub. Updates are signed and checked before they install, and install while you're away from the PC (not during full-screen apps)."));
+            f.Controls.Add(Note("Occasion themes are built in and switch by themselves, no internet needed. New versions of Feline UI are on the GitHub releases page."));
+            f.Controls.Add(Btn("See new versions", () => Open(RepoUrl + "/releases")));
             p.Controls.Add(f); return p;
         }
 

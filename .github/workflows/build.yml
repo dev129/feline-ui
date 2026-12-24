@@ -72,7 +72,7 @@ jobs:
             # persistent release key: installs built from here can auto-update to later releases
             "TAURI_SIGNING_PRIVATE_KEY=$env:FELINE_UPDATER_KEY" >> $env:GITHUB_ENV
             "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$env:FELINE_UPDATER_KEY_PASSWORD" >> $env:GITHUB_ENV
-            $pub = (Get-Content .github/feline-updater.pub -Raw).Trim()
+            $pub = (Get-Content .github/feline-updater.pub -Raw -ErrorAction Stop).Trim()
             "CATOS_MINISIGN_PUBKEY=$pub" >> $env:GITHUB_ENV
             "FELINE_UPDATER_PUBKEY=$pub" >> $env:GITHUB_ENV
             "FELINE_SIGNED=1" >> $env:GITHUB_ENV

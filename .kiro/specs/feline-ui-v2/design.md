@@ -99,6 +99,7 @@ Quiet gate: muted, DND, `SHQueryUserNotificationState` = busy/presentation/fulls
 - Eating plays a real short meow (no free-licence crunch recording found); no hiss/scary sounds.
 - Auto-update installs when the PC has been idle 15 min and nothing is full-screen, instead of "next start" (Tauri's NSIS updater restarts the app itself).
 - Updates are only enabled in builds signed with the persistent key from the repo secret; builds without it work but never self-update.
+- Owner decision (24 Dec): no signing key in the repo's secrets for now, so v2 ships **without self-update**. Occasions are fully offline (bundled calendar 2026-2031). The updater code stays dormant; it turns on only if a release key is added later.
 
 ## File Structure Plan
 ```
