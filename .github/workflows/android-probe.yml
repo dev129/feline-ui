@@ -1,0 +1,15 @@
+name: Android probe (temporary)
+on:
+  push:
+    branches: [android-3.2.0]
+    paths: [".github/workflows/android-probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for a in androidx/compose/compose-bom androidx/compose/material3/material3 androidx/activity/activity-compose com/android/tools/build/gradle androidx/core/core-ktx androidx/lifecycle/lifecycle-runtime-compose; do
+            echo "== $a"; curl -fsSL https://dl.google.com/android/maven2/$a/maven-metadata.xml | tr -d ' \n' | grep -o '<versions>.*</versions>' | sed 's/<version>/\n/g;s/<\/version>//g' | tail -12
+          done
+          echo "== kotlin"; curl -fsSL https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml | tr -d ' \n' | sed 's/<version>/\n/g;s/<\/version>//g' | grep -v -i -E 'beta|rc|dev' | tail -6
+          ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools
