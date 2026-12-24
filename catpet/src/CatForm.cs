@@ -203,9 +203,8 @@ namespace CatPet
             }
 
             double mx = mouse.X - CenterX;
-            var (slo, shi) = Strip(wa);
-            bool mouseNear = Math.Abs(mx) < 110 * s && mouse.Y > wa.Bottom - 120 * s && mouse.Y < wa.Bottom + 60 * s
-                             && mouse.X > slo - Width && mouse.X < shi + Width;
+            // follow the pointer anywhere on the cat's screen (it runs along the bottom to the pointer's x)
+            bool mouseNear = mouse.X >= wa.Left && mouse.X <= wa.Right && mouse.Y >= wa.Top && mouse.Y < wa.Bottom + 60 * s;
             bool chaseNow = mgr.Settings.Chase && mouseActive && mouseNear && mouse.X >= wa.Left && mouse.X <= wa.Right
                             && State != CatState.Type && State != CatState.Cover && State != CatState.Alert && State != CatState.Hunt
                             && State != CatState.Eat && !idleNap && want == Want.None;
@@ -290,8 +289,7 @@ namespace CatPet
 
                 case CatState.Run:
                     y = Ground;
-                    if (chaseNow || mgr.Settings.Chase && mouseActive && pendingAlert == null && Math.Abs(mx) < 160 * s)
-                        targetX = mouse.X;
+                    if (chaseNow && pendingAlert == null) { targetX = mouse.X; stateTicks = Math.Max(stateTicks, 30 * 2); }
                     {
                         double d = targetX - CenterX;
                         facing = d >= 0 ? 0 : 1;
@@ -452,20 +450,24 @@ namespace CatPet
         }
 
         // v3: stroking (moving the pointer over the cat without clicking) makes it purr
-        protected override void OnMouseHover(EventArgs e) { base.OnMouseHover(e); }
+        // resting the pointer on the cat (no click) also makes it purr
+        protected override void OnMouseHover(EventArgs e) { base.OnMouseHover(e); if (!pressed) Purr(); ResetMouseEventArgs(); }
+        int lastPurr = -100000;
+        void Purr()
+        {
+            if (unchecked(Environment.TickCount - lastPurr) < 4000 || !Grounded || State == CatState.Hunt) return;
+            lastPurr = Environment.TickCount;
+            Say("purr <3", 45);
+            if (State != CatState.Sleep) { Go(CatState.Sit, 90); blinkTicks = 40; }
+            if (mgr.Settings.Sound && !mgr.Quiet) Sprites.Play("purr");
+        }
         void Stroke(Point c)
         {
             if (pressed) return;
             if (unchecked(Environment.TickCount - strokeTick) > 1500) strokeDist = 0;
             strokeTick = Environment.TickCount;
             strokeDist += 1;
-            if (strokeDist > 45 && Grounded && State != CatState.Hunt)
-            {
-                strokeDist = 0;
-                Say("purr <3", 45);
-                if (State != CatState.Sleep) { Go(CatState.Sit, 90); blinkTicks = 40; }
-                if (mgr.Settings.Sound && !mgr.Quiet) Sprites.Play("purr");
-            }
+            if (strokeDist > 12) { strokeDist = 0; Purr(); }
         }
 
         // ---------- drawing ----------

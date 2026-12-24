@@ -1,0 +1,29 @@
+name: Render mockups
+
+# Screenshots docs/mockups/*.html with headless Chrome and pushes the PNGs to the `mockups` branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Screenshot
+        run: |
+          mkdir -p /tmp/png
+          shot() { google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=$2 --virtual-time-budget=$3 --screenshot=/tmp/png/$4 "file://$PWD/docs/mockups/$1" 2>/dev/null; ls -la /tmp/png/$4; }
+          shot power.html 900,560 1500 power.png
+          shot studio.html 1200,740 1500 studio.png
+          shot snow.html 1280,720 2000 snow-1.png
+          shot snow.html 1280,720 5000 snow-2.png
+      - name: Push to the mockups branch
+        run: |
+          cd /tmp/png
+          git init -q -b mockups
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Mockups from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" mockups

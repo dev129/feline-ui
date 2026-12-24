@@ -19,6 +19,17 @@ type Platform = windows::WindowsPower;
 /// The power state may be stale right after waking up, so it is refreshed again after this delay.
 const RESUME_REFRESH_DELAY: Duration = Duration::from_secs(2);
 
+/// Feline UI: power mode slider level 0 (best power efficiency), 1 (balanced), 2 (best performance).
+pub fn set_power_mode_level(level: u32) -> Result<()> {
+    #[cfg(windows)]
+    return windows::set_power_mode_level(level);
+    #[cfg(not(windows))]
+    {
+        let _ = level;
+        Err("power modes are only on Windows".into())
+    }
+}
+
 pub struct PowerManager {
     platform: Platform,
     state: TracedMutex<PowerState>,

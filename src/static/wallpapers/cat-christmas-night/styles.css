@@ -1,5 +1,9 @@
 svg{width:100vw;height:100vh;display:block}
+/* snowfall: each flake falls and sways a little; cheap (transform only, GPU) */
 @keyframes fall{from{transform:translateY(-120px)}to{transform:translateY(1200px)}}
-.flake{animation:fall 14s linear infinite}.f1{animation-duration:18s;animation-delay:-4s}.f2{animation-duration:11s;animation-delay:-8s}.f3{animation-duration:16s;animation-delay:-2s}.f4{animation-duration:20s;animation-delay:-11s}
+@keyframes sway{from{translate:-14px 0}to{translate:14px 0}}
+.flake{animation-name:fall,sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate;will-change:transform}
+.f0{animation-duration:14s,3.2s}.f1{animation-duration:18s,4.1s;animation-delay:-4s,-1s}.f2{animation-duration:11s,2.7s;animation-delay:-8s,-2s}.f3{animation-duration:16s,3.6s;animation-delay:-2s,-.5s}.f4{animation-duration:20s,4.6s;animation-delay:-11s,-3s}
 @keyframes glow{0%,100%{opacity:1}50%{opacity:.35}}.bulb{animation:glow 2.4s ease-in-out infinite}.b1{animation-delay:.8s}.b2{animation-delay:1.6s}
 @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.25}}.star{animation:twinkle 4s ease-in-out infinite}.s1{animation-delay:1s}.s2{animation-delay:2s}.s3{animation-delay:3s}
+@media (prefers-reduced-motion:reduce){.flake,.bulb,.star{animation:none}}

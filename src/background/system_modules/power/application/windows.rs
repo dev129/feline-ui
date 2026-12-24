@@ -226,3 +226,32 @@ fn power_mode_from_native(mode: EFFECTIVE_POWER_MODE) -> PowerMode {
         _ => PowerMode::Unknown,
     }
 }
+
+// ---------- Feline UI: power mode slider ----------
+// The Windows power mode (Settings > System > Power > Power mode) is a power "overlay" on the
+// balanced plan. powrprof.dll exports the same call Windows Settings uses.
+#[link(name = "powrprof")]
+unsafe extern "system" {
+    fn PowerSetActiveOverlayScheme(overlay_scheme_guid: *const windows::core::GUID) -> u32;
+}
+
+/// GUID of the power mode for slider level 0 (best power efficiency), 1 (balanced), 2 (best performance).
+pub fn overlay_guid(level: u32) -> Option<windows::core::GUID> {
+    match level {
+        0 => Some(windows::core::GUID::from_u128(0x961cc777_2547_4f9d_8174_7d86181b8a7a)),
+        1 => Some(windows::core::GUID::zeroed()),
+        2 => Some(windows::core::GUID::from_u128(0xded574b5_45a0_4f42_8737_46345c09c238)),
+        _ => None,
+    }
+}
+
+pub fn set_power_mode_level(level: u32) -> crate::error::Result<()> {
+    let Some(guid) = overlay_guid(level) else {
+        return Err("power mode level must be 0, 1 or 2".into());
+    };
+    let code = unsafe { PowerSetActiveOverlayScheme(&guid) };
+    if code != 0 {
+        return Err(format!("Windows refused the power mode change (error {code})").as_str().into());
+    }
+    Ok(())
+}

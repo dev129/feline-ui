@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;width:900px;height:560px;font-family:"Segoe UI",system-ui,sans-serif;background:url(../../site/img/cat-christmas-night.jpg) center/cover;position:relative;color:#fff}
+.bar{position:absolute;top:0;left:0;right:0;height:34px;background:rgba(30,27,58,.55);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 16px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.12)}
+.pill{padding:3px 9px;border-radius:10px}.pill.on{background:rgba(242,140,56,.35);outline:1px solid rgba(242,140,56,.8)}
+.panel{position:absolute;top:44px;right:16px;width:330px;padding:16px;border-radius:16px;background:rgba(30,27,58,.62);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.lbl{font-size:12px;opacity:.85;margin:10px 0 6px}
+.row{display:flex;align-items:center;gap:10px}
+.ico{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:15px}
+.track{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.22);position:relative}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#f28c38}
+.knob{position:absolute;top:-6px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(242,140,56,.45)}
+.tick{position:absolute;top:-3px;width:3px;height:12px;background:rgba(255,255,255,.55);border-radius:2px}
+.ends{display:flex;justify-content:space-between;font-size:11px;opacity:.75;padding-left:38px;margin-top:6px}
+.ends b{color:#ffb38a;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+.tile{height:46px;border-radius:12px;background:rgba(255,255,255,.1);font-size:11px;display:grid;place-items:center;text-align:center}
+.tile.on{background:rgba(242,140,56,.55)}
+.note{position:absolute;left:24px;bottom:22px;width:430px;font-size:14px;line-height:1.45;background:rgba(0,0,0,.45);padding:12px 14px;border-radius:12px}
+.arrow{position:absolute;right:120px;top:38px;font-size:22px}
+</style></head><body>
+<div class="bar"><span>🐾 Feline UI</span><span style="flex:1"></span><span>📶</span><span>🔊</span><span class="pill on">🔋 82%  ⚡</span><span>10:42</span></div>
+<div class="panel">
+ <div class="tiles"><div class="tile on">Wi-Fi</div><div class="tile">Bluetooth</div><div class="tile on">Dark mode</div></div>
+ <div class="lbl">Brightness</div>
+ <div class="row"><div class="ico">☀️</div><div class="track"><div class="fill" style="width:70%"></div><div class="knob" style="left:calc(70% - 9px)"></div></div></div>
+ <div class="lbl">Power mode: <b style="color:#ffb38a">Balanced</b></div>
+ <div class="row"><div class="ico">⚡</div><div class="track"><div class="tick" style="left:0"></div><div class="tick" style="left:calc(50% - 1px)"></div><div class="tick" style="right:0"></div><div class="fill" style="width:50%"></div><div class="knob" style="left:calc(50% - 9px)"></div></div></div>
+ <div class="ends"><span>🍃 Battery</span><b>Balanced</b><span>🚀 Speed</span></div>
+</div>
+<div class="note"><b>Mockup: battery → power mode slider.</b><br>Click the battery icon in the top bar. Drag the slider: Best power efficiency, Balanced, Best performance (same as Windows Settings &gt; Power). The icon shows a leaf or a rocket for the mode.</div>
+</body></html>

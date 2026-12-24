@@ -518,6 +518,10 @@ slu_commands_declaration! {
     // Power
     GetPowerStatus = get_power_status() -> PowerStatus,
     GetPowerMode = get_power_mode() -> PowerMode,
+    /// Feline UI: Windows power mode slider. 0 = best power efficiency, 1 = balanced, 2 = best performance
+    SetPowerMode =
+        @fallible()
+        set_power_mode(level: u32),
     GetBatteries = get_batteries() -> Vec<Battery>,
     LogOut = log_out(),
     Suspend = suspend(),

@@ -1,5 +1,5 @@
 import { invoke, SeelenCommand, SeelenEvent, Settings, subscribe } from "@seelen-ui/lib";
-import type { Hotspot, MediaDevice, PhysicalMonitor, RadioDevice } from "@seelen-ui/lib/types";
+import type { Hotspot, MediaDevice, PhysicalMonitor, PowerMode, RadioDevice } from "@seelen-ui/lib/types";
 import { lazyRune } from "libs/ui/svelte/utils";
 import { locale } from "./i18n/index.ts";
 
@@ -36,6 +36,10 @@ subscribe(SeelenEvent.DarkModeChanged, darkMode.setByPayload);
 
 const nightLightEnabled = lazyRune(() => invoke(SeelenCommand.SystemGetNightLightEnabled));
 
+// Feline UI: power mode slider
+const powerMode = lazyRune(() => invoke(SeelenCommand.GetPowerMode));
+subscribe(SeelenEvent.PowerMode, powerMode.setByPayload);
+
 await Promise.all([
   mediaDevices.init(),
   radios.init(),
@@ -43,6 +47,7 @@ await Promise.all([
   monitors.init(),
   darkMode.init(),
   nightLightEnabled.init(),
+  powerMode.init(),
 ]);
 
 class State {
@@ -66,6 +71,9 @@ class State {
   }
   get nightLightEnabled(): boolean {
     return nightLightEnabled.value;
+  }
+  get powerMode(): PowerMode {
+    return powerMode.value;
   }
   set nightLightEnabled(value: boolean) {
     nightLightEnabled.value = value;

@@ -36,10 +36,11 @@ namespace CatPet
             area.Dock = DockStyle.Fill; area.BackColor = Color.FromArgb(255, 244, 230);
             Controls.Add(area); Controls.Add(bar);
             area.Paint += (s, e) => Game?.Paint(e.Graphics);
-            area.MouseMove += (s, e) => Game?.MouseMove(e.Location);
+            area.MouseMove += (s, e) => { Game?.MouseMove(e.Location); SyncCursor(true); };
+            area.MouseLeave += (s, e) => SyncCursor(false);
             area.MouseDown += (s, e) => Game?.MouseDown(e.Location);
             area.MouseUp += (s, e) => Game?.MouseUp(e.Location);
-            timer.Tick += (s, e) => { if (Game == null) return; Game.Step(); area.Invalidate(); info.Text = Game.Status; if (Game.Over) SaveBest(); };
+            timer.Tick += (s, e) => { if (Game == null) return; Game.Step(); area.Invalidate(); info.Text = Game.Status; if (Game.Over) { SaveBest(); SyncCursor(false); } };
             timer.Start();
             DwmGlass.Apply(this, true);
         }
@@ -60,6 +61,7 @@ namespace CatPet
             int best = k == GameKind.Laser ? mgr.Settings.BestLaser : k == GameKind.Mice ? mgr.Settings.BestMice : mgr.Settings.BestYarn;
             Game = new GameLogic(k, area.ClientSize.Width, area.ClientSize.Height, Sprites.Get(Sprites.Normalize(breed), 3), best, Environment.TickCount);
             saved = false;
+            SyncCursor(false);
         }
 
         bool saved;
@@ -76,7 +78,15 @@ namespace CatPet
             mgr.Settings.Save();
         }
 
-        protected override void OnFormClosed(FormClosedEventArgs e) { timer.Stop(); timer.Dispose(); base.OnFormClosed(e); }
+        bool cursorHidden;
+        void SyncCursor(bool inside)
+        {
+            bool hide = inside && Game != null && Game.LaserMode && !Game.Over;
+            if (hide && !cursorHidden) { Cursor.Hide(); cursorHidden = true; }
+            else if (!hide && cursorHidden) { Cursor.Show(); cursorHidden = false; }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e) { SyncCursor(false); timer.Stop(); timer.Dispose(); base.OnFormClosed(e); }
 
         class DoubleBufferedPanel : Panel { public DoubleBufferedPanel() { DoubleBuffered = true; ResizeRedraw = true; } }
     }
@@ -93,8 +103,10 @@ namespace CatPet
         int ticks; readonly int limit;
         double catX; int facing, anim; double catVy, catY; // catY = height of a pounce
         PointF cursor; int cursorMoved;
-        // laser
-        PointF dot;
+        // laser: the pointer is the laser dot; when the pointer rests, the dot wanders by itself
+        PointF dot, wander; readonly Queue<float> seenX = new Queue<float>(); int laserCooldown; float lastCatchX = -999; int lastCatchTick = -999;
+        public double CatJump => catY;
+        public bool LaserMode => Kind == GameKind.Laser;
         // mice
         class M { public double X, Y, V; public bool Dead; public int Poof; }
         readonly List<M> mice = new List<M>();
@@ -143,14 +155,30 @@ namespace CatPet
         {
             if (Over) return;
             ticks++; anim++;
-            catVy += 1.2; catY = Math.Max(0, catY - catVy); if (catY == 0) catVy = 0;
+            // jump: catY is the height above the floor
+            if (catY > 0 || catVy > 0) { catY += catVy; catVy -= 1.2; if (catY <= 0) { catY = 0; catVy = 0; } }
             switch (Kind)
             {
                 case GameKind.Laser:
-                    if (ticks - cursorMoved < 15) dot = cursor; // dot follows the pointer
-                    else if (ticks % 45 == 0) dot = new PointF((float)(rng.NextDouble() * (W - 40) + 20), (float)(H * 0.4 + rng.NextDouble() * H * 0.5));
-                    RunTo(dot.X, 6.0);
-                    if (Math.Abs(dot.X - catX) < 14 && catY == 0) { Score++; catVy = 14; catY = 1; dot = new PointF((float)(rng.NextDouble() * (W - 40) + 20), dot.Y); }
+                    if (ticks - cursorMoved < 20) dot = new PointF(Math.Max(6, Math.Min(W - 6, cursor.X)), Math.Max(6, Math.Min((float)Floor - 4, cursor.Y)));
+                    else
+                    {
+                        // pointer resting: the dot glides around by itself
+                        float dx = wander.X - dot.X, dy = wander.Y - dot.Y; double dist = Math.Sqrt(dx * dx + dy * dy);
+                        if (dist < 6 || wander.IsEmpty) wander = new PointF((float)(rng.NextDouble() * (W - 40) + 20), (float)(H * 0.35 + rng.NextDouble() * (Floor - 10 - H * 0.35)));
+                        else { dot.X += (float)(dx / dist * 5); dot.Y += (float)(dy / dist * 5); }
+                    }
+                    // the cat reacts a moment late, so you can tease it
+                    seenX.Enqueue(dot.X); while (seenX.Count > 7) seenX.Dequeue();
+                    RunTo(seenX.Peek(), 5.0);
+                    if (laserCooldown > 0) laserCooldown--;
+                    bool reachable = dot.Y > Floor - CatH - 110;
+                    bool moved = Math.Abs(dot.X - lastCatchX) > 60 || ticks - lastCatchTick > 90;
+                    if (laserCooldown == 0 && catY == 0 && reachable && moved && Math.Abs(dot.X - catX) < 18)
+                    {
+                        Score++; catVy = 13; catY = 0.01; laserCooldown = 24; lastCatchX = dot.X; lastCatchTick = ticks;
+                        wander = new PointF((float)(dot.X < W / 2 ? W - 60 : 60), dot.Y);
+                    }
                     break;
                 case GameKind.Mice:
                     if (ticks % 22 == 0 && mice.Count < 8)
@@ -209,6 +237,9 @@ namespace CatPet
                 case GameKind.Laser:
                     using (var glow = new SolidBrush(Color.FromArgb(90, 255, 0, 0))) g.FillEllipse(glow, dot.X - 12, dot.Y - 12, 24, 24);
                     using (var red = new SolidBrush(Color.FromArgb(230, 20, 40))) g.FillEllipse(red, dot.X - 5, dot.Y - 5, 10, 10);
+                    if (ticks < 30 * 4)
+                        using (var f2 = new Font("Segoe UI", 11f)) using (var b = new SolidBrush(Color.FromArgb(120, 60, 60)))
+                            g.DrawString("Move your mouse here: you are the red laser dot. Tease the cat!", f2, b, 14, 12);
                     break;
                 case GameKind.Mice:
                     foreach (var m in mice)

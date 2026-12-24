@@ -4,6 +4,7 @@
   import { Icon } from "libs/ui/svelte/components/Icon";
   import BrightnessControl from "./components/BrightnessControl.svelte";
   import MediaDevices from "./components/MediaDevices.svelte";
+  import PowerModeControl from "./components/PowerModeControl.svelte";
   import RadioButtons from "./components/RadioButtons.svelte";
   import { t } from "./i18n";
 
@@ -27,6 +28,7 @@
 <div class={["slu-std-popover", "quick-settings"]}>
   <RadioButtons />
   <BrightnessControl />
+  <PowerModeControl />
   <MediaDevices />
 
   <div class="quick-settings-footer">

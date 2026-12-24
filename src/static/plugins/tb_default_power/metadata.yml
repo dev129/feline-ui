@@ -9,4 +9,5 @@ plugin:
     - Power
   tooltip: !include plugin/tooltip.js
   template: !include plugin/template.js
-  onClickV2: open("ms-settings:powersleep")
+  # Feline UI: click opens quick settings, which has the power mode slider
+  onClickV2: trigger("@seelen/quick-settings")

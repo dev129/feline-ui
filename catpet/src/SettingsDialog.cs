@@ -97,7 +97,7 @@ namespace CatPet
 
             f.Controls.Add(Head("Behaviour"));
             f.Controls.Add(Check("Cat sounds (real recordings)", S.Sound, v => S.Sound = v));
-            f.Controls.Add(Check("Chase my pointer near its corner", S.Chase, v => S.Chase = v));
+            f.Controls.Add(Check("Follow my mouse pointer", S.Chase, v => S.Chase = v));
             f.Controls.Add(Check("Type along when I type", S.Typing, v => S.Typing = v));
             f.Controls.Add(Check("Cover eyes on password boxes", S.Privacy, v => S.Privacy = v));
             f.Controls.Add(Check("Tell me when an app or Windows needs my approval", S.Alerts, v => S.Alerts = v));

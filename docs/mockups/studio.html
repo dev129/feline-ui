@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;width:1200px;height:740px;font-family:"Segoe UI",system-ui,sans-serif;background:#141225;color:#fff;display:grid;place-items:center}
+.win{width:1160px;height:700px;border-radius:16px;background:rgba(30,27,58,.92);border:1px solid rgba(255,255,255,.14);display:grid;grid-template-columns:190px 1fr 330px;grid-template-rows:52px 1fr 60px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.title{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 18px;background:#3b2f63;font-weight:600}
+.title small{font-weight:400;opacity:.7}
+.nav{padding:14px 10px;display:flex;flex-direction:column;gap:6px;border-right:1px solid rgba(255,255,255,.08)}
+.nav div{padding:10px 12px;border-radius:10px;font-size:14px;opacity:.85}.nav .on{background:#f28c38;opacity:1;font-weight:600}
+.nav .presets{margin-top:auto;font-size:12px;opacity:.7;padding:6px 12px}
+.nav .p{font-size:13px;background:rgba(255,255,255,.07)}
+.prev{padding:18px;display:flex;flex-direction:column;gap:10px}
+.prev .cap{font-size:12px;opacity:.7}
+.screen{flex:1;border-radius:12px;background:url(../../site/img/cat-christmas-night.jpg) center/cover;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.15)}
+.tb{position:absolute;top:0;left:0;right:0;height:22px;background:rgba(30,27,58,.5);backdrop-filter:blur(10px);font-size:10px;display:flex;align-items:center;padding:0 10px;gap:10px}
+.dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:8px 12px;border-radius:18px;background:rgba(255,255,255,.18);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.3)}
+.dock i{display:block;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#ffb38a,#f28c38)}
+.dock i.m1{width:44px;height:44px}.dock i.m2{width:56px;height:56px;background:linear-gradient(135deg,#7ed6c1,#3b9)}
+.snow{position:absolute;inset:0;background-image:radial-gradient(#fff 1.4px,transparent 1.6px),radial-gradient(#fff 1px,transparent 1.2px);background-size:60px 70px,37px 41px;background-position:10px 5px,25px 30px;opacity:.6}
+.cat{position:absolute;right:26px;bottom:76px;width:64px;image-rendering:pixelated}
+.side{padding:16px;border-left:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:12px;font-size:13px}
+.side h3{margin:0;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.th{height:62px;border-radius:9px;background-size:cover;background-position:center;border:2px solid transparent;position:relative}
+.th.on{border-color:#f28c38}.th span{position:absolute;left:5px;bottom:3px;font-size:10px;text-shadow:0 1px 3px #000}
+.btn{padding:9px 12px;border-radius:9px;background:rgba(255,255,255,.1);text-align:center}
+.seg{display:flex;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.08)}.seg div{flex:1;text-align:center;padding:7px 0;font-size:12px}.seg .on{background:#f28c38}
+.foot{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 18px;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+.foot .sp{flex:1;opacity:.7}.foot .go{background:#f28c38;padding:10px 22px;border-radius:10px;font-weight:600}.foot .gh{padding:10px 16px;border-radius:10px;background:rgba(255,255,255,.1)}
+</style></head><body><div class="win">
+<div class="title">🐾 Feline Studio <small>make your desktop yours, no settings maze</small></div>
+<div class="nav">
+ <div class="on">🖼 Wallpaper</div><div>🐈 Cat</div><div>🎨 Colours &amp; glass</div><div>🧭 Dock &amp; top bar</div><div>🔊 Sounds</div><div>✨ Animations</div>
+ <div class="presets">One-click looks</div><div class="p">🌙 Cozy night</div><div class="p">☀️ Sunny</div><div class="p">◻️ Minimal</div>
+</div>
+<div class="prev"><div class="cap">Live preview (what your desktop will look like)</div>
+ <div class="screen"><div class="snow"></div><div class="tb">🐾 Feline UI<span style="flex:1"></span>🔋 82% · 10:42</div>
+ <img class="cat" src="../../site/img/cats/cat-santa.png">
+ <div class="dock"><i></i><i></i><i class="m1"></i><i class="m2"></i><i class="m1"></i><i></i><i></i></div></div>
+</div>
+<div class="side"><h3>Wallpaper</h3>
+ <div class="grid">
+  <div class="th on" style="background-image:url(../../site/img/cat-christmas-night.jpg)"><span>Christmas night</span></div>
+  <div class="th" style="background-image:url(../../site/img/cat-christmas-day.jpg)"><span>Christmas morning</span></div>
+  <div class="th" style="background-image:url(../../site/img/cat-night.jpg)"><span>Rooftop moon</span></div>
+  <div class="th" style="background-image:url(../../site/img/cat-day.jpg)"><span>Sunny hill</span></div>
+  <div class="th" style="background-image:url(../../site/img/cat-rainy.jpg)"><span>Rainy window</span></div>
+  <div class="th" style="background-image:url(../../site/img/cat-sunset.jpg)"><span>Rooftop sunset</span></div>
+ </div>
+ <div class="btn">➕ Use my own photo or video</div>
+ <div>Light / dark</div><div class="seg"><div class="on">Follow Windows</div><div>Light</div><div>Dark</div></div>
+ <div>Snowfall</div><div class="seg"><div>Off</div><div class="on">Light</div><div>More</div></div>
+ <div style="opacity:.7;font-size:12px">Animations pause by themselves on battery saver and in full-screen apps.</div>
+</div>
+<div class="foot"><span class="gh">↩ Undo all</span><span class="sp">Changes show in the preview first. Nothing changes on your PC until you press Apply.</span><span class="go">Apply</span></div>
+</div></body></html>

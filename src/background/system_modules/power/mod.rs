@@ -43,6 +43,11 @@ impl crate::tauri_handlers::Handlers {
         get_manager().mode()
     }
 
+    /// Feline UI: sets the Windows power mode (the same setting as Settings > System > Power).
+    pub fn set_power_mode(level: u32) -> Result<()> {
+        application::set_power_mode_level(level)
+    }
+
     pub fn get_batteries() -> Vec<Battery> {
         get_manager().batteries()
     }

@@ -92,6 +92,20 @@ namespace CatPet
                 for (int i = 0; i < 30 * 31; i++) { if (i % 3 == 0) lg.MouseMove(new Point(100 + (i * 7) % 480, 300)); lg.Step(); }
                 if (!lg.Over || lg.Score < 1) throw new Exception($"over={lg.Over} score={lg.Score}");
             });
+            Try("Laser Dot: pounce jumps up, holding the dot on the cat doesn't farm points", () =>
+            {
+                var lg = new GameLogic(GameKind.Laser, 680, 416, frames3, 0, 8);
+                double maxJump = 0;
+                // park the dot right on the cat for 10 s (the old bug scored almost every frame)
+                for (int i = 0; i < 30 * 10; i++) { lg.MouseMove(new Point(340, 380)); lg.Step(); maxJump = Math.Max(maxJump, lg.CatJump); }
+                if (maxJump < 20) throw new Exception($"jump height {maxJump:0}");
+                if (lg.Score < 1 || lg.Score > 5) throw new Exception($"parked dot scored {lg.Score}");
+                // resting pointer: the dot wanders and the cat still catches it
+                var lw = new GameLogic(GameKind.Laser, 680, 416, frames3, 0, 9);
+                for (int i = 0; i < 30 * 30; i++) lw.Step();
+                if (lw.Score < 2) throw new Exception($"wandering dot score {lw.Score}");
+                Console.WriteLine($"  laser: parked={lg.Score} wander={lw.Score} jump={maxJump:0}px");
+            });
             Try("Catch the Mice plays 60 s and counts clicks", () =>
             {
                 var mg = new GameLogic(GameKind.Mice, 680, 416, frames3, 0, 6);
