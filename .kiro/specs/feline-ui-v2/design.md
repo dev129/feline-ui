@@ -93,6 +93,13 @@ Quiet gate: muted, DND, `SHQueryUserNotificationState` = busy/presentation/fulls
 - `site/`: one static page (hero art, features grid, download -> latest release, guide, FAQ), `pages.yml` deploy -> `https://dev129.github.io/feline-ui/`.
 - `docs/launch-kit.md`: drafts for r/Windows11, r/cats, r/desktops, Show HN, Product Hunt, AlternativeTo, Seelen Discord.
 
+## Build-time decisions (24 Dec)
+- Real blur (DWM acrylic) is **off by default** everywhere and labelled experimental: its look on the real dock/top-bar windows can only be judged on a real PC. CSS glass is on by default.
+- Cat home is bottom-right, bottom-left or anywhere along the bottom (a walking cat needs a floor, so no top corners). Volume control dropped (WinForms SoundPlayer has none).
+- Eating plays a real short meow (no free-licence crunch recording found); no hiss/scary sounds.
+- Auto-update installs when the PC has been idle 15 min and nothing is full-screen, instead of "next start" (Tauri's NSIS updater restarts the app itself).
+- Updates are only enabled in builds signed with the persistent key from the repo secret; builds without it work but never self-update.
+
 ## File Structure Plan
 ```
 catpet/src/{NeedsEngine,Chase,Games/*,SettingsDialog,Occasions,Sound,Glass}.cs
