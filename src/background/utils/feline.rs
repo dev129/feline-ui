@@ -310,10 +310,13 @@ async fn auto_update_loop() {
                             break;
                         }
                         if idle_seconds() >= 15 * 60 && !user_busy() {
-                            if super::updater::feline_run_installer(&file).log_error().is_some() {
-                                return; // the installer closes and restarts Feline UI
+                            match super::updater::feline_run_installer(&file) {
+                                Ok(()) => return, // the installer closes and restarts Feline UI
+                                Err(err) => {
+                                    log::warn!("Feline UI update not started: {err:?}");
+                                    break;
+                                }
                             }
-                            break;
                         }
                         tokio::time::sleep(Duration::from_secs(60)).await;
                     }
