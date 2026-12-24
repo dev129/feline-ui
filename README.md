@@ -9,7 +9,7 @@ and a little pixel cat who lives in the corner of your screen, gets hungry, want
 
 <p align="center">
   <a href="https://feline-ui.vercel.app/">Website</a> ·
-  <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.1/Feline-UI_2.9.1_x64-setup.exe">Download for Windows</a> ·
+  <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64.msi">Download for Windows</a> ·
   <a href="https://github.com/dev129/feline-ui/releases/download/android-v3.0.3/Feline-UI-Android-3.0.3.apk">Download for Android</a> ·
   <a href="#guide-for-everyone-no-coding-needed">Guide (no coding needed)</a> ·
   <a href="#if-the-sign-in-screen-looks-wrong">Undo &amp; recovery</a>
@@ -47,6 +47,7 @@ scripts in [`art/`](art); no copyrighted characters.
 | **Living cat** | After a long stretch of work it asks for food (click the bowl), sometimes wants to play (click the yarn), purrs when you stroke it with the pointer, grooms itself, naps on its own, and meows back when you click it. Quiet in do-not-disturb and while a full-screen app or presentation runs. |
 | **Pip the mouse** | Now and then Pip, a little grey mouse, runs along the bottom of the screen and your cat chases it. Sometimes it even catches Pip. |
 | **Games** | Three small games: **Laser Dot**, **Catch the Mice** and **Yarn Toss**, with high scores. |
+| **Feline Studio** | One simple window to make the desktop yours: wallpaper for light and dark mode (or your own photo/video) with a live preview, cat breed and how many cats, glass, dock icons that grow under the pointer, sounds, snowfall, and one-click looks. Nothing changes until you press Apply; Undo all goes back. |
 | **Feline Settings** | One dialog box with tabs for the cat, the look, Windows extras, occasions and updates. |
 | **Cat File Explorer** | Cat folder icons (Desktop, Documents, Downloads, Pictures, Music and Videos each get their own), cat icons for every folder and drive C:, cat cursors. One click to undo. |
 | **Cat sign-in screen** | Cat picture on the lock and sign-in screens, an optional cat greeting before sign-in and an optional cat picture for accounts without their own picture. Off until you turn it on; one click to undo. Windows system files are never patched. |
@@ -70,7 +71,8 @@ scripts in [`art/`](art); no copyrighted characters.
 - About 200 MB of free space.
 
 ### 1. Download
-1. Click **[Download Feline UI for Windows](https://github.com/dev129/feline-ui/releases/download/v2.9.1/Feline-UI_2.9.1_x64-setup.exe)** (`Feline-UI_2.9.1_x64-setup.exe`, 49 MB). It's a normal file, no zip and no sign-in.
+1. Click **[Download Feline UI for Windows](https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64.msi)** (`Feline-UI_2.9.2_x64.msi`, 44 MB). It's a normal Windows installer, no zip and no sign-in.
+   Prefer a classic setup wizard? [`Feline-UI_2.9.2_x64-setup.exe`](https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64-setup.exe) (49 MB) installs the same app.
 2. Newer versions show up on the [Releases page](https://github.com/dev129/feline-ui/releases).
 
 ### 2. Install
@@ -82,7 +84,9 @@ scripts in [`art/`](art); no copyrighted characters.
 
 ### 3. Use it
 - **Talk to your cat**: right-click the cat (or the cat icon near the clock) for its menu.
+- **Feline Studio**: right-click the cat, then **Feline Studio…** to change wallpaper, cat, glass, dock and sounds with a live preview.
 - **Feline Settings**: right-click the cat, then **Feline Settings…** (or double-click the cat icon near the clock).
+- **Power mode**: click the battery icon in the top bar and drag the slider (battery, balanced, speed).
 - **Feed it**: when it says *Food?*, click the bowl next to it.
 - **Play**: when it says *Play?*, click the yarn, or pick **Play a game…** from its menu.
 - **Say hi**: click the cat and it meows back (a real cat recording). Stroke it with the pointer to hear it purr.
