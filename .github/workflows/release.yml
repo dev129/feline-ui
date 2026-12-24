@@ -56,6 +56,12 @@ jobs:
           - Updates itself from now on: checks these releases, verifies the download against SHA256.txt, installs while you're away (Windows asks once). If you have 2.9.1, install this one by hand once
           - Click the cat and it meows back (real recording); no more falling asleep on click
           - Occasions: Christmas only for now (18 Dec to 1 Jan); other festival themes removed
+          - **Feline Studio**: one simple window to customise your desktop (wallpaper for light and dark mode or your own photo/video, cat breed and how many cats, glass, dock icons that grow under the pointer, sounds, snowfall Off/Light/More, one-click looks). Right-click the cat > Feline Studio
+          - The cat follows your mouse pointer anywhere on the screen; purrs when you rest the pointer on it
+          - Laser Dot fixed: the cat really jumps, and you move the laser with your mouse
+          - Cleaner cat recordings (background noise reduced)
+          - Christmas night: bigger, gently swaying snowflakes that fall outside the window
+          - Click the battery icon: a slider for the Windows power mode (best power efficiency / balanced / best performance)
           - New `.msi` installer (tested: silent install and full uninstall on a clean Windows VM). Just two installer files now, no zips
           - Christmas wallpaper follows Windows light/dark mode and switches live (Christmas morning in light mode, Christmas night in dark mode), even if the cat app is closed
           - Occasion wallpapers are decided by date in the shell, so they never stay stuck after the occasion
