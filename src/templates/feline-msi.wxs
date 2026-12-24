@@ -58,11 +58,11 @@
       Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /F /T /IM CatPet.exe &amp; taskkill /F /T /IM feline-ui.exe &amp; taskkill /F /T /IM slu-service.exe &amp; exit 0">REMOVE~="ALL"</SetProperty>
 
     <InstallExecuteSequence>
-      <!-- install / upgrade -->
-      <Custom Action="FelineKill" After="InstallInitialize">NOT (REMOVE~="ALL")</Custom>
+      <!-- install / upgrade (Windows needs RemoveExistingProducts right after InstallInitialize, so ours come after it) -->
+      <Custom Action="FelineKill" After="RemoveExistingProducts">NOT (REMOVE~="ALL")</Custom>
       <Custom Action="FelineSvcInstall" After="InstallFiles">NOT (REMOVE~="ALL")</Custom>
       <!-- uninstall: undo Windows changes while Feline.ps1 still exists, then stop and remove the service -->
-      <Custom Action="FelineUndoThemeUser" After="InstallInitialize">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="FelineUndoThemeUser" After="RemoveExistingProducts">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="FelineUndoExplorerUser" After="FelineUndoThemeUser">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="FelineUndoExplorerMachine" After="FelineUndoExplorerUser">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="FelineUndoSignIn" After="FelineUndoExplorerMachine">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
