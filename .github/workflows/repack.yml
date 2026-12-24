@@ -1,0 +1,33 @@
+name: Repack installer artifact
+
+# Copies only the Feline UI files of a finished build into a clean artifact (cheap, Linux).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the Build Feline UI run"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  repack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-installer
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: in
+      - run: |
+          mkdir out
+          cp in/Feline-UI_*_x64-setup.exe in/Feline-cat-portable.zip in/Feline-windows-pack.zip out/
+          (cd out && sha256sum * > SHA256.txt && cat SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feline-ui-v2-installer
+          path: out/*
+          retention-days: 90

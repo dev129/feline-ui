@@ -25,7 +25,7 @@ jobs:
       - name: List and check installer contents
         run: |
           sudo apt-get install -y -q p7zip-full > /dev/null
-          f=$(ls out/*setup.exe | head -1); echo "Installer: $f ($(stat -c%s "$f") bytes)"
+          f=$(ls out/Feline*setup.exe | head -1); echo "Installer: $f ($(stat -c%s "$f") bytes)"
           7z l "$f" > list.txt
           grep -iE "sha256|\.dll|\.exe|catpet|Feline|themes[/\\]cat|SHA256SUMS" list.txt | awk '{print $NF}' | sort | head -80
           for p in "SHA256SUMS" "SHA256SUMS.sig" "sluhk.dll" "feline-ui.exe" "slu-service.exe" "catpet/CatPet.exe" "windows-theme/Feline.ps1" "windows-theme/FelineUI.theme.template" "windows-theme/cursors/arrow.cur" "windows-theme/sounds/meow.wav" "windows-theme/icons/explorer/folder.ico" "windows-theme/icons/explorer/drive.ico" "windows-theme/images/cat-christmas-night.jpg" "static/themes/cat/metadata.yml" "static/wallpapers/cat-day/bg.html" "static/wallpapers/cat-night/bg.html" "static/wallpapers/cat-christmas-day/bg.html" "static/wallpapers/cat-christmas-night/bg.html" "static/wallpapers/cat-diwali/bg.html" "static/wallpapers/cat-holi/bg.html"; do

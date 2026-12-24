@@ -88,6 +88,9 @@ jobs:
           }
       - name: Build hook DLL
         run: cargo build --release --target $env:TARGET -p sluhk
+      - name: Remove installers left in the build cache
+        shell: pwsh
+        run: Remove-Item -Recurse -Force "target/$env:TARGET/release/bundle" -ErrorAction SilentlyContinue
       - name: Build + bundle installer
         run: npx tauri build --ci --verbose --target $env:TARGET
       - name: Feline bridge unit tests
@@ -98,7 +101,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          Get-ChildItem "target/$env:TARGET/release/bundle/nsis/*setup.exe*" | ForEach-Object { Copy-Item $_ ("out/" + ($_.Name -replace ' ', '-')) }
+          Get-ChildItem "target/$env:TARGET/release/bundle/nsis/Feline*setup.exe*" | ForEach-Object { Copy-Item $_ ("out/" + ($_.Name -replace ' ', '-')) }
           Compress-Archive -Path catpet/dist/* -DestinationPath out/Feline-cat-portable.zip
           Compress-Archive -Path windows-theme/* -DestinationPath out/Feline-windows-pack.zip
           if ($env:FELINE_SIGNED -eq "1") {
