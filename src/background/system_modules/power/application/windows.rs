@@ -230,9 +230,19 @@ fn power_mode_from_native(mode: EFFECTIVE_POWER_MODE) -> PowerMode {
 // ---------- Feline UI: power mode slider ----------
 // The Windows power mode (Settings > System > Power > Power mode) is a power "overlay" on the
 // balanced plan. powrprof.dll exports the same call Windows Settings uses.
-#[link(name = "powrprof")]
-unsafe extern "system" {
-    fn PowerSetActiveOverlayScheme(overlay_scheme_guid: *const windows::core::GUID) -> u32;
+// Not in the SDK import library, so it is looked up in powrprof.dll at run time.
+type PowerSetActiveOverlaySchemeFn = unsafe extern "system" fn(*const windows::core::GUID) -> u32;
+
+fn power_set_active_overlay_scheme() -> Option<PowerSetActiveOverlaySchemeFn> {
+    use windows::{
+        Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW},
+        core::{s, w},
+    };
+    unsafe {
+        let module = LoadLibraryW(w!("powrprof.dll")).ok()?;
+        let f = GetProcAddress(module, s!("PowerSetActiveOverlayScheme"))?;
+        Some(std::mem::transmute_copy::<_, PowerSetActiveOverlaySchemeFn>(&f))
+    }
 }
 
 /// GUID of the power mode for slider level 0 (best power efficiency), 1 (balanced), 2 (best performance).
@@ -249,7 +259,10 @@ pub fn set_power_mode_level(level: u32) -> crate::error::Result<()> {
     let Some(guid) = overlay_guid(level) else {
         return Err("power mode level must be 0, 1 or 2".into());
     };
-    let code = unsafe { PowerSetActiveOverlayScheme(&guid) };
+    let Some(set_overlay) = power_set_active_overlay_scheme() else {
+        return Err("this Windows has no power mode setting".into());
+    };
+    let code = unsafe { set_overlay(&guid) };
     if code != 0 {
         return Err(format!("Windows refused the power mode change (error {code})").as_str().into());
     }
