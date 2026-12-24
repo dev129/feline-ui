@@ -333,7 +333,8 @@ fn user_busy() -> bool {
 // checks each download against the SHA256.txt of the same release, and runs the installer through
 // Windows (one "Yes" on the Windows permission prompt). Pure parts below are unit-tested.
 
-pub const RELEASES_API: &str = "https://api.github.com/repos/dev129/feline-ui/releases/latest";
+/// all releases (Windows "v2.9.2" and Android "android-v3.0.0" share the repo, so "latest" may be the Android one)
+pub const RELEASES_API: &str = "https://api.github.com/repos/dev129/feline-ui/releases?per_page=30";
 pub const DOWNLOAD_PREFIX: &str = "https://github.com/dev129/feline-ui/releases/download/";
 
 pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
@@ -354,17 +355,33 @@ fn safe_asset_url(u: &str) -> bool {
     u.starts_with(DOWNLOAD_PREFIX) && !u.contains("..") && !u.contains('?') && !u.contains('#') && !u[8..].contains("//")
 }
 
-/// From the GitHub "latest release" JSON: the installer to use (.msi for MSI installs, the setup
-/// .exe otherwise), only when the release is newer than `current`.
-pub fn pick_release_update(release_json: &str, current: &str, msi: bool) -> Option<ReleaseUpdate> {
-    let r: serde_json::Value = serde_json::from_str(release_json).ok()?;
+/// From the GitHub releases JSON (a list, or one release): the newest Windows release ("vX.Y.Z")
+/// that is newer than `current`, with the installer to use (.msi for MSI installs, the setup .exe otherwise).
+pub fn pick_release_update(releases_json: &str, current: &str, msi: bool) -> Option<ReleaseUpdate> {
+    let v: serde_json::Value = serde_json::from_str(releases_json).ok()?;
+    let list = match v {
+        serde_json::Value::Array(a) => a,
+        one @ serde_json::Value::Object(_) => vec![one],
+        _ => return None,
+    };
+    let cur = parse_version(current)?;
+    list.iter()
+        .filter_map(|r| {
+            let tag = r["tag_name"].as_str()?;
+            let is_windows_tag = tag.starts_with('v') && tag[1..].split('.').count() == 3;
+            let ver = parse_version(tag)?;
+            (is_windows_tag && ver > cur).then(|| (ver, r))
+        })
+        .filter_map(|(ver, r)| pick_from_release(r, msi).map(|u| (ver, u)))
+        .max_by_key(|(ver, _)| *ver)
+        .map(|(_, u)| u)
+}
+
+fn pick_from_release(r: &serde_json::Value, msi: bool) -> Option<ReleaseUpdate> {
     if r["draft"].as_bool().unwrap_or(false) || r["prerelease"].as_bool().unwrap_or(false) {
         return None;
     }
     let tag = r["tag_name"].as_str()?;
-    if parse_version(tag)? <= parse_version(current)? {
-        return None;
-    }
     let suffix = if msi { "_x64.msi" } else { "_x64-setup.exe" };
     let assets = r["assets"].as_array()?;
     let find = |pred: &dyn Fn(&str) -> bool| {
@@ -580,5 +597,20 @@ mod tests {
         let vars = serde_json::to_value(s.by_theme.get(&ThemeId::from(THEME_ID)).unwrap()).unwrap();
         assert_eq!(vars["--feline-magnify"], "0");
         assert_eq!(vars["--feline-glass"], "60");
+    }
+
+    #[test]
+    fn feline_update_ignores_android_releases_and_picks_newest() {
+        let list = format!(
+            "[{}, {}, {}]",
+            release_json("v2.9.3", None),
+            r#"{"tag_name":"android-v3.1.0","draft":false,"prerelease":false,"assets":[{"name":"Feline-UI-Android-3.1.0.apk","browser_download_url":"https://github.com/dev129/feline-ui/releases/download/android-v3.1.0/Feline-UI-Android-3.1.0.apk"}]}"#,
+            release_json("v2.9.4", None)
+        );
+        let u = pick_release_update(&list, "2.9.2", true).unwrap();
+        assert_eq!(u.version, "2.9.4");
+        assert_eq!(u.installer_name, "Feline-UI_2.9.4_x64.msi");
+        let only_android = r#"[{"tag_name":"android-v3.1.0","draft":false,"prerelease":false,"assets":[]}]"#;
+        assert!(pick_release_update(only_android, "2.9.2", false).is_none());
     }
 }
