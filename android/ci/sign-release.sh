@@ -10,8 +10,10 @@ set -euo pipefail
 VER="$1"; HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d)
 ORIGIN=$(git -C "$HERE" remote get-url origin)
 J=https://repo1.maven.org/maven2/com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar
-curl -fsSL -o "$W/apksig.jar" "$J"
-[ "$(sha1sum "$W/apksig.jar" | cut -d' ' -f1)" = "$(curl -fsSL "$J.sha1")" ] || { echo "apksig checksum mismatch"; exit 1; }
+APKSIG_SHA1=6ef7a58375aa68fb492b58edd97607bee8ee5c5c   # apksig-2.3.0.jar, checked against Maven Central's .sha1
+if [ -f "${APKSIG_JAR:-}" ]; then cp "$APKSIG_JAR" "$W/apksig.jar"; else
+  for i in 1 2 3 4; do curl -fsSL -o "$W/apksig.jar" "$J" && break; sleep 20; done; fi
+[ "$(sha1sum "$W/apksig.jar" | cut -d' ' -f1)" = "$APKSIG_SHA1" ] || { echo "apksig checksum mismatch"; exit 1; }
 javac -d "$W" -cp "$W/apksig.jar" "$HERE/Sign.java"
 git clone -q --depth 1 -b android-release-files "$ORIGIN" "$W/rf"
 IN="$W/rf/$VER/Feline-UI-Android-$VER-unsigned-ci.apk"; OUT="$W/rf/$VER/Feline-UI-Android-$VER.apk"
