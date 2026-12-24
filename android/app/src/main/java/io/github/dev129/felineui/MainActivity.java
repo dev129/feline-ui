@@ -200,7 +200,7 @@ public class MainActivity extends Activity {
             bubble.setText("Meow! 💕 Thank you for the pets");
             preview.postDelayed(this::refresh, 1400);
         });
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(px(190), px(180));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(px(180), px(150));
         pl.topMargin = px(6);
         hero.addView(preview, pl);
         mood = text(hero, "", 14, pal.softText, true);
