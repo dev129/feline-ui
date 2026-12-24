@@ -8,8 +8,8 @@ Cat dock, cat top bar, cat menus, cat wallpapers, cat folders, cat cursors, a ca
 and a little pixel cat who lives in the corner of your screen, gets hungry, wants to play and naps when you do.</p>
 
 <p align="center">
-  <a href="https://dev129.github.io/feline-ui/">Website</a> ·
-  <a href="https://github.com/dev129/feline-ui/releases">Download</a> ·
+  <a href="https://feline-ui.vercel.app/">Website</a> ·
+  <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.1/Feline-UI_2.9.1_x64-setup.exe">Download for Windows</a> ·
   <a href="#guide-for-everyone-no-coding-needed">Guide (no coding needed)</a> ·
   <a href="#if-the-sign-in-screen-looks-wrong">Undo &amp; recovery</a>
 </p>
@@ -70,8 +70,8 @@ scripts in [`art/`](art); no copyrighted characters.
 - About 200 MB of free space.
 
 ### 1. Download
-1. Open the [Releases page](https://github.com/dev129/feline-ui/releases).
-2. Under the newest release, click the file that ends in **`x64-setup.exe`** (for example `Feline-UI_2.9.1_x64-setup.exe`).
+1. Click **[Download Feline UI for Windows](https://github.com/dev129/feline-ui/releases/download/v2.9.1/Feline-UI_2.9.1_x64-setup.exe)** (`Feline-UI_2.9.1_x64-setup.exe`, 49 MB). It's a normal file, no zip and no sign-in.
+2. Newer versions show up on the [Releases page](https://github.com/dev129/feline-ui/releases).
 
 ### 2. Install
 1. Double-click the file you downloaded.
