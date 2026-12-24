@@ -72,6 +72,7 @@ namespace CatPet
             int code = 1, ms = 0, shot = 0, phase = 0, phaseAt = 0;
             var wa = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
             int stripH = 160;
+            bool shots = Environment.GetEnvironmentVariable("FELINE_DEMO_NOSHOTS") == null;   // perf probe: no screen grabs on the UI thread
             var t = new System.Windows.Forms.Timer { Interval = 100 };
             t.Tick += (s, e) =>
             {
@@ -79,7 +80,7 @@ namespace CatPet
                 var cat = mgr.CatList.Count > 0 ? mgr.CatList[0] : null;
                 string st = cat == null ? "none" : cat.State.ToString();
                 if (seen.Count == 0 || seen[seen.Count - 1] != st) { seen.Add(st); Console.WriteLine($"{ms / 1000.0,6:0.0}s cat={st} pip={(mgr.PipOut ? "on" : "off")}"); }
-                if (ms % 300 == 0 && shot < 220)
+                if (shots && ms % 300 == 0 && shot < 220)
                 {
                     using (var bmp = new System.Drawing.Bitmap(wa.Width, stripH))
                     {

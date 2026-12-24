@@ -1,0 +1,152 @@
+name: Perf probe (Feline UI vs Seelen UI)
+
+# Measures CPU, memory, startup time and animation smoothness of the released Feline UI .msi on a
+# clean Windows VM, part by part, and compares with plain upstream Seelen UI. Changes nothing in a release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Feline UI release to measure"
+        default: "2.9.3"
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      VER: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the cat from source (only for the chase pacing probe)
+        run: dotnet build catpet/src -c Release -o "$env:RUNNER_TEMP\catsrc"
+      - name: Machine
+        shell: pwsh
+        run: |
+          $env:OUT = "$env:RUNNER_TEMP\perf"; "OUT=$env:OUT" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force $env:OUT | Out-Null
+          $c = Get-CimInstance Win32_Processor | Select-Object -First 1
+          $g = Get-CimInstance Win32_VideoController | Select-Object -First 1
+          $m = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
+          $o = [ordered]@{ cpu = $c.Name; cores = [Environment]::ProcessorCount; ramGB = $m; gpu = $g.Name; os = (Get-CimInstance Win32_OperatingSystem).Caption; date = (Get-Date).ToString('u') }
+          $o | ConvertTo-Json | Set-Content "$env:OUT\machine.json"; $o | Format-List
+      - name: 1 baseline (nothing installed)
+        shell: pwsh
+        run: scripts/perf/measure.ps1 -Label baseline -Seconds 50 -Out $env:OUT -Bench
+
+      - name: Install Feline UI ${{ inputs.version }} (.msi)
+        shell: pwsh
+        run: |
+          $msi = "$env:RUNNER_TEMP\feline.msi"
+          Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v$env:VER/Feline-UI_${env:VER}_x64.msi" -OutFile $msi
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "install failed $($p.ExitCode)" }
+          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force
+          "== what starts at logon ==" | Tee-Object "$env:OUT\autostart.txt"
+          Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object { "$($_.TaskPath)$($_.TaskName) | $($_.Triggers.CimClass.CimClassName -join ',') | $($_.Actions.Execute) $($_.Actions.Arguments)" } | Tee-Object -Append "$env:OUT\autostart.txt"
+          Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue | Out-String | Tee-Object -Append "$env:OUT\autostart.txt"
+          (Get-ChildItem "$env:ProgramFiles\Feline UI" -Recurse | Measure-Object Length -Sum).Sum / 1MB | ForEach-Object { "install size MB: $([math]::Round($_,1))" } | Tee-Object -Append "$env:OUT\autostart.txt"
+      - name: 2 Feline cold start (logon task, first run)
+        shell: pwsh
+        run: scripts/perf/startup.ps1 -TaskLike '*Feline*' -Label feline-start-cold -OutFile "$env:OUT\feline-start-cold.json" -Exe "$env:ProgramFiles\Feline UI\feline-ui.exe"
+      - name: Screenshot (is the shell really up?)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $bmp.Save("$env:OUT\feline-desktop.png")
+          Get-Process feline-ui, slu-service, CatPet, msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Name, Id, @{n='MB';e={[math]::Round($_.PrivateMemorySize64/1MB)}}
+      - name: 3 Feline idle (default settings, Christmas snow on)
+        shell: pwsh
+        run: scripts/perf/measure.ps1 -Label feline-idle -Seconds 90 -Out $env:OUT -Bench
+      - name: 4 Feline while using the PC (pointer moving, typing) + cat pacing
+        shell: pwsh
+        run: |
+          $load = Start-Job -FilePath scripts/perf/load.ps1 -ArgumentList 70
+          Start-Sleep 3
+          $cat = Get-Process CatPet -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($cat) { $pace = Start-Job -ScriptBlock { param($id, $f) & "$using:PWD\scripts\perf\pace.ps1" -ProcessId $id -Seconds 40 -OutFile $f -Label cat-follow } -ArgumentList $cat.Id, "$env:OUT\pace-cat-follow.json" }
+          scripts/perf/measure.ps1 -Label feline-active -Seconds 60 -Out $env:OUT
+          if ($pace) { Receive-Job $pace -Wait }
+          Receive-Job $load -Wait | Out-Null
+      - name: 5 shell only (cat closed)
+        shell: pwsh
+        run: |
+          Get-Process CatPet -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
+          scripts/perf/measure.ps1 -Label feline-shell-only -Seconds 60 -Out $env:OUT
+      - name: 6 Feline with snow off (restart, warm start)
+        shell: pwsh
+        run: |
+          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
+          $d = "$env:APPDATA\FelineUI"; New-Item -ItemType Directory -Force $d | Out-Null
+          $f = "$d\feline.json"; $j = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+          $j.snow = 'off'; $j | ConvertTo-Json -Depth 5 | Set-Content $f -Encoding utf8
+          scripts/perf/startup.ps1 -TaskLike '*Feline*' -Label feline-start-warm -OutFile "$env:OUT\feline-start-warm.json" -Exe "$env:ProgramFiles\Feline UI\feline-ui.exe" -Seconds 45
+          scripts/perf/measure.ps1 -Label feline-nosnow -Seconds 60 -Out $env:OUT -Bench
+      - name: 7 cat only (shell closed) + Pip chase pacing
+        shell: pwsh
+        run: |
+          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
+          $c = Start-Process "$env:ProgramFiles\Feline UI\catpet\CatPet.exe" -PassThru; Start-Sleep 15
+          scripts/perf/measure.ps1 -Label cat-only -Seconds 60 -Out $env:OUT
+          Stop-Process -Id $c.Id -Force; Start-Sleep 3
+          $env:FELINE_DEMO_NOSHOTS = '1'
+          $d = Start-Process "$env:RUNNER_TEMP\catsrc\CatPet.exe" -ArgumentList '--chase-demo', "$env:RUNNER_TEMP\chase" -PassThru -NoNewWindow -RedirectStandardOutput "$env:OUT\chase-log.txt"
+          scripts/perf/pace.ps1 -ProcessId $d.Id -Seconds 45 -OutFile "$env:OUT\pace-chase.json" -Label pip-chase
+          $d.WaitForExit(40000) | Out-Null; Get-Content "$env:OUT\chase-log.txt"
+      - name: Uninstall Feline UI
+        shell: pwsh
+        run: |
+          Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Start-Process msiexec.exe -ArgumentList "/x `"$env:RUNNER_TEMP\feline.msi`" /qn /norestart" -Wait -PassThru
+          Write-Host "uninstall exit $($p.ExitCode)"
+
+      - name: Install upstream Seelen UI (latest release)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rel = gh api repos/eythaann/Seelen-UI/releases/latest | ConvertFrom-Json
+          $a = $rel.assets | Where-Object { $_.name -like '*x64-setup.exe' } | Select-Object -First 1
+          "seelen $($rel.tag_name) $($a.name)" | Tee-Object "$env:OUT\seelen-version.txt"
+          Invoke-WebRequest $a.browser_download_url -OutFile "$env:RUNNER_TEMP\seelen-setup.exe"
+          $p = Start-Process "$env:RUNNER_TEMP\seelen-setup.exe" -ArgumentList '/S' -Wait -PassThru
+          Write-Host "seelen install exit $($p.ExitCode)"
+          Start-Sleep 5
+          Get-Process seelen-ui, slu-service -ErrorAction SilentlyContinue | Stop-Process -Force
+          $exe = Get-ChildItem "$env:ProgramFiles", "$env:LOCALAPPDATA" -Filter seelen-ui.exe -Recurse -ErrorAction SilentlyContinue -Depth 4 | Select-Object -First 1
+          if (-not $exe) { throw 'seelen-ui.exe not found after install' }
+          "SEELEN_EXE=$($exe.FullName)" >> $env:GITHUB_ENV; Write-Host $exe.FullName
+      - name: 8 Seelen cold start
+        shell: pwsh
+        run: scripts/perf/startup.ps1 -TaskLike '*Seelen*' -Label seelen-start-cold -OutFile "$env:OUT\seelen-start-cold.json" -Exe $env:SEELEN_EXE
+      - name: 9 Seelen idle + active
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $bmp.Save("$env:OUT\seelen-desktop.png")
+          scripts/perf/measure.ps1 -Label seelen-idle -Seconds 90 -Out $env:OUT -Bench
+          $load = Start-Job -FilePath scripts/perf/load.ps1 -ArgumentList 62
+          scripts/perf/measure.ps1 -Label seelen-active -Seconds 60 -Out $env:OUT
+          Receive-Job $load -Wait | Out-Null
+      - name: Summary table
+        if: always()
+        shell: pwsh
+        run: |
+          $rows = foreach ($f in Get-ChildItem "$env:OUT\*.json" | Where-Object { $_.Name -notlike 'pace-*' -and $_.Name -notlike '*start*' -and $_.Name -ne 'machine.json' }) {
+            $j = Get-Content $f -Raw | ConvertFrom-Json
+            foreach ($g in $j.groups.PSObject.Properties) { [pscustomobject]@{ scenario = $j.label; part = $g.Name; cpuAvg = $g.Value.cpuAvg; cpuPeak = $g.Value.cpuPeak; privMB = $g.Value.privMB; procs = $g.Value.procs; handles = $g.Value.handles; total = $j.totalCpuAvg; bench = $j.benchHashesPerSec } }
+          }
+          $rows | Where-Object { $_.part -ne 'other' -or $true } | Format-Table -AutoSize | Out-String -Width 220 | Tee-Object "$env:OUT\summary.txt"
+          Get-ChildItem "$env:OUT\*start*.json", "$env:OUT\pace-*.json" | ForEach-Object { "--- $($_.Name)"; Get-Content $_ } | Tee-Object -Append "$env:OUT\summary.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-results
+          path: ${{ runner.temp }}\perf
