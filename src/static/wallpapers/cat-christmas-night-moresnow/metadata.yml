@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-christmas-night-moresnow"
+type: layered
+metadata:
+  displayName: "Feline UI: Christmas night (more snow)"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

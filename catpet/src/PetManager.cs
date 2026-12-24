@@ -141,6 +141,22 @@ namespace CatPet
         public IEnumerable<CatForm> Cats => cats;
         public void SetAllBreeds(string b) { foreach (var c in cats) c.SetBreed(b); SaveCats(); }
         public void AddCatPublic(string b) => AddCat(b);
+        /// Feline Studio: exactly these cats (breeds) on screen
+        public void SetCats(List<string> want)
+        {
+            if (want == null || want.Count == 0) want = new List<string> { Sprites.Breeds[0].Name };
+            while (cats.Count > want.Count) { var c = cats[cats.Count - 1]; cats.RemoveAt(cats.Count - 1); c.Close(); }
+            for (int i = 0; i < want.Count; i++)
+                if (i < cats.Count) { if (cats[i].Breed != want[i]) cats[i].SetBreed(want[i]); }
+                else AddCat(want[i], false);
+            SaveCats();
+        }
+        StudioForm studio;
+        public void OpenStudio()
+        {
+            if (studio == null || studio.IsDisposed) { studio = new StudioForm(this); studio.FormClosed += (s, e) => { studio.Dispose(); studio = null; }; }
+            studio.Show(); studio.Activate();
+        }
         public void PickPhotoPublic() => PickPhoto();
 
         void MigrateAutostart()
@@ -183,6 +199,7 @@ namespace CatPet
         public void ShowCatMenu(CatForm target, Point at)
         {
             var menu = new ContextMenuStrip();
+            menu.Items.Add("Feline Studio… (customise your desktop)", null, (s, e) => OpenStudio());
             menu.Items.Add("Feline Settings…", null, (s, e) => OpenSettings());
             menu.Items.Add("Play a game…", null, (s, e) => { Needs.Played(); OpenGames(); });
             menu.Items.Add("Feed the cat", null, (s, e) => FeedNow());
@@ -365,7 +382,7 @@ namespace CatPet
         void Quit()
         {
             timer.Stop(); slow.Stop();
-            pip?.Close(); games?.Close(); dialog?.Close();
+            pip?.Close(); games?.Close(); dialog?.Close(); studio?.Close();
             Settings.Save();
             password.Dispose(); alerts.Dispose();
             tray.Visible = false; tray.Dispose();

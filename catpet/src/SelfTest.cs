@@ -121,7 +121,32 @@ namespace CatPet
                 using (var bmp = new Bitmap(680, 416)) using (var gg = Graphics.FromImage(bmp)) yg.Paint(gg);
             });
 
-            // ---- v3: props draw at every scale ----
+            // ---- Feline Studio ----
+            Try("Studio: new settings round trip + bridge", () =>
+            {
+                var a = new Settings { WallLight = "@catos/wallpaper-sunset", WallDark = "own", Snow = "more", Magnify = false, OwnWallpaper = @"C:\Users\a b\x.jpg" };
+                var b = Settings.FromIni(a.ToIni());
+                if (b.WallLight != a.WallLight || b.WallDark != "own" || b.Snow != "more" || b.Magnify || b.OwnWallpaper != a.OwnWallpaper) throw new Exception("round trip");
+                if (Settings.FromIni("walllight=https://evil.example/x\nsnow=blizzard").WallLight != "@catos/wallpaper-day" || Settings.FromIni("snow=blizzard").Snow != "light") throw new Exception("bad values accepted");
+                string j = a.BridgeJson(null);
+                if (!j.Contains("\"baseLight\": \"@catos/wallpaper-sunset\"") || !j.Contains("\"snow\": \"more\"") || !j.Contains("\"magnify\": false") || !j.Contains(@"C:\\Users\\a b\\x.jpg")) throw new Exception(j);
+                var c = new Settings(); StudioData.CopyInto(c, a);
+                if (c.Snow != "more" || c.WallDark != "own") throw new Exception("copy");
+            });
+            Try("Studio: page data has the real wallpapers, breeds and sounds", () =>
+            {
+                string dir = StudioData.WallpaperDir();
+                if (dir == null) { Console.WriteLine("  (no wallpaper folder next to the cat, skipped)"); return; }
+                string j = StudioData.InitJson(new Settings(), dir);
+                int walls = j.Split(new[] { "\"html\":" }, StringSplitOptions.None).Length - 1;
+                if (walls != 10) throw new Exception($"{walls} wallpapers in {dir}");
+                if (!j.Contains("@catos/wallpaper-christmas-night-moresnow") || !j.Contains("data:image/png;base64,") || !j.Contains("\"purr\"")) throw new Exception("missing parts");
+                if (j.Contains("</script")) throw new Exception("unescaped html");
+                Console.WriteLine($"  studio init: {walls} wallpapers, {j.Length / 1024} KB");
+            });
+            Check(typeof(SelfTest).Assembly.GetManifestResourceStream("studio.html") != null, "Studio page embedded");
+
+
             Try("accessories, bowl, yarn and Pip draw", () =>
             {
                 using (var bmp = new Bitmap(200, 200)) using (var gg = Graphics.FromImage(bmp))

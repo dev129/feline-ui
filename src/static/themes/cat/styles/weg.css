@@ -18,3 +18,9 @@
 .weg-item-open-sign { background: var(--cat-paw) center / contain no-repeat !important; width: 8px !important; height: 8px !important; border-radius: 0 !important; }
 .weg-item-attention-indicator { background-color: var(--cat-pink) !important; }
 .weg-separator { border-color: rgb(242 140 56 / 0.5) !important; }
+/* Feline Studio "icons grow under the pointer" (Muelle-style magnification). --feline-magnify: 1 on, 0 off */
+.weg-item { transition: scale 0.16s ease-out, translate 0.16s ease-out; transform-origin: 50% 100%; }
+.taskbar .weg-item:hover { scale: calc(1 + 0.32 * var(--feline-magnify, 1)); z-index: 2; }
+.taskbar.horizontal .weg-item:hover { translate: 0 calc(-6px * var(--feline-magnify, 1)); }
+.taskbar .weg-item:has(+ .weg-item:hover), .taskbar .weg-item:hover + .weg-item { scale: calc(1 + 0.14 * var(--feline-magnify, 1)); }
+@media (prefers-reduced-motion: reduce) { .weg-item { transition: none; } }

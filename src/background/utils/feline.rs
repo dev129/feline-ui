@@ -34,6 +34,16 @@ pub struct Bridge {
     pub wallpaper_light: String,
     pub wallpaper_dark: String,
     pub auto_update: bool,
+    /// Feline Studio: wallpapers picked for light and dark mode when there's no occasion
+    /// ("own" = the user's own photo or video)
+    pub base_light: String,
+    pub base_dark: String,
+    /// Feline Studio: snowfall on the Christmas wallpapers: "off", "light" or "more"
+    pub snow: String,
+    /// Feline Studio: dock icons grow under the pointer
+    pub magnify: bool,
+    /// Feline Studio: the user's own photo or video (a copy in %APPDATA%\FelineUI\my-wallpaper)
+    pub own_wallpaper: String,
 }
 
 impl Default for Bridge {
@@ -47,6 +57,11 @@ impl Default for Bridge {
             wallpaper_light: "@catos/wallpaper-day".into(),
             wallpaper_dark: "@catos/wallpaper-night".into(),
             auto_update: true,
+            base_light: "@catos/wallpaper-day".into(),
+            base_dark: "@catos/wallpaper-night".into(),
+            snow: "light".into(),
+            magnify: true,
+            own_wallpaper: String::new(),
         }
     }
 }
@@ -94,12 +109,17 @@ pub fn apply_to_settings(settings: &mut Settings, b: &Bridge, system_light: bool
         .get(&theme_id)
         .and_then(|v| serde_json::to_value(v).ok())
         .unwrap_or_else(|| serde_json::json!({}));
-    if vars.get("--feline-glass").and_then(|v| v.as_str()) != Some(glass.as_str()) {
-        vars["--feline-glass"] = serde_json::Value::String(glass);
-        if let Ok(new_vars) = serde_json::from_value(vars) {
-            settings.by_theme.insert(theme_id, new_vars);
-            changed = true;
+    let magnify = if b.magnify { "1" } else { "0" }.to_string();
+    let mut vars_changed = false;
+    for (name, value) in [("--feline-glass", glass), ("--feline-magnify", magnify)] {
+        if vars.get(name).and_then(|v| v.as_str()) != Some(value.as_str()) {
+            vars[name] = serde_json::Value::String(value);
+            vars_changed = true;
         }
+    }
+    if vars_changed && let Ok(new_vars) = serde_json::from_value(vars) {
+        settings.by_theme.insert(theme_id, new_vars);
+        changed = true;
     }
 
     // light/dark (or occasion) wallpaper in the bundled Feline collection only; a collection the
@@ -142,21 +162,96 @@ fn local_date() -> (i32, u8, u8) {
     (now.year(), now.month() as u8, now.day())
 }
 
+/// Bundled Feline wallpapers the Studio can pick as light/dark base (not the occasion ones).
+pub const BASE_WALLPAPERS: &[&str] = &[
+    "@catos/wallpaper-day",
+    "@catos/wallpaper-night",
+    "@catos/wallpaper-rainy",
+    "@catos/wallpaper-sunset",
+    "@catos/wallpaper-christmas-day",
+    "@catos/wallpaper-christmas-night",
+];
+
+fn snow_variant(id: &str, snow: &str) -> String {
+    if !id.starts_with("@catos/wallpaper-christmas-") {
+        return id.to_string();
+    }
+    match snow {
+        "off" => format!("{id}-nosnow"),
+        "more" => format!("{id}-moresnow"),
+        _ => id.to_string(),
+    }
+}
+
 /// The bridge as written by the cat, with the occasion wallpapers decided by today's date.
-pub fn effective_bridge(mut b: Bridge, date: (i32, u8, u8)) -> Bridge {
-    let (light, dark) = match (b.occasions, occasion_wallpapers(date.0, date.1, date.2)) {
-        (true, Some(pair)) => pair,
-        _ => ("@catos/wallpaper-day", "@catos/wallpaper-night"),
+/// `own` is the wallpaper id of the user's own photo/video once it has been imported.
+pub fn effective_bridge_with(mut b: Bridge, date: (i32, u8, u8), own: Option<&str>) -> Bridge {
+    let base = |w: &str, fallback: &'static str| -> String {
+        if w == "own" {
+            return own.map(str::to_owned).unwrap_or_else(|| fallback.to_string());
+        }
+        if BASE_WALLPAPERS.contains(&w) { w.to_string() } else { fallback.to_string() }
     };
-    b.wallpaper_light = light.into();
-    b.wallpaper_dark = dark.into();
+    let (light, dark) = match (b.occasions, occasion_wallpapers(date.0, date.1, date.2)) {
+        (true, Some((l, d))) => (l.to_string(), d.to_string()),
+        _ => (base(&b.base_light, "@catos/wallpaper-day"), base(&b.base_dark, "@catos/wallpaper-night")),
+    };
+    b.wallpaper_light = snow_variant(&light, &b.snow);
+    b.wallpaper_dark = snow_variant(&dark, &b.snow);
     b
+}
+
+pub fn effective_bridge(b: Bridge, date: (i32, u8, u8)) -> Bridge {
+    effective_bridge_with(b, date, None)
 }
 
 static LAST: Mutex<Option<(Bridge, bool)>> = Mutex::new(None);
 
+/// The user's own photo/video (Feline Studio) becomes a normal wallpaper resource, imported once
+/// per file. Returns its wallpaper id once the import has finished.
+static OWN: Mutex<Option<(String, Option<String>)>> = Mutex::new(None);
+
+fn own_wallpaper_id(path: &str) -> Option<String> {
+    if path.is_empty() {
+        return None;
+    }
+    let mut own = OWN.lock().ok()?;
+    if let Some((p, id)) = own.as_ref()
+        && p == path
+    {
+        return id.clone();
+    }
+    // new file: remember it and import it in the background
+    *own = Some((path.to_string(), None));
+    let path = path.to_string();
+    crate::get_tokio_handle().spawn(async move {
+        let src = PathBuf::from(&path);
+        let name = format!("feline-own-{:x}", path.bytes().fold(0u64, |h, c| h.wrapping_mul(31).wrapping_add(c as u64)));
+        let folder = crate::utils::constants::SEELEN_COMMON.user_wallpapers_path().join(name);
+        let result = if folder.join("metadata.yml").exists() {
+            <seelen_core::resource::Wallpaper as seelen_core::resource::SluResource>::load(&folder)
+                .await
+                .map(|w| w.id.to_string())
+        } else {
+            seelen_core::resource::Wallpaper::create_from_file(&src, &folder, true).await.map(|w| w.id.to_string())
+        };
+        match result {
+            Ok(id) => {
+                log::info!("Feline Studio: own wallpaper ready as {id}");
+                if let Ok(mut own) = OWN.lock() {
+                    *own = Some((path, Some(id)));
+                }
+            }
+            Err(err) => log::warn!("Feline Studio: own wallpaper not imported: {err:?}"),
+        }
+    });
+    None
+}
+
 fn apply_now(force: bool) {
-    let b = effective_bridge(read_bridge(), local_date());
+    let raw = read_bridge();
+    let own = own_wallpaper_id(&raw.own_wallpaper);
+    let b = effective_bridge_with(raw, local_date(), own.as_deref());
     let light = windows_uses_light_theme();
     {
         let mut last = LAST.lock().unwrap();
@@ -449,5 +544,41 @@ mod tests {
         assert_eq!(expected_sha256(&sums, "Feline-UI_2.9.3_x64.msi"), Some("b".repeat(64)));
         assert_eq!(expected_sha256(&sums, "other.exe"), None);
         assert_eq!(expected_sha256("xyz  Feline-UI_2.9.3_x64.msi", "Feline-UI_2.9.3_x64.msi"), None);
+    }
+
+    #[test]
+    fn feline_studio_base_wallpapers_snow_and_own() {
+        let mut b = Bridge::default();
+        b.base_light = "@catos/wallpaper-sunset".into();
+        b.base_dark = "@catos/wallpaper-rainy".into();
+        // no occasion: the Studio picks
+        let e = effective_bridge(b.clone(), (2027, 6, 3));
+        assert_eq!(pick_wallpaper(&e, true), "@catos/wallpaper-sunset");
+        assert_eq!(pick_wallpaper(&e, false), "@catos/wallpaper-rainy");
+        // Christmas wins, with the snow level picked in the Studio
+        b.snow = "more".into();
+        let e = effective_bridge(b.clone(), (2026, 12, 24));
+        assert_eq!(pick_wallpaper(&e, false), "@catos/wallpaper-christmas-night-moresnow");
+        b.snow = "off".into();
+        let e = effective_bridge(b.clone(), (2026, 12, 24));
+        assert_eq!(pick_wallpaper(&e, true), "@catos/wallpaper-christmas-day-nosnow");
+        // an unknown id from the file never reaches the shell
+        b.base_light = "@someone/else".into();
+        assert_eq!(pick_wallpaper(&effective_bridge(b.clone(), (2027, 6, 3)), true), "@catos/wallpaper-day");
+        // own photo: used once imported, plain default before that
+        b.base_dark = "own".into();
+        assert_eq!(pick_wallpaper(&effective_bridge_with(b.clone(), (2027, 6, 3), None), false), "@catos/wallpaper-night");
+        assert_eq!(pick_wallpaper(&effective_bridge_with(b, (2027, 6, 3), Some("@user/xabc")), false), "@user/xabc");
+    }
+
+    #[test]
+    fn feline_studio_magnify_var() {
+        let mut s = Settings::default();
+        let mut b = effective_bridge(Bridge::default(), (2027, 6, 3));
+        b.magnify = false;
+        assert!(apply_to_settings(&mut s, &b, true));
+        let vars = serde_json::to_value(s.by_theme.get(&ThemeId::from(THEME_ID)).unwrap()).unwrap();
+        assert_eq!(vars["--feline-magnify"], "0");
+        assert_eq!(vars["--feline-glass"], "60");
     }
 }

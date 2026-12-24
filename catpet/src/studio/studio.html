@@ -1,0 +1,282 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src about: data:; media-src data:">
+<title>Feline Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI", system-ui, sans-serif; background: #1e1b3a; color: #fff; user-select: none; }
+  .win { height: 100%; display: grid; grid-template-columns: 190px 1fr 340px; grid-template-rows: 52px 1fr 60px; }
+  .title { grid-column: 1 / 4; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #3b2f63; font-weight: 600; }
+  .title small { font-weight: 400; opacity: .7; }
+  .nav { padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid rgba(255,255,255,.08); }
+  .nav button { all: unset; padding: 10px 12px; border-radius: 10px; font-size: 14px; opacity: .85; cursor: pointer; }
+  .nav button:hover { background: rgba(255,255,255,.08); }
+  .nav button.on { background: #f28c38; opacity: 1; font-weight: 600; }
+  .nav .presets { margin-top: auto; font-size: 12px; opacity: .7; padding: 6px 12px; }
+  .nav .p { font-size: 13px; background: rgba(255,255,255,.07); }
+  .prev { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .prevhead { display: flex; align-items: center; gap: 10px; font-size: 12px; opacity: .85; }
+  .prevhead .sp { flex: 1; }
+  .screen { flex: 1; border-radius: 12px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.15); background: #000; }
+  .screen iframe, .screen .ownimg { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .ownimg { background-size: cover; background-position: center; display: grid; place-items: center; font-size: 14px; }
+  .tb { position: absolute; top: 0; left: 0; right: 0; height: 24px; font-size: 11px; display: flex; align-items: center; padding: 0 10px; gap: 10px; backdrop-filter: blur(10px); }
+  .dock { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px; border-radius: 18px; backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.3); }
+  .dock i { display: block; width: 34px; height: 34px; border-radius: 40% 40% 46% 46%; background: linear-gradient(135deg, #ffb38a, #f28c38); transition: scale .16s ease-out, translate .16s; transform-origin: 50% 100%; }
+  .dock.mag i:hover { scale: 1.32; translate: 0 -6px; }
+  .dock.mag i:has(+ i:hover), .dock.mag i:hover + i { scale: 1.14; }
+  .catrow { position: absolute; right: 18px; bottom: 70px; display: flex; gap: 6px; align-items: flex-end; }
+  .catrow img { image-rendering: pixelated; }
+  .note { position: absolute; left: 10px; top: 32px; font-size: 11px; background: rgba(0,0,0,.45); padding: 5px 8px; border-radius: 8px; max-width: 60%; }
+  .side { padding: 16px; border-left: 1px solid rgba(255,255,255,.08); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  .side h3 { margin: 0 0 2px; font-size: 15px; }
+  .hint { opacity: .7; font-size: 12px; line-height: 1.35; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .th { height: 64px; border-radius: 9px; border: 2px solid transparent; position: relative; overflow: hidden; cursor: pointer; background: #000; }
+  .th.on { border-color: #f28c38; }
+  .th iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .th span { position: absolute; left: 5px; bottom: 3px; font-size: 10px; text-shadow: 0 1px 3px #000; }
+  .btn { all: unset; padding: 9px 12px; border-radius: 9px; background: rgba(255,255,255,.1); text-align: center; cursor: pointer; }
+  .btn:hover { background: rgba(255,255,255,.18); }
+  .seg { display: flex; border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.08); }
+  .seg button { all: unset; flex: 1; text-align: center; padding: 7px 0; font-size: 12px; cursor: pointer; }
+  .seg button.on { background: #f28c38; }
+  .tog { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .sw { width: 38px; height: 22px; border-radius: 11px; background: rgba(255,255,255,.2); position: relative; cursor: pointer; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: #f28c38; } .sw.on::after { left: 19px; }
+  input[type=range] { width: 100%; accent-color: #f28c38; }
+  .breeds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .breed { border-radius: 9px; background: rgba(255,255,255,.07); padding: 4px; display: grid; place-items: center; cursor: pointer; border: 2px solid transparent; }
+  .breed.on { border-color: #f28c38; }
+  .breed img { width: 48px; image-rendering: pixelated; }
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .stepper b { min-width: 18px; text-align: center; }
+  .foot { grid-column: 1 / 4; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+  .foot .sp { flex: 1; opacity: .75; }
+  .foot .go { all: unset; background: #f28c38; padding: 10px 22px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .foot .gh { all: unset; padding: 10px 16px; border-radius: 10px; background: rgba(255,255,255,.1); cursor: pointer; }
+  .foot .go:disabled { opacity: .5; }
+  .sounds button { margin: 0 6px 6px 0; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="title">🐾 Feline Studio <small>make your desktop yours, no settings maze</small></div>
+  <div class="nav" id="nav">
+    <button data-tab="wall" class="on">🖼 Wallpaper</button>
+    <button data-tab="cat">🐈 Cat</button>
+    <button data-tab="glass">🎨 Colours &amp; glass</button>
+    <button data-tab="dock">🧭 Dock &amp; top bar</button>
+    <button data-tab="sound">🔊 Sounds</button>
+    <button data-tab="anim">✨ Animations</button>
+    <div class="presets">One-click looks</div>
+    <button class="p" data-preset="cozy">🌙 Cozy night</button>
+    <button class="p" data-preset="sunny">☀️ Sunny</button>
+    <button class="p" data-preset="minimal">◻️ Minimal</button>
+  </div>
+  <div class="prev">
+    <div class="prevhead"><span>Live preview (what your desktop will look like)</span><span class="sp"></span>
+      <div class="seg" style="width:160px"><button id="pvLight">Light</button><button id="pvDark">Dark</button></div></div>
+    <div class="screen" id="screen">
+      <iframe id="pv" sandbox=""></iframe>
+      <div class="ownimg" id="ownpv" style="display:none"></div>
+      <div class="tb" id="tb">🐾 Feline UI<span style="flex:1"></span><span id="clock"></span></div>
+      <div class="note" id="note" style="display:none"></div>
+      <div class="catrow" id="catrow"></div>
+      <div class="dock" id="dock"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="side" id="side"></div>
+  <div class="foot"><button class="gh" id="undo">↩ Undo all</button><span class="sp" id="status">Changes show in the preview first. Nothing changes on your PC until you press Apply.</span><button class="go" id="apply">Apply</button></div>
+</div>
+<script>
+"use strict";
+const host = window.chrome && window.chrome.webview;
+const send = (m) => host && host.postMessage(m);
+let S = {}, walls = [], breeds = [], sounds = [], tab = "wall", previewDark = false, dirty = false, ownInfo = null;
+
+// ---- settings <-> ini (same keys as catpet.ini) ----
+function parseIni(t) { const o = {}; t.split(/\r?\n/).forEach(l => { const i = l.indexOf("="); if (i > 0) o[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }); return o; }
+function toIni(o) { return Object.keys(o).map(k => k + "=" + o[k]).join("\n"); }
+const on = (k) => S[k] === "1";
+const flip = (k) => { S[k] = on(k) ? "0" : "1"; change(); };
+function set(k, v) { S[k] = String(v); change(); }
+function change() { dirty = true; render(); document.getElementById("status").textContent = "Not applied yet. Press Apply to use it, or Undo all."; }
+
+function christmasNow() { const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(); return (md >= 1218 && md <= 1231) || md === 101; }
+function wallById(id) { return walls.find(w => w.id === id); }
+function snowId(id) { if (!id.startsWith("@catos/wallpaper-christmas-")) return id; return S.snow === "off" ? id + "-nosnow" : S.snow === "more" ? id + "-moresnow" : id; }
+function shownWall(dark) {
+  if (S.occasions !== "0" && christmasNow()) return { id: snowId(dark ? "@catos/wallpaper-christmas-night" : "@catos/wallpaper-christmas-day"), christmas: true };
+  const pick = dark ? S.walldark : S.walllight;
+  if (pick === "own") return { own: true };
+  return { id: snowId(pick || (dark ? "@catos/wallpaper-night" : "@catos/wallpaper-day")) };
+}
+function doc(w, paused) {
+  return "<!doctype html><html><head><style>html,body{margin:0;overflow:hidden;background:#000}svg{width:100vw;height:100vh;display:block}" +
+    w.css + (paused ? "*{animation-play-state:paused!important}" : "") + "</style></head><body>" + w.html + "</body></html>";
+}
+
+// ---- preview ----
+let lastPv = "";
+function renderPreview() {
+  const dark = S.look === "dark" ? true : S.look === "light" ? false : previewDark;
+  document.getElementById("pvLight").classList.toggle("on", !dark);
+  document.getElementById("pvDark").classList.toggle("on", dark);
+  const sw = shownWall(dark), pv = document.getElementById("pv"), own = document.getElementById("ownpv"), note = document.getElementById("note");
+  if (sw.own) {
+    pv.style.display = "none"; own.style.display = "grid";
+    own.style.backgroundImage = ownInfo && ownInfo.preview ? "url(" + ownInfo.preview + ")" : "none";
+    own.textContent = ownInfo && !ownInfo.preview ? "🎬 " + ownInfo.name : (S.ownwallpaper ? "" : "Pick your photo or video");
+  } else {
+    own.style.display = "none"; pv.style.display = "block";
+    const w = wallById(sw.id) || wallById(sw.id.replace(/-(no|more)snow$/, ""));
+    if (w && lastPv !== w.id) { pv.srcdoc = doc(w, false); lastPv = w.id; }
+  }
+  note.style.display = sw.christmas ? "block" : "none";
+  note.textContent = "Christmas (18 Dec to 1 Jan): the Christmas wallpaper shows now. Your own picks come back on 2 Jan.";
+  const g = Math.max(0, Math.min(100, +S.glass || 60)), alpha = (1 - g * 0.0062).toFixed(2);
+  const panel = dark ? "rgba(30,27,58," + alpha + ")" : "rgba(255,244,230," + alpha + ")";
+  document.getElementById("tb").style.background = panel;
+  document.getElementById("tb").style.color = dark ? "#fff" : "#2a1f26";
+  const dock = document.getElementById("dock");
+  dock.style.background = panel; dock.classList.toggle("mag", on("magnify"));
+  const row = document.getElementById("catrow"); row.innerHTML = "";
+  const cats = (S.cats || "").split("|").filter(Boolean), size = { 2: 40, 3: 56, 4: 72 }[S.scale] || 56;
+  cats.forEach(n => { const b = breeds.find(x => x.name === n) || breeds[0]; if (!b) return; const im = document.createElement("img"); im.src = b.img; im.style.width = size + "px"; row.appendChild(im); });
+}
+
+// ---- side panels ----
+const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+function seg(options, current, onPick) {
+  const d = el('<div class="seg"></div>');
+  options.forEach(([v, label]) => { const b = el("<button></button>"); b.textContent = label; if (v === current) b.className = "on"; b.onclick = () => onPick(v); d.appendChild(b); });
+  return d;
+}
+function toggle(label, key, hint) {
+  const d = el('<div><div class="tog"><span></span><div class="sw"></div></div></div>');
+  d.querySelector("span").textContent = label; const s = d.querySelector(".sw"); if (on(key)) s.classList.add("on"); s.onclick = () => flip(key);
+  if (hint) { const h = el('<div class="hint"></div>'); h.textContent = hint; d.appendChild(h); }
+  return d;
+}
+function wallGrid(key) {
+  const g = el('<div class="grid"></div>');
+  walls.filter(w => w.base).forEach(w => {
+    const t = el('<div class="th"><iframe sandbox=""></iframe><span></span></div>');
+    t.querySelector("span").textContent = w.name; if (S[key] === w.id) t.classList.add("on");
+    const f = t.querySelector("iframe"); f.srcdoc = doc(w, true);
+    t.onclick = () => { set(key, w.id); previewDark = key === "walldark"; };
+    g.appendChild(t);
+    requestAnimationFrame(() => { f.style.transform = "scale(" + (t.clientWidth / 1920) + ")"; });
+  });
+  const own = el('<div class="th"><span>My photo / video</span></div>');
+  own.style.background = ownInfo && ownInfo.preview ? "url(" + ownInfo.preview + ") center/cover" : "rgba(255,255,255,.08)";
+  if (S[key] === "own") own.classList.add("on");
+  own.onclick = () => { if (S.ownwallpaper) { set(key, "own"); previewDark = key === "walldark"; } else { pendingOwnFor = key; send("pickown"); } };
+  g.appendChild(own);
+  return g;
+}
+let pendingOwnFor = "walllight";
+const panels = {
+  wall() {
+    const d = el("<div></div>");
+    d.append(el("<h3>Wallpaper</h3>"), el('<div class="hint">Pick one for light mode and one for dark mode. Feline UI switches between them with Windows.</div>'));
+    d.append(el("<div>Light / dark</div>"), seg([["auto", "Follow Windows"], ["light", "Always light"], ["dark", "Always dark"]], S.look || "auto", v => set("look", v)));
+    d.append(el("<div><b>☀️ Light mode</b></div>"), wallGrid("walllight"), el("<div><b>🌙 Dark mode</b></div>"), wallGrid("walldark"));
+    const b = el('<button class="btn">➕ Use my own photo or video</button>'); b.onclick = () => { pendingOwnFor = previewDark ? "walldark" : "walllight"; send("pickown"); };
+    d.append(b, toggle("Christmas wallpaper from 18 Dec to 1 Jan", "occasions"));
+    return d;
+  },
+  cat() {
+    const d = el("<div></div>");
+    d.append(el("<h3>Your cat</h3>"), el("<div class=\"hint\">Pick a breed. It's used for every cat on your screen.</div>"));
+    const grid = el('<div class="breeds"></div>'), cats = (S.cats || "").split("|").filter(Boolean);
+    breeds.forEach(b => { const c = el('<div class="breed"><img></div>'); c.title = b.name; c.querySelector("img").src = b.img; if (cats[0] === b.name) c.classList.add("on");
+      c.onclick = () => { set("cats", cats.map(() => b.name).join("|") || b.name); }; grid.appendChild(c); });
+    d.append(grid);
+    const st = el('<div class="tog"><span>How many cats</span><div class="stepper"><button class="btn">−</button><b></b><button class="btn">+</button></div></div>');
+    st.querySelector("b").textContent = cats.length;
+    const [minus, plus] = st.querySelectorAll("button");
+    minus.onclick = () => { if (cats.length > 1) set("cats", cats.slice(0, -1).join("|")); };
+    plus.onclick = () => { if (cats.length < 5) set("cats", cats.concat([cats[0] || breeds[0].name]).join("|")); };
+    d.append(st, el("<div>Size</div>"), seg([["2", "Small"], ["3", "Medium"], ["4", "Large"]], S.scale, v => set("scale", v)));
+    d.append(toggle("Follows my mouse pointer", "chase"), toggle("Pip the mouse runs by now and then", "mousechase"), toggle("Asks for food and play", "needs", "After a long stretch of work it asks for a snack or a game. Never while you're in a full-screen app."));
+    return d;
+  },
+  glass() {
+    const d = el("<div></div>");
+    d.append(el("<h3>Colours &amp; glass</h3>"), el('<div class="hint">How see-through the dock, top bar and menus are.</div>'));
+    const r = el('<input type="range" min="0" max="100" step="5">'); r.value = S.glass || 60;
+    r.oninput = () => { S.glass = r.value; dirty = true; renderPreview(); lab.textContent = labelGlass(r.value); };
+    const lab = el("<div></div>"); lab.textContent = labelGlass(r.value);
+    d.append(r, lab);
+    return d;
+  },
+  dock() {
+    const d = el("<div></div>");
+    d.append(el("<h3>Dock &amp; top bar</h3>"), toggle("Icons grow under the pointer", "magnify", "Point at the dock in the preview to try it."));
+    return d;
+  },
+  sound() {
+    const d = el("<div></div>");
+    d.append(el("<h3>Sounds</h3>"), toggle("Cat sounds", "sound", "Real cat recordings (free licences, credited in Feline Settings > About)."));
+    const box = el('<div class="sounds"></div>');
+    sounds.forEach(n => { const b = el('<button class="btn"></button>'); b.textContent = "▶ " + n; b.onclick = () => send("play\n" + n); box.appendChild(b); });
+    d.append(box);
+    return d;
+  },
+  anim() {
+    const d = el("<div></div>");
+    d.append(el("<h3>Animations</h3>"), el("<div>Snowfall on the Christmas wallpapers</div>"),
+      seg([["off", "Off"], ["light", "Light"], ["more", "More"]], S.snow || "light", v => { set("snow", v); lastPv = ""; }),
+      el("<div class=\"hint\">The wallpaper only moves while you can see it. The Windows animation effects setting turns the snow off too.</div>"));
+    return d;
+  },
+};
+function labelGlass(v) { v = +v; return v < 25 ? "Solid" : v < 55 ? "A little see-through" : v < 80 ? "Glass" : "Very see-through"; }
+
+const presets = {
+  cozy: { look: "dark", walldark: "@catos/wallpaper-night", walllight: "@catos/wallpaper-sunset", snow: "more", glass: "70", magnify: "1", sound: "1" },
+  sunny: { look: "light", walllight: "@catos/wallpaper-day", walldark: "@catos/wallpaper-night", snow: "light", glass: "45", magnify: "1", sound: "1" },
+  minimal: { look: "auto", glass: "20", snow: "off", magnify: "0", sound: "0", mousechase: "0", needs: "0", scale: "2" },
+};
+
+function render() {
+  document.querySelectorAll("#nav button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  const side = document.getElementById("side"); side.innerHTML = ""; side.appendChild(panels[tab]());
+  renderPreview();
+}
+
+document.querySelectorAll("#nav button[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+document.querySelectorAll("#nav button[data-preset]").forEach(b => b.onclick = () => {
+  const p = presets[b.dataset.preset]; Object.assign(S, p);
+  if (b.dataset.preset === "minimal") S.cats = (S.cats || "").split("|").filter(Boolean).slice(0, 1).join("|");
+  previewDark = S.look === "dark"; lastPv = ""; change();
+});
+document.getElementById("pvLight").onclick = () => { previewDark = false; renderPreview(); };
+document.getElementById("pvDark").onclick = () => { previewDark = true; renderPreview(); };
+document.getElementById("apply").onclick = () => { send("apply\n" + toIni(S)); };
+document.getElementById("undo").onclick = () => { send("undo"); };
+setInterval(() => { document.getElementById("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }, 1000);
+
+if (host) host.addEventListener("message", (e) => {
+  const m = e.data;
+  if (m.type === "init" || m.type === "undone") {
+    S = parseIni(m.ini); walls = m.wallpapers; breeds = m.breeds; sounds = m.sounds; dirty = false; lastPv = "";
+    previewDark = S.look === "dark" || (S.look !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    render();
+    document.getElementById("status").textContent = m.type === "undone" ? "Back to how it was when you opened the Studio." : "Changes show in the preview first. Nothing changes on your PC until you press Apply.";
+  } else if (m.type === "applied") {
+    dirty = false; document.getElementById("status").textContent = "Applied. Your desktop changes in a few seconds.";
+  } else if (m.type === "own") {
+    ownInfo = m; S.ownwallpaper = m.path; S[pendingOwnFor] = "own"; previewDark = pendingOwnFor === "walldark"; lastPv = ""; change();
+  }
+});
+send("ready");
+window.__felineStudioTest = { parseIni, toIni, presets, shownWall: (dark) => shownWall(dark), setS: (o) => { S = o; } };
+</script>
+</body>
+</html>

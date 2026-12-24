@@ -29,6 +29,11 @@ namespace CatPet
         public string Look = "auto";               // auto | light | dark (shell wallpaper variant)
         public double ActiveSinceMeal, ActiveSincePlay;
         public int BestLaser, BestMice, BestYarn;
+        // Feline Studio
+        public string WallLight = "@catos/wallpaper-day", WallDark = "@catos/wallpaper-night";   // or "own"
+        public string Snow = "light";              // off | light | more (Christmas wallpapers)
+        public bool Magnify = true;                // dock icons grow under the pointer
+        public string OwnWallpaper = "";           // copy of the user's photo/video in %APPDATA%\FelineUI\my-wallpaper
 
         public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FelineUI");
         static string OldFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CatOS");
@@ -37,13 +42,19 @@ namespace CatPet
 
         public static Settings Load()
         {
+            string path = FilePath;
+            if (!File.Exists(path) && File.Exists(Path.Combine(OldFolder, "catpet.ini"))) path = Path.Combine(OldFolder, "catpet.ini");   // v1 -> v2
+            try { return File.Exists(path) ? FromIni(File.ReadAllText(path)) : new Settings(); } catch { return new Settings(); }
+        }
+
+        static bool IsWall(string v) => v == "own" || v.StartsWith("@catos/wallpaper-");
+
+        public static Settings FromIni(string ini)
+        {
             var s = new Settings();
             try
             {
-                string path = FilePath;
-                if (!File.Exists(path) && File.Exists(Path.Combine(OldFolder, "catpet.ini"))) path = Path.Combine(OldFolder, "catpet.ini");   // v1 -> v2
-                if (!File.Exists(path)) return s;
-                foreach (var raw in File.ReadAllLines(path))
+                foreach (var raw in ini.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
                 {
                     int i = raw.IndexOf('='); if (i <= 0) continue;
                     string k = raw.Substring(0, i).Trim(), v = raw.Substring(i + 1).Trim();
@@ -79,6 +90,11 @@ namespace CatPet
                         case "bestlaser": s.BestLaser = Int(v, 0); break;
                         case "bestmice": s.BestMice = Int(v, 0); break;
                         case "bestyarn": s.BestYarn = Int(v, 0); break;
+                        case "walllight": if (IsWall(v)) s.WallLight = v; break;
+                        case "walldark": if (IsWall(v)) s.WallDark = v; break;
+                        case "snow": s.Snow = v == "off" || v == "more" ? v : "light"; break;
+                        case "magnify": s.Magnify = v == "1"; break;
+                        case "ownwallpaper": s.OwnWallpaper = v; break;
                     }
                 }
                 if (s.Cats.Count == 0) s.Cats.Add("Orange Tabby");
@@ -92,6 +108,16 @@ namespace CatPet
             try
             {
                 Directory.CreateDirectory(Folder);
+                File.WriteAllText(FilePath, ToIni());
+            }
+            catch { }
+        }
+
+        public Settings Clone() => FromIni(ToIni());
+
+        public string ToIni()
+        {
+            {
                 var sb = new StringBuilder();
                 sb.AppendLine("cats=" + string.Join("|", Cats));
                 sb.AppendLine("scale=" + Scale);
@@ -109,10 +135,14 @@ namespace CatPet
                 sb.AppendLine("sincemeal=" + ActiveSinceMeal.ToString("0.##", CultureInfo.InvariantCulture));
                 sb.AppendLine("sinceplay=" + ActiveSincePlay.ToString("0.##", CultureInfo.InvariantCulture));
                 sb.AppendLine("bestlaser=" + BestLaser); sb.AppendLine("bestmice=" + BestMice); sb.AppendLine("bestyarn=" + BestYarn);
-                File.WriteAllText(FilePath, sb.ToString());
+                sb.AppendLine("walllight=" + WallLight); sb.AppendLine("walldark=" + WallDark);
+                sb.AppendLine("snow=" + Snow); sb.AppendLine("magnify=" + B(Magnify));
+                sb.AppendLine("ownwallpaper=" + OwnWallpaper);
+                return sb.ToString();
             }
-            catch { }
         }
+
+        static string Esc(string v) => (v ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
 
         /// Settings the Feline UI shell reads (glass, blur, wallpaper look, occasions, updates).
         public string BridgeJson(Occasion today)
@@ -126,7 +156,12 @@ namespace CatPet
                    $"  \"occasion\": \"{(occ ? today.Id : "")}\",\n" +
                    $"  \"wallpaperLight\": \"{(occ ? today.WallLight : "@catos/wallpaper-day")}\",\n" +
                    $"  \"wallpaperDark\": \"{(occ ? today.WallDark : "@catos/wallpaper-night")}\",\n" +
-                   $"  \"autoUpdate\": {(AutoUpdate ? "true" : "false")}\n" +
+                   $"  \"autoUpdate\": {(AutoUpdate ? "true" : "false")},\n" +
+                   $"  \"baseLight\": \"{Esc(WallLight)}\",\n" +
+                   $"  \"baseDark\": \"{Esc(WallDark)}\",\n" +
+                   $"  \"snow\": \"{Snow}\",\n" +
+                   $"  \"magnify\": {(Magnify ? "true" : "false")},\n" +
+                   $"  \"ownWallpaper\": \"{Esc(OwnWallpaper)}\"\n" +
                    "}\n";
         }
 
