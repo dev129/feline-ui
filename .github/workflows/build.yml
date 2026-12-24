@@ -46,17 +46,44 @@ jobs:
           $p = Start-Process -FilePath catpet/dist/CatPet.exe -ArgumentList "--studio-smoke", "$env:RUNNER_TEMP\studio-windows.png" -Wait -PassThru -NoNewWindow -RedirectStandardOutput smoke.txt
           Get-Content smoke.txt
           if ($p.ExitCode -ne 0) { throw "Feline Studio smoke test failed" }
-      - name: Push the Studio screenshot to the studio-shots branch
-        if: steps.studio.outcome == 'success'
+      - name: Pip chase demo (real cat + Pip windows, chase then "send away")
+        id: chase
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath catpet/dist/CatPet.exe -ArgumentList "--chase-demo", "$env:RUNNER_TEMP\chase" -Wait -PassThru -NoNewWindow -RedirectStandardOutput chase.txt
+          Get-Content chase.txt
+          if ($p.ExitCode -ne 0) { throw "Pip chase demo failed" }
+      - name: Turn the chase frames into a GIF and a contact sheet
+        if: always() && steps.chase.outcome != 'skipped'
+        continue-on-error: true
         shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/shots" && cp "$RUNNER_TEMP/studio-windows.png" "$RUNNER_TEMP/shots/" && cd "$RUNNER_TEMP/shots"
+          python -m pip install -q pillow
+          python - <<'PY'
+          import glob, os
+          from PIL import Image
+          d = os.path.join(os.environ["RUNNER_TEMP"], "chase")
+          fs = sorted(glob.glob(os.path.join(d, "f*.png")))
+          print(len(fs), "frames")
+          ims = [Image.open(f).convert("RGB") for f in fs]
+          small = [im.resize((im.width // 2, im.height // 2)) for im in ims]
+          small[0].save(os.path.join(d, "chase.gif"), save_all=True, append_images=small[1:], duration=300, loop=0)
+          pick = small[::max(1, len(small) // 16)][:16]
+          sheet = Image.new("RGB", (pick[0].width, pick[0].height * len(pick)), "white")
+          for i, im in enumerate(pick): sheet.paste(im, (0, i * im.height))
+          sheet.save(os.path.join(d, "chase-sheet.png"))
+          PY
+      - name: Push the Studio screenshot to the studio-shots branch
+        if: always() && (steps.studio.outcome == 'success' || steps.chase.outcome == 'success')
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots" && (cp "$RUNNER_TEMP/studio-windows.png" "$RUNNER_TEMP/shots/" || true) && (cp "$RUNNER_TEMP/chase/chase.gif" "$RUNNER_TEMP/chase/chase-sheet.png" "$RUNNER_TEMP/chase.txt" "$RUNNER_TEMP/shots/" 2>/dev/null || true) && (cp chase.txt "$RUNNER_TEMP/shots/" 2>/dev/null || true) && cd "$RUNNER_TEMP/shots"
           git init -q -b studio-shots && git config user.name "github-actions[bot]" && git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -qm "Studio screenshot from ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio-shots
       - name: Remove the smoke test copy of the cat from the artifact
         shell: pwsh
-        run: Remove-Item smoke.txt -ErrorAction SilentlyContinue
+        run: Remove-Item smoke.txt, chase.txt -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: catpet
@@ -211,4 +238,50 @@ jobs:
         if: always()
         with:
           name: msi-test-logs
+          path: ${{ runner.temp }}/*.log
+
+  msi-upgrade-test:
+    # installs the public v2.9.2 .msi, then the new .msi over it (what auto-update does),
+    # and checks there is one Feline UI, on the new version, with the new cat and the service still there
+    needs: feline-ui
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-installer
+          path: out
+      - name: Install 2.9.2, upgrade to the new build, check, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $new = (Get-ChildItem out/*.msi | Select-Object -First 1).FullName
+          $old = "$env:RUNNER_TEMP\Feline-UI_2.9.2_x64.msi"
+          Invoke-WebRequest 'https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64.msi' -OutFile $old
+          $dir = Join-Path $env:ProgramFiles 'Feline UI'
+          function Entries { Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Feline UI*' } }
+          function Run($a, $log) { $p = Start-Process msiexec.exe -ArgumentList "$a /qn /norestart /l*v `"$env:RUNNER_TEMP\$log`"" -Wait -PassThru; Write-Host "$a -> exit $($p.ExitCode)"; if ($p.ExitCode -notin 0, 3010) { Get-Content "$env:RUNNER_TEMP\$log" -Tail 80; throw "msiexec failed: $a" } }
+          $bad = $false; function Fail($m) { Write-Host "::error::$m"; $script:bad = $true }
+
+          Run "/i `"$old`"" 'old.log'
+          $e = @(Entries); Write-Host "after 2.9.2: $($e.Count) entry, version $($e.DisplayVersion -join ',')"
+          if ($e.Count -ne 1 -or $e[0].DisplayVersion -notlike '2.9.2*') { Fail '2.9.2 did not install as expected' }
+          $oldCat = (Get-FileHash (Join-Path $dir 'catpet\CatPet.exe')).Hash
+
+          Run "/i `"$new`" AUTOLAUNCHAPP=0" 'upgrade.log'
+          $e = @(Entries); Write-Host "after upgrade: $($e.Count) entry, version $($e.DisplayVersion -join ',')"
+          if ($e.Count -ne 1) { Fail "expected one Feline UI in Installed apps, found $($e.Count)" }
+          if ($e[0].DisplayVersion -notlike '2.9.3*') { Fail "version after upgrade is $($e[0].DisplayVersion)" }
+          $newCat = (Get-FileHash (Join-Path $dir 'catpet\CatPet.exe')).Hash
+          if ($newCat -eq $oldCat) { Fail 'CatPet.exe was not replaced by the new one' } else { Write-Host 'OK   new cat installed' }
+          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'catpet\CatPet.exe', 'windows-theme\Feline.ps1', 'static') { if (-not (Test-Path (Join-Path $dir $f))) { Fail "missing after upgrade: $f" } }
+          if (Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue) { Write-Host 'OK   service task still registered' } else { Fail 'service task missing after upgrade' }
+
+          Run "/x `"$new`"" 'uninstall.log'
+          if (@(Entries).Count -ne 0) { Fail 'Feline UI still listed after uninstall' }
+          if ($bad) { throw 'MSI UPGRADE TEST FAILED' }
+          Write-Host 'MSI UPGRADE 2.9.2 -> NEW TEST OK'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: msi-upgrade-logs
           path: ${{ runner.temp }}/*.log

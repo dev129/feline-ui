@@ -105,18 +105,70 @@ namespace CatPet
             }
         }
 
+        /// Pip roams across the screen; every cat on that screen chases it off-stage, then trots back.
         public void StartChase()
         {
-            if (pip != null || cats.Count == 0) return;
+            if (pip != null) return;
+            var cat = cats.FirstOrDefault(c => !c.Leaving);
+            if (cat == null) return;
             activeForChase = 0; nextChase = Settings.ChaseMinutes * (0.7 + 0.6 * rnd.NextDouble());
-            var cat = cats[0];
             var wa = Screen.FromControl(cat).WorkingArea;
-            var (lo, hi) = cat.Strip(wa);
-            bool fromRight = cat.Left + cat.Width / 2 < (lo + hi) / 2;
-            pip = new MouseForm(wa, fromRight ? Math.Min(wa.Right - 1, hi) : Math.Max(wa.Left, lo - 36), fromRight, Settings.Scale);
+            var run = PipRun.Roam(wa.Left, wa.Right, Settings.Scale, rnd.Next(2) == 0, rnd);
+            pip = new MouseForm(wa, run, Settings.Scale);
             pip.Show();
-            foreach (var c in cats) c.StartHunt(pip);
+            foreach (var c in cats) if (!c.Leaving && Screen.FromControl(c).WorkingArea == wa) c.StartHunt(run, wa);
         }
+
+        /// "Send the cat away": Pip pops up next to the cat and both run off-stage. The cat doesn't come back.
+        public void SendAway(CatForm target)
+        {
+            if (target == null || target.Leaving) return;
+            var wa = Screen.FromControl(target).WorkingArea;
+            PipRun run;
+            if (pip != null && !pip.Gone && pip.Area == wa) run = pip.Run;
+            else
+            {
+                if (pip != null) { pip.Close(); pip.Dispose(); }
+                run = PipRun.Lure(wa.Left, wa.Right, Settings.Scale, target.Left + target.Width / 2.0, rnd);
+                pip = new MouseForm(wa, run, Settings.Scale);
+                pip.Show();
+            }
+            if (!target.StartHunt(run, wa, leave: true)) CatLeft(target);   // busy guarding a password box: just go
+            else SaveCats();
+        }
+
+        /// a cat that was sent away has left the screen
+        public void CatLeft(CatForm c)
+        {
+            cats.Remove(c); c.Close();
+            if (quitting) { if (cats.Count == 0) Quit(); }
+            else SaveCats();
+        }
+
+        bool quitting;
+        /// "Quit the cat": all cats chase Pip off-stage, then the app closes (cats are kept for next start).
+        void QuitWithChase()
+        {
+            if (quitting) return;
+            quitting = true;
+            var keep = Settings.Cats.ToList();
+            var first = cats.FirstOrDefault();
+            if (first == null || Quiet) { Quit(); return; }
+            var wa = Screen.FromControl(first).WorkingArea;
+            if (pip != null) { pip.Close(); pip.Dispose(); }
+            var run = PipRun.Lure(wa.Left, wa.Right, Settings.Scale, first.Left + first.Width / 2.0, rnd);
+            pip = new MouseForm(wa, run, Settings.Scale);
+            pip.Show();
+            foreach (var c in cats.ToArray()) if (!c.StartHunt(run, wa, leave: true)) CatLeft(c);
+            Settings.Cats = keep;
+            var safety = new Timer { Interval = 20000 };   // never hang on quit
+            safety.Tick += (s, e) => { safety.Stop(); Quit(); };
+            safety.Start();
+        }
+
+        /// for the CI chase demo
+        public IReadOnlyList<CatForm> CatList => cats;
+        public bool PipOut => pip != null;
 
         public void OpenGames()
         {
@@ -193,7 +245,7 @@ namespace CatPet
             if (save) SaveCats();
         }
 
-        void SaveCats() { Settings.Cats = cats.Select(c => c.Breed).ToList(); Settings.Save(); }
+        void SaveCats() { if (quitting) return; Settings.Cats = cats.Where(c => !c.Leaving).Select(c => c.Breed).ToList(); Settings.Save(); }
 
         // ---------- menu ----------
         public void ShowCatMenu(CatForm target, Point at)
@@ -266,13 +318,13 @@ namespace CatPet
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Meow", null, (s, e) => { foreach (var c in target != null ? new List<CatForm> { target } : cats) c.ForceState(CatState.Meow); });
             menu.Items.Add("Nap time", null, (s, e) => { foreach (var c in target != null ? new List<CatForm> { target } : cats) c.ForceState(CatState.Sleep); });
-            if (target != null && cats.Count > 1)
-                menu.Items.Add("Send this cat home", null, (s, e) => { cats.Remove(target); target.Close(); SaveCats(); });
+            if (target != null && cats.Count(c => !c.Leaving) > 1)
+                menu.Items.Add("Send this cat away (it chases Pip off)", null, (s, e) => SendAway(target));
             menu.Items.Add("Cat Windows look (Explorer, cursors, sign-in)…", null, (s, e) => OpenSettings(2));
             var auto = new ToolStripMenuItem("Start with Windows") { Checked = Autostart };
             auto.Click += (s, e) => Autostart = !Autostart;
             menu.Items.Add(auto);
-            menu.Items.Add("Quit the cat", null, (s, e) => Quit());
+            menu.Items.Add("Quit the cat (it chases Pip off)", null, (s, e) => QuitWithChase());
 
             menu.Closed += (s, e) => BeginInvokeDispose(menu);
             menu.Show(at);
@@ -379,8 +431,10 @@ namespace CatPet
             }
         }
 
+        bool quitDone;
         void Quit()
         {
+            if (quitDone) return; quitDone = true;
             timer.Stop(); slow.Stop();
             pip?.Close(); games?.Close(); dialog?.Close(); studio?.Close();
             Settings.Save();

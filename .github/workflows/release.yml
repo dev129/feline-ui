@@ -52,6 +52,11 @@ jobs:
 
           Windows may say "Windows protected your PC" because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
 
+          ### New in 2.9.3
+          - Pip the mouse now really gets chased: Pip roams across the screen, stops to sniff, doubles back, and your cat runs after it until both dash off the edge of the screen. A few seconds later your cat trots back in
+          - "Send this cat away" and "Quit the cat": Pip pops up, and the cat chases it off-stage instead of just vanishing
+          - 2.9.2 updates to this by itself (tested: 2.9.2 installed, then this version installed over it)
+
           ### New in 2.9.2
           - Updates itself from now on: checks these releases, verifies the download against SHA256.txt, installs while you're away (Windows asks once). If you have 2.9.1, install this one by hand once
           - Click the cat and it meows back (real recording); no more falling asleep on click

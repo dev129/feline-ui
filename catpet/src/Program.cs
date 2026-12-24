@@ -12,7 +12,8 @@ namespace CatPet
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest.Run();
             if (args.Length > 1 && args[0] == "--preview") return Preview.Run(args[1]);
             if (args.Length > 1 && args[0] == "--studio-json") { System.IO.File.WriteAllText(args[1], StudioData.InitJson(new Settings(), StudioData.WallpaperDir())); return 0; }   // for the Studio preview render
-            if (args.Length > 1 && args[0] == "--studio-smoke") return StudioSmoke(args[1]);   // CI: opens Feline Studio for real, saves a screenshot
+            if (args.Length > 1 && args[0] == "--studio-smoke") return StudioSmoke(args[1]);
+            if (args.Length > 1 && args[0] == "--chase-demo") return ChaseDemo(args[1]);   // CI: real windows, Pip chase + send away, saves frames   // CI: opens Feline Studio for real, saves a screenshot
             using (var mutex = new Mutex(true, @"Local\FelineUI.Cat", out bool first))
             {
                 if (!first) return 0;   // one buddy at a time
@@ -54,6 +55,53 @@ namespace CatPet
             timeout.Start();
             studio.TopMost = true;
             studio.Show();
+            Application.Run(mgr);
+            return code;
+        }
+
+        /// Runs the real cat and Pip windows: a normal chase, then "send the cat away". Saves screen frames of the bottom strip.
+        static int ChaseDemo(string dir)
+        {
+            Application.EnableVisualStyles();
+            System.IO.Directory.CreateDirectory(dir);
+            Settings.Folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "feline-chase-demo");
+            if (System.IO.Directory.Exists(Settings.Folder)) System.IO.Directory.Delete(Settings.Folder, true);
+            var mgr = new PetManager();
+            mgr.Settings.Sound = false;
+            var seen = new System.Collections.Generic.List<string>();
+            int code = 1, ms = 0, shot = 0, phase = 0, phaseAt = 0;
+            var wa = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            int stripH = 160;
+            var t = new System.Windows.Forms.Timer { Interval = 100 };
+            t.Tick += (s, e) =>
+            {
+                ms += 100;
+                var cat = mgr.CatList.Count > 0 ? mgr.CatList[0] : null;
+                string st = cat == null ? "none" : cat.State.ToString();
+                if (seen.Count == 0 || seen[seen.Count - 1] != st) { seen.Add(st); Console.WriteLine($"{ms / 1000.0,6:0.0}s cat={st} pip={(mgr.PipOut ? "on" : "off")}"); }
+                if (ms % 300 == 0 && shot < 220)
+                {
+                    using (var bmp = new System.Drawing.Bitmap(wa.Width, stripH))
+                    {
+                        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(new System.Drawing.Point(wa.Left, wa.Bottom - stripH - (wa.Height - System.Windows.Forms.Screen.PrimaryScreen.WorkingArea.Height)), System.Drawing.Point.Empty, bmp.Size);
+                        bmp.Save(System.IO.Path.Combine(dir, $"f{shot++:000}-{phase}.png"), System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                }
+                if (phase == 0 && ms >= 2500) { mgr.StartChase(); phase = 1; phaseAt = ms; Console.WriteLine("-> Pip roams"); }
+                else if (phase == 1 && cat != null && cat.State == CatState.Sit && seen.Contains("Return") && ms - phaseAt > 3000) { mgr.SendAway(cat); phase = 2; phaseAt = ms; Console.WriteLine("-> send the cat away"); }
+                else if (phase == 2 && mgr.CatList.Count == 0) { phase = 3; phaseAt = ms; }
+                else if (phase == 3 && ms - phaseAt > 1500) { code = 0; Finish(); }
+                if (ms > 75000) { Console.WriteLine("CHASE DEMO: timed out"); Finish(); }
+                void Finish()
+                {
+                    t.Stop();
+                    bool ok = code == 0 && seen.Contains("Hunt") && seen.Contains("Away") && seen.Contains("Return");
+                    Console.WriteLine(ok ? $"CHASE DEMO OK: {string.Join(" > ", seen)}" : $"CHASE DEMO FAILED: {string.Join(" > ", seen)}");
+                    code = ok ? 0 : 1;
+                    Application.Exit();
+                }
+            };
+            t.Start();
             Application.Run(mgr);
             return code;
         }

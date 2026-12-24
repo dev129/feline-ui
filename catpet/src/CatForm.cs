@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace CatPet
 {
-    enum CatState { Sit, Walk, Run, Sleep, Meow, Held, Fall, Type, Cover, Alert, Eat, Groom, Hunt }
+    enum CatState { Sit, Walk, Run, Sleep, Meow, Held, Fall, Type, Cover, Alert, Eat, Groom, Hunt, Away, Return }
 
     /// One cat window. Behaviour from CatPet 1.0 plus v2 reactions (typing, nap, privacy, alerts).
     class CatForm : Form
@@ -109,7 +109,9 @@ namespace CatPet
         double HomeTarget(Rectangle wa) { var (lo, hi) = Strip(wa); return lo + Width / 2 + rng.NextDouble() * Math.Max(1, hi - lo - Width); }
 
         // ---------- v3: living cat ----------
-        Want want; int eatTicks; MouseForm prey; double strokeDist; int strokeTick;
+        Want want; int eatTicks; PipRun prey; Rectangle huntArea; bool leaving; int awayEdge; double strokeDist; int strokeTick;
+        public bool Leaving => leaving;
+        bool OnChase => State == CatState.Hunt || State == CatState.Away || State == CatState.Return;
         public Want Showing => want;
         public void Ask(Want w)
         {
@@ -123,10 +125,15 @@ namespace CatPet
         }
         public void ClearWant() { want = Want.None; }
         public void Sulk() { want = Want.None; Say("hmph", 40); Go(CatState.Sleep, 30 * 60); }
-        public void StartHunt(MouseForm m)
+        /// Pip showed up: drop everything (except covering a password box or an alert) and chase it.
+        /// leave = "send the cat away": the cat chases Pip off-stage and doesn't come back.
+        public bool StartHunt(PipRun run, Rectangle area, bool leave = false)
         {
-            if (dragging || State == CatState.Cover || State == CatState.Alert || State == CatState.Type) return;
-            prey = m; idleNap = false; Say("!", 20); Go(CatState.Hunt, 30 * 20);
+            if (dragging || State == CatState.Cover || State == CatState.Alert) return false;
+            if (OnChase && !leave) return false;
+            prey = run; huntArea = area; leaving |= leave; idleNap = false; want = Want.None;
+            Say(leave ? "!!" : "!", 20); Go(CatState.Hunt, 30 * 40);
+            return true;
         }
         void Feed()
         {
@@ -176,7 +183,7 @@ namespace CatPet
         // ---------- behaviour ----------
         public void Step(Point mouse, bool mouseActive)
         {
-            var wa = Area;
+            var wa = OnChase ? huntArea : Area;
             animTick++;
             if (bubbleTicks > 0 && --bubbleTicks == 0) bubble = null;
 
@@ -189,7 +196,7 @@ namespace CatPet
             }
 
             // v2: privacy beats everything, then nap, then typing
-            if (Grounded && State != CatState.Alert && State != CatState.Eat && State != CatState.Hunt)
+            if (Grounded && State != CatState.Alert && State != CatState.Eat && !OnChase)
             {
                 if (mgr.PasswordFocused) { if (State != CatState.Cover) { Go(CatState.Cover, 0); bubble = null; } }
                 else if (State == CatState.Cover) Go(CatState.Sit, 30);
@@ -206,7 +213,7 @@ namespace CatPet
             // follow the pointer anywhere on the cat's screen (it runs along the bottom to the pointer's x)
             bool mouseNear = mouse.X >= wa.Left && mouse.X <= wa.Right && mouse.Y >= wa.Top && mouse.Y < wa.Bottom + 60 * s;
             bool chaseNow = mgr.Settings.Chase && mouseActive && mouseNear && mouse.X >= wa.Left && mouse.X <= wa.Right
-                            && State != CatState.Type && State != CatState.Cover && State != CatState.Alert && State != CatState.Hunt
+                            && State != CatState.Type && State != CatState.Cover && State != CatState.Alert && !OnChase
                             && State != CatState.Eat && !idleNap && want == Want.None;
 
             switch (State)
@@ -242,21 +249,45 @@ namespace CatPet
                     break;
 
                 case CatState.Hunt:
-                    y = Ground;
-                    if (prey == null || prey.Gone) { prey = null; Go(CatState.Sit, 60); Say(rng.Next(2) == 0 ? "next time!" : "hmm", 40); break; }
+                    y = wa.Bottom - Height;
+                    if (prey == null) { Go(CatState.Sit, 60); break; }
                     {
-                        double d = prey.CenterX - CenterX;
-                        facing = d >= 0 ? 0 : 1;
-                        double sp = 2.4 * s;
-                        if (Math.Abs(d) < 6 * s)
+                        double before = x;
+                        bool off = Hunt.Step(ref x, Width, prey, wa.Left, wa.Right, s, out bool close);
+                        if (close && prey.Sniffing && bubbleTicks == 0) Say(rng.Next(2) == 0 ? "so close!" : "!!", 25);
+                        if (x != before) facing = x > before ? 0 : 1;
+                        if (off || --stateTicks <= 0)
                         {
-                            if (rng.NextDouble() < 0.5) { prey.Catch(); prey = null; Go(CatState.Sit, 90); Say("Got it!", 50); if (mgr.Settings.Sound) Sprites.Play("chirp"); }
-                            else { Say("so close!", 40); x -= Math.Sign(d) * 10 * s; }
+                            awayEdge = prey.ExitEdge; prey = null; bubble = null;
+                            Hide();
+                            Go(CatState.Away, leaving ? 30 : 30 * (3 + rng.Next(4)));
                         }
-                        else x += Math.Sign(d) * sp;
-                        if (--stateTicks <= 0) { prey = null; Go(CatState.Sit, 60); }
                     }
                     frame = (Fr)((int)Fr.Run0 + (animTick / 3) % 4);
+                    break;
+
+                case CatState.Away:   // off-stage after the chase
+                    if (--stateTicks > 0) break;
+                    if (leaving) { mgr.CatLeft(this); return; }
+                    x = awayEdge < 0 ? wa.Left - Width : wa.Right;
+                    y = wa.Bottom - Height;
+                    targetX = HomeTarget(wa);
+                    Place(); Show();
+                    Go(CatState.Return, 30 * 30);
+                    Say(rng.Next(3) == 0 ? "Got it! :3" : rng.Next(2) == 0 ? "next time!" : "it got away", 50);
+                    if (rng.Next(3) == 0 && mgr.Settings.Sound && !mgr.Quiet) Sprites.Play("chirp");
+                    break;
+
+                case CatState.Return:  // trots back in from the edge it left by
+                    y = wa.Bottom - Height;
+                    {
+                        double d = targetX - CenterX;
+                        facing = d >= 0 ? 0 : 1;
+                        double sp = 1.1 * s;
+                        if (Math.Abs(d) <= sp || --stateTicks <= 0) { x = Math.Max(wa.Left, Math.Min(wa.Right - Width, x)); Go(CatState.Sit, 60 + rng.Next(90)); }
+                        else x += Math.Sign(d) * sp;
+                    }
+                    frame = (Fr)((int)Fr.Walk0 + (animTick / 4) % 4);
                     break;
 
                 case CatState.Sleep:
@@ -332,7 +363,8 @@ namespace CatPet
                     break;
             }
 
-            x = Math.Max(wa.Left, Math.Min(wa.Right - Width, x));
+            if (State == CatState.Away) return;
+            if (!OnChase) x = Math.Max(wa.Left, Math.Min(wa.Right - Width, x));
             Render();
         }
 
@@ -389,6 +421,7 @@ namespace CatPet
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            if (leaving) return;
             if (e.Button == MouseButtons.Left)
             {
                 pressed = true; dragging = false;

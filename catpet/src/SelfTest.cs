@@ -84,6 +84,58 @@ namespace CatPet
             for (int i = 0; i < 20 * 60; i++) off.Tick(1, 1, false);
             Check(!any, "needs off -> never asks");
 
+            // ---- Pip chase (headless: same numbers the windows use) ----
+            foreach (var screenW in new[] { 1366, 1920, 3840 })
+                foreach (var fromRight in new[] { false, true })
+                    Try($"Pip chase {screenW}px from {(fromRight ? "right" : "left")}: Pip roams, cat chases, both leave by the same edge", () =>
+                    {
+                        int sc = screenW >= 3840 ? 4 : 3; double catW = Sprites.W * sc;
+                        var rr = new Random(7 + screenW);
+                        double catX = screenW - catW - 60;                 // cat at home, bottom right
+                        var run = PipRun.Roam(0, screenW, sc, fromRight, rr);
+                        int t = 0, catOffAt = -1, pipGoneAt = -1, closeTicks = 0, startledOnce = 0; double maxGap = 0;
+                        bool catLeftOtherEdge = false;
+                        while (t < 30 * 60 && catOffAt < 0)
+                        {
+                            t++;
+                            bool wasSniff = run.Sniffing;
+                            run.Step();
+                            if (run.Gone && pipGoneAt < 0) pipGoneAt = t;
+                            bool off = Hunt.Step(ref catX, catW, run, 0, screenW, sc, out bool close);
+                            if (close) closeTicks++;
+                            if (wasSniff && !run.Sniffing && close) startledOnce++;
+                            if (closeTicks > 0 && !run.Gone && run.CenterX > 0 && run.CenterX < screenW) maxGap = Math.Max(maxGap, Math.Abs(run.CenterX - (catX + catW / 2)));
+                            if (off) catOffAt = t;
+                            if ((run.ExitEdge > 0 && catX + catW < -catW) || (run.ExitEdge < 0 && catX > screenW + catW)) catLeftOtherEdge = true;
+                        }
+                        double secs = t / 30.0;
+                        if (run.Turns < 2) throw new Exception($"Pip only turned {run.Turns} times (should roam back and forth)");
+                        if (pipGoneAt < 0) throw new Exception("Pip never left the screen");
+                        if (catOffAt < 0) throw new Exception("the cat never left the screen after Pip");
+                        if (catLeftOtherEdge) throw new Exception("the cat left by the wrong edge");
+                        if (catOffAt - pipGoneAt > 30 * 8) throw new Exception($"the cat took {(catOffAt - pipGoneAt) / 30.0:0.0}s to follow Pip out");
+                        if (secs < 5 || secs > 40) throw new Exception($"chase took {secs:0.0}s (want 5-40 s)");
+                        if (closeTicks == 0) throw new Exception("the cat never got close to Pip");
+                        if (maxGap > screenW * 0.5) throw new Exception($"after catching up, the cat fell {maxGap:0} px behind");
+                        Console.WriteLine($"     chase {secs:0.0}s, Pip turned {run.Turns}x, cat close for {closeTicks / 30.0:0.0}s, max gap after catching up {maxGap:0}px");
+                    });
+            Try("Send the cat away: Pip pops up next to the cat and both run off the nearest edge", () =>
+            {
+                foreach (var catCx0 in new[] { 300.0, 1650.0 })
+                {
+                    int sc = 3; double catW = Sprites.W * sc, catX = catCx0 - catW / 2;
+                    var run = PipRun.Lure(0, 1920, sc, catCx0, new Random(3));
+                    int want = catCx0 < 960 ? -1 : 1;
+                    if (run.ExitEdge != want) throw new Exception($"Pip runs to edge {run.ExitEdge}, nearest is {want}");
+                    if (Math.Abs(run.CenterX - catCx0) > 60 * sc) throw new Exception("Pip did not appear next to the cat");
+                    int t = 0; bool off = false;
+                    while (t < 30 * 20 && !off) { t++; run.Step(); off = Hunt.Step(ref catX, catW, run, 0, 1920, sc, out _); }
+                    if (!off) throw new Exception("the cat did not leave within 20 s");
+                    if (t > 30 * 12) throw new Exception($"leaving took {t / 30.0:0.0}s (want under 12 s)");
+                    Console.WriteLine($"     cat at {catCx0:0}: both gone in {t / 30.0:0.0}s");
+                }
+            });
+
             // ---- v3: games (headless) ----
             var frames3 = Sprites.Get(Sprites.Breeds[0].Name, 3);
             Try("Laser Dot plays 30 s", () =>

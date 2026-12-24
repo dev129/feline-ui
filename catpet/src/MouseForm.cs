@@ -4,43 +4,39 @@ using System.Windows.Forms;
 
 namespace CatPet
 {
-    /// Pip the mouse: runs along the ground strip; the cat chases it. Original character.
+    /// Pip the mouse: roams along the bottom of the screen and the cat chases it off-stage. Original character.
     class MouseForm : Form
     {
         static readonly Color Key = Color.FromArgb(255, 0, 255);
-        readonly int s; readonly bool left; double x; readonly double speed; int tick;
-        public bool Caught { get; private set; }
-        public bool Gone { get; private set; }
-        public double CenterX => x + Width / 2.0;
+        readonly int s; int tick;
+        public PipRun Run { get; }
+        public Rectangle Area { get; }
+        public bool Gone => Run.Gone;
+        public double CenterX => Run.CenterX;
 
-        public MouseForm(Rectangle area, double startX, bool runLeft, int scale)
+        public MouseForm(Rectangle area, PipRun run, int scale)
         {
-            s = Math.Max(2, scale); left = runLeft; x = startX; speed = (runLeft ? -1 : 1) * 2.6 * s;
+            s = Math.Max(2, scale); Run = run; Area = area;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
             BackColor = Key; TransparencyKey = Key; DoubleBuffered = true; Text = "Pip";
             ClientSize = new Size(12 * s, 8 * s);
-            Location = new Point((int)x, area.Bottom - Height);
-            Area = area;
+            Location = new Point((int)run.X, area.Bottom - Height);
         }
-        Rectangle Area;
         protected override bool ShowWithoutActivation => true;
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80 | 0x08000000 | 0x20; return cp; } } // toolwindow, noactivate, click-through
 
-        /// returns false when the mouse has left the area
+        /// returns false when Pip has left the screen
         public bool Step()
         {
-            if (Gone) return false;
             tick++;
-            x += speed * (tick % 40 < 30 ? 1 : 0.4);
-            Location = new Point((int)x, Area.Bottom - Height);
+            bool alive = Run.Step();
+            var p = new Point((int)Run.X, Area.Bottom - Height);
+            if (Location != p) Location = p;
             if (tick % 4 == 0) Invalidate();
-            if (x < Area.Left - Width || x > Area.Right) { Gone = true; return false; }
-            return true;
+            return alive;
         }
 
-        public void Catch() { Caught = true; Gone = true; }
-
         protected override void OnPaintBackground(PaintEventArgs e) => e.Graphics.Clear(Key);
-        protected override void OnPaint(PaintEventArgs e) => Overlays.Mouse(e.Graphics, 0, 0, s, left, (tick / 4) % 2);
+        protected override void OnPaint(PaintEventArgs e) => Overlays.Mouse(e.Graphics, 0, 0, s, Run.Left, Run.Sniffing ? 0 : (tick / 4) % 2);
     }
 }
