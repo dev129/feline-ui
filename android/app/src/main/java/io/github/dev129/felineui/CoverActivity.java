@@ -24,6 +24,8 @@ import android.widget.Toast;
  */
 public class CoverActivity extends Activity {
     static final String EXTRA_CHARGING = "charging";
+    /** The cover is on screen: the floating cat steps aside so it doesn't sit on top of it. */
+    static volatile boolean showing;
     private boolean chargingMode;
     private CoverView view;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -94,6 +96,10 @@ public class CoverActivity extends Activity {
         }
         super.onBackPressed();
     }
+
+    @Override protected void onResume() { super.onResume(); showing = true; }
+
+    @Override protected void onPause() { showing = false; super.onPause(); }
 
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);

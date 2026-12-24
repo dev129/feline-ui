@@ -125,7 +125,7 @@ final class CoverRenderer {
         cat.y = h * 0.52f + oy - cat.h / 2f;
         cat.draw(c, frames, now);
         boolean milk = (System.currentTimeMillis() / 180000) % 2 == 1;   // kibble, then milk, every 3 minutes
-        if (eat) drawBowl(c, cx + cat.w * 0.02f, cat.y + cat.h * 0.70f, bw, bh, milk, now);
+        if (eat) drawBowl(c, cx + cat.w * 0.02f, cat.y + cat.h * (smooth != null ? 0.70f : 0.76f), bw, bh, milk, now);
 
         // energy bar = battery
         float ew = Math.min(w, h) * 0.62f, eh = Math.max(10, Math.min(w, h) * 0.028f), ex = cx - ew / 2f, ey = h * 0.78f + oy;

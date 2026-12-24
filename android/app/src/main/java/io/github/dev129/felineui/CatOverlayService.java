@@ -194,6 +194,8 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
             lastHungrySound = now;
             Sfx.hungry(this);
         }
+        int vis = CoverActivity.showing ? View.INVISIBLE : View.VISIBLE;
+        if (view.getVisibility() != vis) view.setVisibility(vis);
         move();
         view.invalidate();
         if (now % 5000 < cat.frameDelay()) updateNote();
