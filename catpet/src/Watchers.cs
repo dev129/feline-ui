@@ -77,7 +77,15 @@ namespace CatPet
     {
         const int HSHELL_FLASH = 0x8006;
         readonly uint shellMsg;
-        readonly Timer uacTimer = new Timer { Interval = 500 };
+        // UAC shows on the secure desktop: one Windows event per desktop switch, no polling
+        delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+        const uint EVENT_SYSTEM_DESKTOPSWITCH = 0x0020, WINEVENT_OUTOFCONTEXT = 0;
+        readonly WinEventProc desktopProc;   // kept alive for the hook
+        IntPtr desktopHook;
+        readonly Timer uacTimer = new Timer { Interval = 400 };   // short re-checks only right after a switch
+        int uacChecks;
         bool uacWasUp;
         readonly System.Collections.Generic.Dictionary<IntPtr, int> lastFlash = new System.Collections.Generic.Dictionary<IntPtr, int>();
         readonly int ownPid = Process.GetCurrentProcess().Id;
@@ -95,8 +103,10 @@ namespace CatPet
                 try { up = Process.GetProcessesByName("consent").Length > 0; } catch { up = false; }
                 if (up && !uacWasUp) Uac?.Invoke();
                 uacWasUp = up;
+                if (--uacChecks <= 0) uacTimer.Stop();
             };
-            uacTimer.Start();
+            desktopProc = (h, ev, hwnd, o, c, t, tm) => { uacChecks = 5; uacTimer.Stop(); uacTimer.Start(); };
+            desktopHook = SetWinEventHook(EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_DESKTOPSWITCH, IntPtr.Zero, desktopProc, 0, 0, WINEVENT_OUTOFCONTEXT);
         }
 
         protected override void WndProc(ref Message m)
@@ -123,6 +133,6 @@ namespace CatPet
             try { return Native.SHQueryUserNotificationState(out int st) == 0 && st != 5 && st != 1; } catch { return false; }
         }
 
-        public void Dispose() { uacTimer.Dispose(); try { Native.DeregisterShellHookWindow(Handle); } catch { } DestroyHandle(); }
+        public void Dispose() { uacTimer.Dispose(); if (desktopHook != IntPtr.Zero) UnhookWinEvent(desktopHook); try { Native.DeregisterShellHookWindow(Handle); } catch { } DestroyHandle(); }
     }
 }

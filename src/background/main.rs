@@ -166,7 +166,7 @@ async fn setup(app_handle: &tauri::AppHandle<tauri::Wry>) -> Result<()> {
 
     warn_if_elevated(app_handle);
     telemetry::start_telemetry();
-    utils::catpet::launch_catpet();
+    utils::catpet::launch_catpet_when_calm();
     utils::feline::start();
     backups::infrastructure::start_backup_sync();
     Ok(())

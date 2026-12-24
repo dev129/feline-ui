@@ -2,7 +2,7 @@
   background-color: light-dark(rgb(255 244 230 / var(--feline-alpha)), rgb(30 27 58 / var(--feline-alpha)));
   background-image: var(--feline-sheen);
   box-shadow: var(--feline-edge);
-  backdrop-filter: blur(var(--feline-blur)) saturate(150%);
+  backdrop-filter: var(--feline-backdrop, blur(var(--feline-blur)) saturate(150%));
   border: 1.5px solid light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.14));
   outline: 1px solid rgb(242 140 56 / 0.35);
   overflow: visible;

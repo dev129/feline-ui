@@ -34,6 +34,7 @@ namespace CatPet
         public string Snow = "light";              // off | light | more (Christmas wallpapers)
         public bool Magnify = true;                // dock icons grow under the pointer
         public string OwnWallpaper = "";           // copy of the user's photo/video in %APPDATA%\FelineUI\my-wallpaper
+        public string Lite = "auto";               // auto | on | off  (Lite mode: still wallpaper, no blur; auto = on with 8 GB RAM or less)
 
         public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FelineUI");
         static string OldFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CatOS");
@@ -95,6 +96,7 @@ namespace CatPet
                         case "snow": s.Snow = v == "off" || v == "more" ? v : "light"; break;
                         case "magnify": s.Magnify = v == "1"; break;
                         case "ownwallpaper": s.OwnWallpaper = v; break;
+                        case "lite": s.Lite = v == "on" || v == "off" ? v : "auto"; break;
                     }
                 }
                 if (s.Cats.Count == 0) s.Cats.Add("Orange Tabby");
@@ -138,6 +140,7 @@ namespace CatPet
                 sb.AppendLine("walllight=" + WallLight); sb.AppendLine("walldark=" + WallDark);
                 sb.AppendLine("snow=" + Snow); sb.AppendLine("magnify=" + B(Magnify));
                 sb.AppendLine("ownwallpaper=" + OwnWallpaper);
+                sb.AppendLine("lite=" + Lite);
                 return sb.ToString();
             }
         }
@@ -161,6 +164,7 @@ namespace CatPet
                    $"  \"baseDark\": \"{Esc(WallDark)}\",\n" +
                    $"  \"snow\": \"{Snow}\",\n" +
                    $"  \"magnify\": {(Magnify ? "true" : "false")},\n" +
+                   $"  \"lite\": \"{Lite}\",\n" +
                    $"  \"ownWallpaper\": \"{Esc(OwnWallpaper)}\"\n" +
                    "}\n";
         }

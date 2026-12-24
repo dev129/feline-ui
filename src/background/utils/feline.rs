@@ -44,6 +44,12 @@ pub struct Bridge {
     pub magnify: bool,
     /// Feline Studio: the user's own photo or video (a copy in %APPDATA%\FelineUI\my-wallpaper)
     pub own_wallpaper: String,
+    /// Lite mode: "auto" (on for PCs with 8 GB RAM or less), "on" or "off". Lite = still Windows
+    /// wallpaper instead of the animated web one, no blur behind panels.
+    pub lite: String,
+    /// worked out from `lite` and the PC when applying, never read from the file
+    #[serde(skip)]
+    pub lite_active: bool,
 }
 
 impl Default for Bridge {
@@ -62,6 +68,8 @@ impl Default for Bridge {
             snow: "light".into(),
             magnify: true,
             own_wallpaper: String::new(),
+            lite: "auto".into(),
+            lite_active: false,
         }
     }
 }
@@ -97,6 +105,30 @@ pub fn pick_wallpaper(b: &Bridge, system_light: bool) -> String {
     if w.starts_with('@') { w.clone() } else if light { "@catos/wallpaper-day".into() } else { "@catos/wallpaper-night".into() }
 }
 
+/// Pure part, unit-tested: is Lite mode on, given the setting and the PC's RAM in GB.
+pub fn lite_on(setting: &str, ram_gb: f64) -> bool {
+    match setting {
+        "on" => true,
+        "off" => false,
+        _ => ram_gb > 0.0 && ram_gb <= 8.5,
+    }
+}
+
+/// Pure part, unit-tested: the still picture (in static/feline-lite) for a wallpaper id.
+pub fn lite_image_for(wallpaper_id: &str) -> &'static str {
+    let id = wallpaper_id.trim_end_matches("-nosnow").trim_end_matches("-moresnow");
+    match id {
+        "@catos/wallpaper-christmas-day" => "christmas-day.jpg",
+        "@catos/wallpaper-christmas-night" => "christmas-night.jpg",
+        "@catos/wallpaper-night" => "night.jpg",
+        "@catos/wallpaper-sunset" => "sunset.jpg",
+        "@catos/wallpaper-rainy" => "rainy.jpg",
+        _ => "day.jpg",
+    }
+}
+
+const BACKDROP_FULL: &str = "blur(var(--feline-blur)) saturate(150%)";
+
 /// Applies glass + wallpaper to the settings. Returns true if anything changed.
 pub fn apply_to_settings(settings: &mut Settings, b: &Bridge, system_light: bool) -> bool {
     let mut changed = false;
@@ -111,7 +143,23 @@ pub fn apply_to_settings(settings: &mut Settings, b: &Bridge, system_light: bool
         .unwrap_or_else(|| serde_json::json!({}));
     let magnify = if b.magnify { "1" } else { "0" }.to_string();
     let mut vars_changed = false;
-    for (name, value) in [("--feline-glass", glass), ("--feline-magnify", magnify)] {
+    let backdrop = if b.lite_active { "none" } else { BACKDROP_FULL }.to_string();
+    let lite_flag = if b.lite_active { "1" } else { "0" }.to_string();
+    // Lite mode turns the web wallpaper off; when Lite ends, turn it back on only if Lite turned it off
+    let was_lite = vars.get("--feline-lite").and_then(|v| v.as_str()) == Some("1");
+    if b.lite_active && settings.by_widget.wall.enabled {
+        settings.by_widget.wall.enabled = false;
+        changed = true;
+    } else if !b.lite_active && was_lite && !settings.by_widget.wall.enabled {
+        settings.by_widget.wall.enabled = true;
+        changed = true;
+    }
+    for (name, value) in [
+        ("--feline-glass", glass),
+        ("--feline-magnify", magnify),
+        ("--feline-backdrop", backdrop),
+        ("--feline-lite", lite_flag),
+    ] {
         if vars.get(name).and_then(|v| v.as_str()) != Some(value.as_str()) {
             vars[name] = serde_json::Value::String(value);
             vars_changed = true;
@@ -251,7 +299,8 @@ fn own_wallpaper_id(path: &str) -> Option<String> {
 fn apply_now(force: bool) {
     let raw = read_bridge();
     let own = own_wallpaper_id(&raw.own_wallpaper);
-    let b = effective_bridge_with(raw, local_date(), own.as_deref());
+    let mut b = effective_bridge_with(raw, local_date(), own.as_deref());
+    b.lite_active = lite_on(&b.lite, ram_gb());
     let light = windows_uses_light_theme();
     {
         let mut last = LAST.lock().unwrap();
@@ -261,7 +310,102 @@ fn apply_now(force: bool) {
         *last = Some((b.clone(), light));
     }
     feline_update_settings(|s| apply_to_settings(s, &b, light));
-    apply_real_blur(b.real_blur);
+    apply_real_blur(b.real_blur && !b.lite_active);
+    apply_lite_wallpaper(&b, light);
+}
+
+fn ram_gb() -> f64 {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut m = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    unsafe {
+        if GlobalMemoryStatusEx(&mut m).is_ok() {
+            m.ullTotalPhys as f64 / (1024.0 * 1024.0 * 1024.0)
+        } else {
+            0.0
+        }
+    }
+}
+
+fn lite_backup_path() -> Option<PathBuf> {
+    bridge_path().map(|p| p.with_file_name("lite-wallpaper-backup.txt"))
+}
+
+fn windows_wallpaper() -> Option<String> {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_GETDESKWALLPAPER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+    };
+    let mut buf = [0u16; 1024];
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETDESKWALLPAPER,
+            buf.len() as u32,
+            Some(buf.as_mut_ptr() as *mut _),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .ok()?;
+    }
+    let len = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+    Some(String::from_utf16_lossy(&buf[..len]))
+}
+
+fn set_windows_wallpaper(path: &str) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_SETDESKWALLPAPER, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SystemParametersInfoW,
+    };
+    let mut wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    let r = unsafe {
+        SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            Some(wide.as_mut_ptr() as *mut _),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        )
+    };
+    if let Err(err) = r {
+        log::warn!("Lite mode: could not set the Windows wallpaper: {err:?}");
+    }
+}
+
+static LITE_WALL: Mutex<Option<String>> = Mutex::new(None);
+
+/// Lite mode: a still cat picture as the normal Windows wallpaper (the web wallpaper is off).
+/// The user's own Windows wallpaper is saved once and put back when Lite mode ends.
+fn apply_lite_wallpaper(b: &Bridge, system_light: bool) {
+    let Some(backup) = lite_backup_path() else { return };
+    if !b.lite_active {
+        if backup.exists() {
+            if let Ok(old) = std::fs::read_to_string(&backup) {
+                set_windows_wallpaper(old.trim());
+            }
+            let _ = std::fs::remove_file(&backup);
+        }
+        *LITE_WALL.lock().unwrap() = None;
+        return;
+    }
+    let Ok(dir) = get_app_handle().path().resource_dir() else { return };
+    let img = dir
+        .join("static")
+        .join("feline-lite")
+        .join(lite_image_for(&pick_wallpaper(b, system_light)));
+    if !img.exists() {
+        return;
+    }
+    let img = img.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    let mut last = LITE_WALL.lock().unwrap();
+    if last.as_deref() == Some(img.as_str()) {
+        return;
+    }
+    if !backup.exists() {
+        let current = windows_wallpaper().unwrap_or_default();
+        if !current.contains("feline-lite") {
+            let _ = std::fs::write(&backup, current);
+        }
+    }
+    set_windows_wallpaper(&img);
+    *last = Some(img);
 }
 
 fn is_win11() -> bool {
@@ -408,8 +552,9 @@ pub fn expected_sha256(sums: &str, name: &str) -> Option<String> {
 }
 
 async fn auto_update_loop() {
-    // first check a few minutes after start, then every 6 hours
-    tokio::time::sleep(Duration::from_secs(3 * 60)).await;
+    // then every 6 hours
+    // first check 10 minutes after start, so it never competes with signing in
+    tokio::time::sleep(Duration::from_secs(10 * 60)).await;
     loop {
         if read_bridge().auto_update {
             match super::updater::feline_release_update().await {
@@ -457,6 +602,37 @@ pub fn start() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lite_mode_rules() {
+        assert!(lite_on("auto", 7.9));
+        assert!(lite_on("auto", 8.0));
+        assert!(!lite_on("auto", 16.0));
+        assert!(!lite_on("auto", 0.0), "unknown RAM: stay normal");
+        assert!(lite_on("on", 32.0));
+        assert!(!lite_on("off", 4.0));
+        assert_eq!(lite_image_for("@catos/wallpaper-christmas-night-moresnow"), "christmas-night.jpg");
+        assert_eq!(lite_image_for("@catos/wallpaper-christmas-day-nosnow"), "christmas-day.jpg");
+        assert_eq!(lite_image_for("@catos/wallpaper-night"), "night.jpg");
+        assert_eq!(lite_image_for("@user/my-photo"), "day.jpg");
+    }
+
+    #[test]
+    fn lite_turns_web_wallpaper_off_and_back() {
+        let mut s = Settings::default();
+        s.by_widget.wall.enabled = true;
+        let mut b = Bridge::default();
+        b.lite_active = true;
+        assert!(apply_to_settings(&mut s, &b, true));
+        assert!(!s.by_widget.wall.enabled, "lite: web wallpaper off");
+        b.lite_active = false;
+        assert!(apply_to_settings(&mut s, &b, true));
+        assert!(s.by_widget.wall.enabled, "lite ended: back on");
+        // the user turned the wallpaper off themselves: leaving normal mode alone keeps it off
+        s.by_widget.wall.enabled = false;
+        apply_to_settings(&mut s, &b, true);
+        assert!(!s.by_widget.wall.enabled);
+    }
 
     #[test]
     fn picks_light_dark_and_occasions() {

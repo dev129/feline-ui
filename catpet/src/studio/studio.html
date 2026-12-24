@@ -241,7 +241,10 @@ const panels = {
     const d = el("<div></div>");
     d.append(el("<h3>Animations</h3>"), el("<div>Snowfall on the Christmas wallpapers</div>"),
       seg([["off", "Off"], ["light", "Light"], ["more", "More"]], S.snow || "light", v => { set("snow", v); lastPv = ""; }),
-      el("<div class=\"hint\">The wallpaper only moves while you can see it. The Windows animation effects setting turns the snow off too.</div>"));
+      el("<div class=\"hint\">The wallpaper only moves while you can see it. The Windows animation effects setting turns the snow off too.</div>"),
+      el("<h3>Lite mode</h3>"), el("<div>Lighter on older or 8 GB laptops: a still cat wallpaper set in Windows and no blur behind the bar and dock</div>"),
+      seg([["auto", "Auto"], ["on", "On"], ["off", "Off"]], S.lite || "auto", v => { set("lite", v); }),
+      el("<div class=\"hint\">Auto turns it on for PCs with 8 GB of memory or less.</div>"));
     return d;
   },
 };

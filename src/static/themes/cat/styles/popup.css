@@ -2,7 +2,7 @@
 .apps-menu, .power-popup, .notifications-popup, .quick-settings, .calendar-popup, .media-popup, .system-tray, .user-menu {
   background-color: light-dark(rgb(255 244 230 / calc(var(--feline-alpha) + 0.08)), rgb(30 27 58 / calc(var(--feline-alpha) + 0.08))) !important;
   background-image: var(--cat-paw-faint), var(--feline-sheen);
-  backdrop-filter: blur(var(--feline-blur)) saturate(150%);
+  backdrop-filter: var(--feline-backdrop, blur(var(--feline-blur)) saturate(150%));
   box-shadow: var(--feline-edge);
   border: 1px solid light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.12));
   background-repeat: no-repeat, no-repeat; background-position: right 12px bottom 12px, 0 0; background-size: 72px, 100% 100%;

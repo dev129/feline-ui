@@ -8,8 +8,8 @@ on:
         description: "Feline UI release to measure (ignored when build_run is set)"
         default: "2.9.3"
       build_run:
-        description: "Optional: run id of a 'Build Feline UI' run to measure its .msi instead"
-        default: ""
+        description: "Run id of a 'Build Feline UI' run whose .msi to measure"
+        required: true
 
 permissions:
   contents: read
@@ -20,13 +20,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [full, no-cat, no-snow, no-cat-no-snow]
+        # release = the public .msi of `version`, build = the .msi of `build_run`, seelen = plain upstream Seelen UI
+        product: [release, build, seelen]
+        rep: [1, 2, 3]
+        variant: [full]
     runs-on: windows-2025
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        if: inputs.build_run != ''
+        if: matrix.product == 'build'
         with:
           name: feline-ui-installer
           path: built
@@ -34,13 +37,26 @@ jobs:
           github-token: ${{ github.token }}
       - name: Install
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $env:OUT = "$env:RUNNER_TEMP\perf"; "OUT=$env:OUT" >> $env:GITHUB_ENV; New-Item -ItemType Directory -Force $env:OUT | Out-Null
           Start-Sleep 60
-          if ('${{ inputs.build_run }}') { $msi = (Get-ChildItem built/*.msi | Select-Object -First 1).FullName }
-          else { $msi = "$env:RUNNER_TEMP\feline.msi"; Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v${{ inputs.version }}/Feline-UI_${{ inputs.version }}_x64.msi" -OutFile $msi }
-          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
-          if ($p.ExitCode -notin 0, 3010) { throw "install failed $($p.ExitCode)" }
+          $prod = '${{ matrix.product }}'
+          if ($prod -eq 'seelen') {
+            $rel = gh api repos/eythaann/Seelen-UI/releases/latest | ConvertFrom-Json
+            $a = $rel.assets | Where-Object { $_.name -like '*x64-setup.exe' } | Select-Object -First 1
+            Invoke-WebRequest $a.browser_download_url -OutFile "$env:RUNNER_TEMP\seelen-setup.exe"
+            Start-Process "$env:RUNNER_TEMP\seelen-setup.exe" -ArgumentList '/S' -Wait | Out-Null
+            Start-Sleep 5; Get-Process seelen-ui, slu-service -ErrorAction SilentlyContinue | Stop-Process -Force
+            "TASKLIKE=*Seelen*" >> $env:GITHUB_ENV
+          } else {
+            if ($prod -eq 'build') { $msi = (Get-ChildItem built/*.msi | Select-Object -First 1).FullName }
+            else { $msi = "$env:RUNNER_TEMP\feline.msi"; Invoke-WebRequest "https://github.com/dev129/feline-ui/releases/download/v${{ inputs.version }}/Feline-UI_${{ inputs.version }}_x64.msi" -OutFile $msi }
+            $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
+            if ($p.ExitCode -notin 0, 3010) { throw "install failed $($p.ExitCode)" }
+            "TASKLIKE=*Feline*" >> $env:GITHUB_ENV
+          }
           Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
           $v = '${{ matrix.variant }}'
           if ($v -like '*no-cat*') { Rename-Item "$env:ProgramFiles\Feline UI\catpet" 'catpet-off' }
@@ -48,9 +64,9 @@ jobs:
           Start-Sleep 20
       - name: Cold start
         shell: pwsh
-        run: scripts/perf/startup.ps1 -TaskLike '*Feline*' -Label "cold-${{ matrix.variant }}" -OutFile "$env:OUT\cold.json"
+        run: scripts/perf/startup.ps1 -TaskLike $env:TASKLIKE -Label "cold-${{ matrix.product }}-${{ matrix.rep }}" -OutFile "$env:OUT\cold.json"
       - name: Warm start
         shell: pwsh
         run: |
-          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 10
-          scripts/perf/startup.ps1 -TaskLike '*Feline*' -Label "warm-${{ matrix.variant }}" -OutFile "$env:OUT\warm.json" -Seconds 45
+          Get-Process feline-ui, seelen-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 10
+          scripts/perf/startup.ps1 -TaskLike $env:TASKLIKE -Label "warm-${{ matrix.product }}-${{ matrix.rep }}" -OutFile "$env:OUT\warm.json" -Seconds 45

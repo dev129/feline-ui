@@ -1,4 +1,4 @@
-.ft-bar { background-color: light-dark(rgb(255 244 230 / var(--feline-alpha)), rgb(30 27 58 / var(--feline-alpha))); background-image: var(--feline-sheen); backdrop-filter: blur(var(--feline-blur)) saturate(150%); box-shadow: var(--feline-edge); border-bottom: 1.5px solid rgb(242 140 56 / 0.35); }
+.ft-bar { background-color: light-dark(rgb(255 244 230 / var(--feline-alpha)), rgb(30 27 58 / var(--feline-alpha))); background-image: var(--feline-sheen); backdrop-filter: var(--feline-backdrop, blur(var(--feline-blur)) saturate(150%)); box-shadow: var(--feline-edge); border-bottom: 1.5px solid rgb(242 140 56 / 0.35); }
 .ft-bar::after { content: ""; position: absolute; right: 6px; bottom: -2px; width: 22px; height: 16px; background: var(--cat-tail) center / contain no-repeat; pointer-events: none; }
 .ft-bar-item { border-radius: 999px; }
 .ft-bar-item.ft-bar-item-clickable:hover { background-color: rgb(242 140 56 / 0.20); }
