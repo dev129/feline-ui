@@ -6,7 +6,7 @@ using System.Text;
 
 namespace CatPet
 {
-    /// Plain key=value file in %APPDATA%\CatOS\catpet.ini. Never stores key presses or photos.
+    /// Plain key=value file in %APPDATA%\FelineUI\catpet.ini. Never stores key presses or photos.
     class Settings
     {
         public List<string> Cats = new List<string> { "Orange Tabby" };
@@ -16,16 +16,34 @@ namespace CatPet
         public int[] Custom;          // 6 RGB colours derived from the user's photo, or null
         public string CustomPattern = "Tabby";
 
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CatOS");
+        // v3 (Feline UI v2)
+        public string Corner = "right";            // right | left | free
+        public bool Needs = true;                  // asks for food / play
+        public int HungerMinutes = 120, PlayMinutes = 180;
+        public bool MouseChase = true;             // Pip the mouse runs by now and then
+        public int ChaseMinutes = 30;
+        public bool Occasions = true;              // Christmas hat, Diwali lamp, ...
+        public bool AutoUpdate = true;
+        public int Glass = 60;                     // 0..100 shell translucency
+        public bool RealBlur = false;              // DWM blur behind shell panels (experimental)
+        public string Look = "auto";               // auto | light | dark (shell wallpaper variant)
+        public double ActiveSinceMeal, ActiveSincePlay;
+        public int BestLaser, BestMice, BestYarn;
+
+        public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FelineUI");
+        static string OldFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CatOS");
         static string FilePath => Path.Combine(Folder, "catpet.ini");
+        public static string BridgePath => Path.Combine(Folder, "feline.json");
 
         public static Settings Load()
         {
             var s = new Settings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
-                foreach (var raw in File.ReadAllLines(FilePath))
+                string path = FilePath;
+                if (!File.Exists(path) && File.Exists(Path.Combine(OldFolder, "catpet.ini"))) path = Path.Combine(OldFolder, "catpet.ini");   // v1 -> v2
+                if (!File.Exists(path)) return s;
+                foreach (var raw in File.ReadAllLines(path))
                 {
                     int i = raw.IndexOf('='); if (i <= 0) continue;
                     string k = raw.Substring(0, i).Trim(), v = raw.Substring(i + 1).Trim();
@@ -45,6 +63,22 @@ namespace CatPet
                             var parts = v.Split(',');
                             if (parts.Length == 6) { s.Custom = new int[6]; for (int j = 0; j < 6; j++) s.Custom[j] = int.Parse(parts[j], NumberStyles.HexNumber); }
                             break;
+                        case "corner": s.Corner = v == "left" || v == "free" ? v : "right"; break;
+                        case "needs": s.Needs = v == "1"; break;
+                        case "hunger": s.HungerMinutes = Clamp(Int(v, 120), 15, 600); break;
+                        case "play": s.PlayMinutes = Clamp(Int(v, 180), 15, 600); break;
+                        case "mousechase": s.MouseChase = v == "1"; break;
+                        case "chaseevery": s.ChaseMinutes = Clamp(Int(v, 30), 5, 240); break;
+                        case "occasions": s.Occasions = v == "1"; break;
+                        case "autoupdate": s.AutoUpdate = v == "1"; break;
+                        case "glass": s.Glass = Clamp(Int(v, 60), 0, 100); break;
+                        case "realblur": s.RealBlur = v == "1"; break;
+                        case "look": s.Look = v == "light" || v == "dark" ? v : "auto"; break;
+                        case "sincemeal": s.ActiveSinceMeal = Dbl(v); break;
+                        case "sinceplay": s.ActiveSincePlay = Dbl(v); break;
+                        case "bestlaser": s.BestLaser = Int(v, 0); break;
+                        case "bestmice": s.BestMice = Int(v, 0); break;
+                        case "bestyarn": s.BestYarn = Int(v, 0); break;
                     }
                 }
                 if (s.Cats.Count == 0) s.Cats.Add("Orange Tabby");
@@ -67,13 +101,52 @@ namespace CatPet
                 sb.AppendLine("nap=" + NapSeconds);
                 sb.AppendLine("custompattern=" + CustomPattern);
                 if (Custom != null) sb.AppendLine("custom=" + string.Join(",", Array.ConvertAll(Custom, c => c.ToString("X8"))));
+                sb.AppendLine("corner=" + Corner); sb.AppendLine("needs=" + B(Needs));
+                sb.AppendLine("hunger=" + HungerMinutes); sb.AppendLine("play=" + PlayMinutes);
+                sb.AppendLine("mousechase=" + B(MouseChase)); sb.AppendLine("chaseevery=" + ChaseMinutes);
+                sb.AppendLine("occasions=" + B(Occasions)); sb.AppendLine("autoupdate=" + B(AutoUpdate));
+                sb.AppendLine("glass=" + Glass); sb.AppendLine("realblur=" + B(RealBlur)); sb.AppendLine("look=" + Look);
+                sb.AppendLine("sincemeal=" + ActiveSinceMeal.ToString("0.##", CultureInfo.InvariantCulture));
+                sb.AppendLine("sinceplay=" + ActiveSincePlay.ToString("0.##", CultureInfo.InvariantCulture));
+                sb.AppendLine("bestlaser=" + BestLaser); sb.AppendLine("bestmice=" + BestMice); sb.AppendLine("bestyarn=" + BestYarn);
                 File.WriteAllText(FilePath, sb.ToString());
+            }
+            catch { }
+        }
+
+        /// Settings the Feline UI shell reads (glass, blur, wallpaper look, occasions, updates).
+        public string BridgeJson(Occasion today)
+        {
+            bool occ = Occasions && today != null;
+            return "{\n" +
+                   $"  \"glass\": {Glass},\n" +
+                   $"  \"realBlur\": {(RealBlur ? "true" : "false")},\n" +
+                   $"  \"look\": \"{Look}\",\n" +
+                   $"  \"occasions\": {(Occasions ? "true" : "false")},\n" +
+                   $"  \"occasion\": \"{(occ ? today.Id : "")}\",\n" +
+                   $"  \"wallpaperLight\": \"{(occ ? today.WallLight : "@catos/wallpaper-day")}\",\n" +
+                   $"  \"wallpaperDark\": \"{(occ ? today.WallDark : "@catos/wallpaper-night")}\",\n" +
+                   $"  \"autoUpdate\": {(AutoUpdate ? "true" : "false")}\n" +
+                   "}\n";
+        }
+
+        public void WriteBridge(Occasion today)
+        {
+            try
+            {
+                Directory.CreateDirectory(Folder);
+                string json = BridgeJson(today);
+                if (File.Exists(BridgePath) && File.ReadAllText(BridgePath) == json) return;
+                File.WriteAllText(BridgePath + ".tmp", json);
+                if (File.Exists(BridgePath)) File.Delete(BridgePath);
+                File.Move(BridgePath + ".tmp", BridgePath);
             }
             catch { }
         }
 
         static string B(bool b) => b ? "1" : "0";
         static int Int(string v, int d) => int.TryParse(v, out int r) ? r : d;
+        static double Dbl(string v) => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double r) ? Math.Max(0, r) : 0;
         static int Clamp(int v, int lo, int hi) => Math.Max(lo, Math.Min(hi, v));
     }
 }

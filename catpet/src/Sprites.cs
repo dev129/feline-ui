@@ -88,6 +88,16 @@ namespace CatPet
             }
             catch { }
         }
+        public static string Credits()
+        {
+            try
+            {
+                using (var st = typeof(Sprites).Assembly.GetManifestResourceStream("credits.txt"))
+                    if (st != null) using (var r = new StreamReader(st)) return r.ReadToEnd().Replace("\r\n", "\n").Replace("\n", "\r\n");
+            }
+            catch { }
+            return "See SOUNDS-CREDITS.md in the Feline UI repository.";
+        }
         static readonly Random rnd = new Random();
         public static void PlayMeow() => Play(new[] { "meow", "mew", "mrrp" }[rnd.Next(3)]);
     }

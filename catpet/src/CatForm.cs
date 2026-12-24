@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace CatPet
 {
-    enum CatState { Sit, Walk, Run, Sleep, Meow, Held, Fall, Type, Cover, Alert }
+    enum CatState { Sit, Walk, Run, Sleep, Meow, Held, Fall, Type, Cover, Alert, Eat, Groom, Hunt }
 
     /// One cat window. Behaviour from CatPet 1.0 plus v2 reactions (typing, nap, privacy, alerts).
     class CatForm : Form
@@ -48,8 +48,9 @@ namespace CatPet
             SetBreed(breed);
             SetScale(scale);
             var wa = Screen.PrimaryScreen.WorkingArea;
-            x = wa.Left + wa.Width * (0.2 + 0.6 * rng.NextDouble());
-            y = wa.Top + wa.Height * 0.3;
+            var (lo, hi) = Strip(wa);
+            x = lo + (hi - lo - Width) * rng.NextDouble();
+            y = wa.Bottom - wa.Height * 0.35;
             facing = rng.Next(2);
             Place();
         }
@@ -91,6 +92,49 @@ namespace CatPet
         double Ground => Area.Bottom - Height;
         double CenterX => x + Width / 2.0;
         bool Grounded => State != CatState.Fall && State != CatState.Held;
+
+        /// v3: the cat lives in a strip at one bottom corner so it never sits on the desktop icons
+        /// (left column) or the middle of the screen.
+        public (double lo, double hi) Strip(Rectangle wa)
+        {
+            double w = Math.Max(wa.Width * 0.26, Width * 5.0);
+            switch (mgr.Settings.Corner)
+            {
+                case "left": return (wa.Left + Math.Min(wa.Width * 0.12, 160), wa.Left + Math.Min(wa.Width * 0.12, 160) + w);
+                case "free": return (wa.Left, wa.Right);
+                default: return (wa.Right - w, wa.Right);
+            }
+        }
+        public bool AtHome { get { var (lo, hi) = Strip(Area); return x >= lo - 2 && x + Width <= hi + 2; } }
+        double HomeTarget(Rectangle wa) { var (lo, hi) = Strip(wa); return lo + Width / 2 + rng.NextDouble() * Math.Max(1, hi - lo - Width); }
+
+        // ---------- v3: living cat ----------
+        Want want; int eatTicks; MouseForm prey; double strokeDist; int strokeTick;
+        public Want Showing => want;
+        public void Ask(Want w)
+        {
+            if (dragging) return;
+            want = w;
+            if (State == CatState.Sleep) { idleNap = false; }
+            if (!AtHome) { targetX = HomeTarget(Area); Go(CatState.Walk, 30 * 12); }
+            else Go(CatState.Sit, 30 * 6);
+            Say(w == Want.Food ? "Food? :3" : "Play? :3", 30 * 8);
+            if (mgr.Settings.Sound && !mgr.Quiet) Sprites.PlayMeow();
+        }
+        public void ClearWant() { want = Want.None; }
+        public void Sulk() { want = Want.None; Say("hmph", 40); Go(CatState.Sleep, 30 * 60); }
+        public void StartHunt(MouseForm m)
+        {
+            if (dragging || State == CatState.Cover || State == CatState.Alert || State == CatState.Type) return;
+            prey = m; idleNap = false; Say("!", 20); Go(CatState.Hunt, 30 * 20);
+        }
+        void Feed()
+        {
+            mgr.Needs.Feed(); want = Want.None; eatTicks = 30 * 5;
+            Go(CatState.Eat, eatTicks); Say("nom nom", 30 * 3);
+            if (mgr.Settings.Sound) Sprites.Play("crunch");
+            mgr.Settings.Save();
+        }
 
         void Place()
         {
@@ -145,7 +189,7 @@ namespace CatPet
             }
 
             // v2: privacy beats everything, then nap, then typing
-            if (Grounded && State != CatState.Alert)
+            if (Grounded && State != CatState.Alert && State != CatState.Eat && State != CatState.Hunt)
             {
                 if (mgr.PasswordFocused) { if (State != CatState.Cover) { Go(CatState.Cover, 0); bubble = null; } }
                 else if (State == CatState.Cover) Go(CatState.Sit, 30);
@@ -159,9 +203,12 @@ namespace CatPet
             }
 
             double mx = mouse.X - CenterX;
-            bool mouseNear = Math.Abs(mx) < 110 * s && mouse.Y > wa.Bottom - 120 * s && mouse.Y < wa.Bottom + 60 * s;
+            var (slo, shi) = Strip(wa);
+            bool mouseNear = Math.Abs(mx) < 110 * s && mouse.Y > wa.Bottom - 120 * s && mouse.Y < wa.Bottom + 60 * s
+                             && mouse.X > slo - Width && mouse.X < shi + Width;
             bool chaseNow = mgr.Settings.Chase && mouseActive && mouseNear && mouse.X >= wa.Left && mouse.X <= wa.Right
-                            && State != CatState.Type && State != CatState.Cover && State != CatState.Alert && !idleNap;
+                            && State != CatState.Type && State != CatState.Cover && State != CatState.Alert && State != CatState.Hunt
+                            && State != CatState.Eat && !idleNap && want == Want.None;
 
             switch (State)
             {
@@ -181,6 +228,36 @@ namespace CatPet
 
                 case CatState.Held:
                     Go(CatState.Fall, 0);
+                    break;
+
+                case CatState.Eat:
+                    y = Ground;
+                    frame = (animTick / 6) % 2 == 0 ? Fr.Blink : Fr.Meow;
+                    if (--stateTicks <= 0) { Go(CatState.Sit, 60); Say("purr~", 40); if (mgr.Settings.Sound) Sprites.Play("purr"); }
+                    break;
+
+                case CatState.Groom:
+                    y = Ground;
+                    frame = (animTick / 7) % 2 == 0 ? Fr.Cover : Fr.Blink;
+                    if (--stateTicks <= 0) Go(CatState.Sit, 60 + rng.Next(60));
+                    break;
+
+                case CatState.Hunt:
+                    y = Ground;
+                    if (prey == null || prey.Gone) { prey = null; Go(CatState.Sit, 60); Say(rng.Next(2) == 0 ? "next time!" : "hmm", 40); break; }
+                    {
+                        double d = prey.CenterX - CenterX;
+                        facing = d >= 0 ? 0 : 1;
+                        double sp = 2.4 * s;
+                        if (Math.Abs(d) < 6 * s)
+                        {
+                            if (rng.NextDouble() < 0.5) { prey.Catch(); prey = null; Go(CatState.Sit, 90); Say("Got it!", 50); if (mgr.Settings.Sound) Sprites.Play("chirp"); }
+                            else { Say("so close!", 40); x -= Math.Sign(d) * 10 * s; }
+                        }
+                        else x += Math.Sign(d) * sp;
+                        if (--stateTicks <= 0) { prey = null; Go(CatState.Sit, 60); }
+                    }
+                    frame = (Fr)((int)Fr.Run0 + (animTick / 3) % 4);
                     break;
 
                 case CatState.Sleep:
@@ -271,17 +348,20 @@ namespace CatPet
         void PickNext(Rectangle wa)
         {
             double r = rng.NextDouble();
-            if (r < 0.50)
+            if (!AtHome) { targetX = HomeTarget(wa); Go(CatState.Walk, 30 * 20); return; }
+            if (want != Want.None) { Go(CatState.Sit, 30 * 4); if (rng.Next(3) == 0) Say(want == Want.Food ? "Food? :3" : "Play? :3", 60); return; }
+            if (r < 0.45)
             {
-                targetX = wa.Left + Width / 2 + rng.NextDouble() * (wa.Width - Width);
+                targetX = HomeTarget(wa);
                 Go(CatState.Walk, 30 * (6 + rng.Next(10)));
             }
-            else if (r < 0.72 || lastWasSleep) Go(CatState.Sit, 30 * (3 + rng.Next(6)));
-            else if (r < 0.90) Go(CatState.Sleep, 30 * (20 + rng.Next(40)));
+            else if (r < 0.62 || lastWasSleep) Go(CatState.Sit, 30 * (3 + rng.Next(6)));
+            else if (r < 0.74) { Go(CatState.Groom, 30 * (3 + rng.Next(4))); }
+            else if (r < 0.92) Go(CatState.Sleep, 30 * (20 + rng.Next(40)));
             else
             {
-                targetX = wa.Left + Width / 2 + rng.NextDouble() * (wa.Width - Width);
-                Go(CatState.Run, 30 * 6);
+                targetX = HomeTarget(wa);
+                Go(CatState.Run, 30 * 4);
             }
         }
 
@@ -290,8 +370,8 @@ namespace CatPet
             var wa = Area;
             switch (st)
             {
-                case CatState.Walk: targetX = wa.Left + rng.NextDouble() * wa.Width; Go(st, 150); break;
-                case CatState.Run: targetX = wa.Left + rng.NextDouble() * wa.Width; Go(st, 120); break;
+                case CatState.Walk: targetX = HomeTarget(wa); Go(st, 150); break;
+                case CatState.Run: targetX = HomeTarget(wa); Go(st, 120); break;
                 case CatState.Sleep: Go(st, 30 * 30); break;
                 case CatState.Meow: DoMeow(); break;
                 case CatState.Fall: y = Ground - 100 * s; vy = 0; vx = 2 * s; Go(st, 0); break;
@@ -323,7 +403,7 @@ namespace CatPet
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (!pressed) return;
+            if (!pressed) { Stroke(e.Location); return; }
             var c = Cursor.Position;
             if (!dragging && (Math.Abs(c.X - pressCursor.X) > 4 || Math.Abs(c.Y - pressCursor.Y) > 4))
             {
@@ -358,14 +438,41 @@ namespace CatPet
                 }
                 Go(CatState.Fall, 0);
             }
-            else DoMeow();
+            else Tap(e.Location);
+        }
+
+        /// v3 tap: feed when it asks for food, offer games when it wants to play,
+        /// otherwise tap = curl up and sleep, tap again = wake up.
+        void Tap(Point at)
+        {
+            if (want == Want.Food) { Feed(); return; }
+            if (want == Want.Play) { want = Want.None; mgr.Needs.Played(); Say("yay!", 30); mgr.OpenGames(); return; }
+            if (State == CatState.Sleep) { idleNap = false; Go(CatState.Sit, 60); Say("*yawn*", 40); return; }
+            idleNap = false; Go(CatState.Sleep, 30 * 90); Say("zzz", 30);
+        }
+
+        // v3: stroking (moving the pointer over the cat without clicking) makes it purr
+        protected override void OnMouseHover(EventArgs e) { base.OnMouseHover(e); }
+        void Stroke(Point c)
+        {
+            if (pressed) return;
+            if (unchecked(Environment.TickCount - strokeTick) > 1500) strokeDist = 0;
+            strokeTick = Environment.TickCount;
+            strokeDist += 1;
+            if (strokeDist > 45 && Grounded && State != CatState.Hunt)
+            {
+                strokeDist = 0;
+                Say("purr <3", 45);
+                if (State != CatState.Sleep) { Go(CatState.Sit, 90); blinkTicks = 40; }
+                if (mgr.Settings.Sound && !mgr.Quiet) Sprites.Play("purr");
+            }
         }
 
         // ---------- drawing ----------
         void Render()
         {
             Place();
-            string key = $"{frame}|{facing}|{bubble}|{(State == CatState.Sleep ? animTick / 15 : 0)}";
+            string key = $"{frame}|{facing}|{bubble}|{(State == CatState.Sleep ? animTick / 15 : 0)}|{want}|{mgr.Accessory}|{State == CatState.Eat}";
             if (key != lastRenderKey) { lastRenderKey = key; Invalidate(); }
         }
 
@@ -392,6 +499,36 @@ namespace CatPet
             }
         }
 
+        /// Draws one cat picture the same way the window does (used by --preview for docs/site images).
+        public static Bitmap Preview(string breed, int s, Fr frame, int facing, Accessory acc, Want want, bool eating = false, string bubble = null)
+        {
+            var frames = Sprites.Get(Sprites.Normalize(breed), s);
+            var bmp = new Bitmap(Sprites.W * s, (Sprites.H + HeadRoom) * s);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.Transparent);
+                g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.DrawImageUnscaled(frames[facing, (int)frame], 0, HeadRoom * s);
+                int hx = HeadX(frame); if (facing == 1) hx = Sprites.W - hx;
+                int top = (HeadRoom + HeadTop(frame)) * s;
+                Overlays.Accessory(g, acc, hx * s, top, s, facing);
+                int propX = facing == 0 ? bmp.Width - 10 * s : s;
+                if (want == Want.Food || eating) Overlays.Bowl(g, propX, bmp.Height, s, want == Want.Food);
+                else if (want == Want.Play) Overlays.Yarn(g, propX + 4 * s, bmp.Height - 4 * s, 3 * s, 0.5);
+                else Overlays.GroundProp(g, acc, propX, bmp.Height, s);
+                if (bubble != null)
+                    using (var f = new Font(FontFamily.GenericSansSerif, 5 * s, FontStyle.Bold, GraphicsUnit.Pixel))
+                    using (var white = new SolidBrush(Color.White)) using (var ink = new SolidBrush(Ink))
+                    {
+                        var sz = g.MeasureString(bubble, f); int bw = (int)sz.Width + 2 * s, bh = (int)sz.Height + s;
+                        int bx = Math.Max(0, Math.Min(bmp.Width - bw - 1, hx * s - bw / 2)), by = Math.Max(0, top - bh - 3 * s);
+                        g.FillRectangle(ink, bx, by, bw, bh); g.FillRectangle(white, bx + s, by + s, bw - 2 * s, bh - 2 * s);
+                        g.DrawString(bubble, f, ink, bx + s, by + s / 2);
+                    }
+            }
+            return bmp;
+        }
+
         protected override void OnPaintBackground(PaintEventArgs e) => e.Graphics.Clear(Key);
 
         protected override void OnPaint(PaintEventArgs e)
@@ -405,6 +542,14 @@ namespace CatPet
 
             int hx = HeadX(frame); if (facing == 1) hx = Sprites.W - hx;
             int headTopPx = (HeadRoom + HeadTop(frame)) * s;
+
+            // v3 props: occasion accessory, food bowl, yarn ball
+            Overlays.Accessory(g, mgr.Accessory, hx * s, headTopPx, s, facing);
+            int groundY = Height;
+            int propX = facing == 0 ? Width - 10 * s : s;
+            if (want == Want.Food || State == CatState.Eat) Overlays.Bowl(g, propX, groundY, s, want == Want.Food);
+            else if (want == Want.Play) Overlays.Yarn(g, propX + 4 * s, groundY - 4 * s, 3 * s, animTick / 10.0);
+            else Overlays.GroundProp(g, mgr.Accessory, propX, groundY, s);
 
             if (State == CatState.Sleep && !dragging)
             {

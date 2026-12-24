@@ -18,11 +18,22 @@ namespace CatPet
         readonly AlertWatcher alerts;
         Point lastMouse; int lastMouseMove;
         int seed = Environment.TickCount;
-        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "CatOS.CatPet";
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "FelineUI.Cat", OldRunName = "CatOS.CatPet";
 
         public bool Typing => Settings.Typing && activity.Typing;
         public bool PasswordFocused => Settings.Privacy && password.IsPassword;
         public bool IdleNap => activity.IdleSeconds >= Settings.NapSeconds;
+
+        // ---------- v3 ----------
+        public NeedsEngine Needs { get; }
+        public Accessory Accessory { get; private set; }
+        public Occasion Today { get; private set; }
+        /// quiet = do-not-disturb, or a full-screen app / presentation / game is running
+        public bool Quiet => Settings.Dnd || AlertWatcher.UserBusy();
+        readonly Timer slow = new Timer { Interval = 1000 };
+        int lastSlow = Environment.TickCount; double activeForChase; double nextChase; int bridgeTick;
+        MouseForm pip; GameForm games; SettingsDialog dialog;
+        readonly Random rnd = new Random();
 
         public PetManager()
         {
@@ -32,8 +43,16 @@ namespace CatPet
             alerts = new AlertWatcher();
             alerts.Flash += OnFlash;
             alerts.Uac += OnUac;
+            Needs = new NeedsEngine(Settings);
+            Needs.Ask += w => { foreach (var c in cats) c.Ask(w); tray.ShowBalloonTip(4000, "Your cat", w == Want.Food ? "Your cat is hungry. Click the bowl to feed it." : "Your cat wants to play. Click the yarn!", ToolTipIcon.None); };
+            Needs.Sulk += () => { foreach (var c in cats) c.Sulk(); };
+            UpdateOccasion();
+            nextChase = Settings.ChaseMinutes * (0.7 + 0.6 * rnd.NextDouble());
             foreach (var b in Settings.Cats) AddCat(b, save: false);
-            tray = new NotifyIcon { Text = "CatPet", Visible = true, Icon = AppIcon() };
+            tray = new NotifyIcon { Text = "Feline UI cat", Visible = true, Icon = AppIcon() };
+            tray.DoubleClick += (s, e) => OpenSettings();
+            MigrateAutostart();
+            slow.Tick += SlowTick; slow.Start();
             tray.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right || e.Button == MouseButtons.Left) ShowCatMenu(null, Cursor.Position); };
             timer.Tick += Tick;
             timer.Start();
@@ -55,6 +74,83 @@ namespace CatPet
             if (m != lastMouse) { lastMouse = m; lastMouseMove = Environment.TickCount; }
             bool mouseActive = unchecked(Environment.TickCount - lastMouseMove) < 1500;
             foreach (var c in cats.ToArray()) c.Step(m, mouseActive);
+            if (pip != null && !pip.Step()) { pip.Close(); pip.Dispose(); pip = null; }
+        }
+
+        void UpdateOccasion()
+        {
+            Today = Occasions.On(DateTime.Now);
+            Accessory = Settings.Occasions && Today != null ? Today.Acc : Accessory.None;
+        }
+
+        /// once a second: needs, Pip the mouse, occasions, shell bridge file
+        void SlowTick(object sender, EventArgs e)
+        {
+            int now = Environment.TickCount;
+            double elapsed = Math.Max(0, unchecked(now - lastSlow) / 1000.0); lastSlow = now;
+            bool active = activity.IdleSeconds < 60;
+            Needs.Tick(active ? elapsed : 0, elapsed, Quiet);
+            if (Needs.Wanting == Want.None) foreach (var c in cats) if (c.Showing != Want.None) c.ClearWant();
+
+            if (active) activeForChase += elapsed / 60.0;
+            if (Settings.MouseChase && pip == null && cats.Count > 0 && activeForChase >= nextChase && !Quiet && Needs.Wanting == Want.None)
+                StartChase();
+
+            if (++bridgeTick % 60 == 1)
+            {
+                var before = Accessory; UpdateOccasion();
+                if (before != Accessory) foreach (var c in cats) c.Invalidate();
+                Settings.WriteBridge(Today);
+                if (bridgeTick % 600 == 1) Settings.Save();   // keep hunger across restarts
+            }
+        }
+
+        public void StartChase()
+        {
+            if (pip != null || cats.Count == 0) return;
+            activeForChase = 0; nextChase = Settings.ChaseMinutes * (0.7 + 0.6 * rnd.NextDouble());
+            var cat = cats[0];
+            var wa = Screen.FromControl(cat).WorkingArea;
+            var (lo, hi) = cat.Strip(wa);
+            bool fromRight = cat.Left + cat.Width / 2 < (lo + hi) / 2;
+            pip = new MouseForm(wa, fromRight ? Math.Min(wa.Right - 1, hi) : Math.Max(wa.Left, lo - 36), fromRight, Settings.Scale);
+            pip.Show();
+            foreach (var c in cats) c.StartHunt(pip);
+        }
+
+        public void OpenGames()
+        {
+            if (games == null || games.IsDisposed) { games = new GameForm(this); games.FormClosed += (s, e) => { games.Dispose(); games = null; }; }
+            games.Show(); games.Activate();
+        }
+
+        public void OpenSettings(int tab = 0)
+        {
+            if (dialog == null || dialog.IsDisposed) { dialog = new SettingsDialog(this); dialog.FormClosed += (s, e) => { dialog.Dispose(); dialog = null; }; }
+            dialog.ShowTab(tab); dialog.Show(); dialog.Activate();
+        }
+
+        public void FeedNow() { Needs.Feed(); foreach (var c in cats) c.ClearWant(); Settings.Save(); }
+        public void ApplyLiveSettings()
+        {
+            UpdateOccasion();
+            foreach (var c in cats) { c.SetScale(Settings.Scale); c.Invalidate(); }
+            Settings.WriteBridge(Today);
+            Settings.Save();
+        }
+        public IEnumerable<CatForm> Cats => cats;
+        public void SetAllBreeds(string b) { foreach (var c in cats) c.SetBreed(b); SaveCats(); }
+        public void AddCatPublic(string b) => AddCat(b);
+        public void PickPhotoPublic() => PickPhoto();
+
+        void MigrateAutostart()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                    if (k?.GetValue(OldRunName) != null) { k.DeleteValue(OldRunName, false); k.SetValue(RunName, "\"" + Application.ExecutablePath + "\""); }
+            }
+            catch { }
         }
 
         bool AlertsAllowed => Settings.Alerts && !Settings.Dnd && !AlertWatcher.UserBusy();
@@ -87,6 +183,11 @@ namespace CatPet
         public void ShowCatMenu(CatForm target, Point at)
         {
             var menu = new ContextMenuStrip();
+            menu.Items.Add("Feline Settings…", null, (s, e) => OpenSettings());
+            menu.Items.Add("Play a game…", null, (s, e) => { Needs.Played(); OpenGames(); });
+            menu.Items.Add("Feed the cat", null, (s, e) => FeedNow());
+            menu.Items.Add("Send Pip the mouse", null, (s, e) => StartChase());
+            menu.Items.Add(new ToolStripSeparator());
             var breeds = Sprites.Breeds.Select(b => b.Name).ToList();
             if (Sprites.Custom != null) breeds.Add(Sprites.MyCat);
 
@@ -150,16 +251,11 @@ namespace CatPet
             menu.Items.Add("Nap time", null, (s, e) => { foreach (var c in target != null ? new List<CatForm> { target } : cats) c.ForceState(CatState.Sleep); });
             if (target != null && cats.Count > 1)
                 menu.Items.Add("Send this cat home", null, (s, e) => { cats.Remove(target); target.Close(); SaveCats(); });
-            var look = new ToolStripMenuItem("Cat Windows look (cursors, sounds, wallpaper)") { Enabled = ThemeScript != null };
-            look.DropDownItems.Add("Apply", null, (s, e) => RunTheme(""));
-            look.DropDownItems.Add("Apply with cat lock screen", null, (s, e) => RunTheme("-LockScreen"));
-            look.DropDownItems.Add("Undo (my old theme back)", null, (s, e) => RunTheme("-Undo"));
-            look.DropDownItems.Add("Pick a cat account picture…", null, (s, e) => OpenAccountPicture());
-            menu.Items.Add(look);
+            menu.Items.Add("Cat Windows look (Explorer, cursors, sign-in)…", null, (s, e) => OpenSettings(2));
             var auto = new ToolStripMenuItem("Start with Windows") { Checked = Autostart };
             auto.Click += (s, e) => Autostart = !Autostart;
             menu.Items.Add(auto);
-            menu.Items.Add("Quit CatPet", null, (s, e) => Quit());
+            menu.Items.Add("Quit the cat", null, (s, e) => Quit());
 
             menu.Closed += (s, e) => BeginInvokeDispose(menu);
             menu.Show(at);
@@ -214,24 +310,36 @@ namespace CatPet
             {
                 var exeDir = System.IO.Path.GetDirectoryName(Application.ExecutablePath);
                 foreach (var d in new[] { System.IO.Path.Combine(exeDir, "..", "windows-theme"), System.IO.Path.Combine(exeDir, "windows-theme") })
-                    if (System.IO.File.Exists(System.IO.Path.Combine(d, "Apply-CatOSTheme.ps1"))) return System.IO.Path.GetFullPath(d);
+                    if (System.IO.File.Exists(System.IO.Path.Combine(d, "Feline.ps1"))) return System.IO.Path.GetFullPath(d);
                 return null;
             }
         }
-        static string ThemeScript => ThemeDir == null ? null : System.IO.Path.Combine(ThemeDir, "Apply-CatOSTheme.ps1");
+        public static string PackScript => ThemeDir == null ? null : System.IO.Path.Combine(ThemeDir, "Feline.ps1");
 
-        static void RunTheme(string args)
+        /// Runs the Windows pack. elevated = Windows asks for admin permission (UAC).
+        /// Returns the exit code (0 ok, 2 needed admin, 1 error, -1 cancelled/not started) and the output.
+        public static (int code, string output) RunPack(string module, string action, string extra, bool elevated)
         {
-            var script = ThemeScript; if (script == null) return;
+            var script = PackScript; if (script == null) return (-1, "Windows pack not found next to the cat.");
+            string log = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "feline-pack-" + Guid.NewGuid().ToString("N") + ".txt");
+            string args = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"& '{script}' -Module {module} -Action {action} {extra} *> '{log}'; exit $LASTEXITCODE\"";
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
-                    $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\" {args}") { UseShellExecute = false, CreateNoWindow = true });
+                var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe", args) { WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden };
+                if (elevated) { psi.UseShellExecute = true; psi.Verb = "runas"; } else { psi.UseShellExecute = false; psi.CreateNoWindow = true; }
+                using (var p = System.Diagnostics.Process.Start(psi))
+                {
+                    p.WaitForExit(120000);
+                    string outp = System.IO.File.Exists(log) ? System.IO.File.ReadAllText(log).Trim() : "";
+                    try { System.IO.File.Delete(log); } catch { }
+                    return (p.HasExited ? p.ExitCode : 1, outp);
+                }
             }
-            catch (Exception ex) { MessageBox.Show("Couldn't change the Windows look: " + ex.Message, "CatPet"); }
+            catch (System.ComponentModel.Win32Exception) { return (-1, "Windows permission was not given, nothing changed."); }
+            catch (Exception ex) { return (1, ex.Message); }
         }
 
-        static void OpenAccountPicture()
+        public static void OpenAccountPicture()
         {
             try
             {
@@ -241,7 +349,7 @@ namespace CatPet
             catch { }
         }
 
-        bool Autostart
+        public bool Autostart
         {
             get { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue(RunName) != null; }
             set
@@ -256,7 +364,8 @@ namespace CatPet
 
         void Quit()
         {
-            timer.Stop();
+            timer.Stop(); slow.Stop();
+            pip?.Close(); games?.Close(); dialog?.Close();
             Settings.Save();
             password.Dispose(); alerts.Dispose();
             tray.Visible = false; tray.Dispose();
