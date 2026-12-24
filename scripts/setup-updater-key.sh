@@ -13,7 +13,8 @@ REPO="dev129/feline-ui"
 WORK="$(mktemp -d)"; trap 'shred -u "$WORK"/* 2>/dev/null; rm -rf "$WORK"' EXIT
 
 if ! gh secret list -R "$REPO" >/dev/null 2>&1; then
-  echo "GitHub needs you to sign in once (a code + a browser page)."
+  echo "GitHub needs you to sign in once: copy the code it shows, press Enter, paste it on the page that opens."
+  unset GITHUB_TOKEN GH_TOKEN   # Codespaces' own token can't save secrets
   gh auth login -h github.com -s repo -w
 fi
 
