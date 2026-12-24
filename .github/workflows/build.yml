@@ -156,7 +156,12 @@ jobs:
 
           $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$env:RUNNER_TEMP\install.log`"" -Wait -PassThru
           Write-Host "install exit code: $($p.ExitCode)"
-          if ($p.ExitCode -notin 0, 3010) { Get-Content "$env:RUNNER_TEMP\install.log" -Tail 80; throw "msi install failed" }
+          if ($p.ExitCode -notin 0, 3010) {
+            $log = Get-Content "$env:RUNNER_TEMP\install.log"
+            $hit = ($log | Select-String -Pattern 'Return value 3' | Select-Object -First 1).LineNumber
+            if ($hit) { $log[[math]::Max(0, $hit - 60)..($hit + 2)] } else { $log | Select-Object -Last 120 }
+            throw "msi install failed"
+          }
 
           foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'sluhk.dll', 'SHA256SUMS', 'SHA256SUMS.sig', 'catpet\CatPet.exe', 'windows-theme\Feline.ps1', 'static') {
             if (Test-Path (Join-Path $dir $f)) { Write-Host "OK   $f" } else { Fail "missing after install: $f" }

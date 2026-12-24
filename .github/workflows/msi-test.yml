@@ -1,0 +1,74 @@
+name: MSI install test
+
+# Installs the .msi of a finished "Build Feline UI" run on a clean Windows VM, checks it, uninstalls it.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the Build Feline UI run"
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  msi-test:
+    # installs the .msi silently on a clean Windows VM, checks every file and the service,
+    # turns on the cat Explorer icons, then uninstalls and checks that everything is gone again
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-installer
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+      - name: Install, check, uninstall, check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Get-ChildItem out/*.msi | Select-Object -First 1).FullName
+          $dir = Join-Path $env:ProgramFiles 'Feline UI'
+          function Fail($m) { Write-Host "::error::$m"; $script:bad = $true }
+          $bad = $false
+
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$env:RUNNER_TEMP\install.log`"" -Wait -PassThru
+          Write-Host "install exit code: $($p.ExitCode)"
+          if ($p.ExitCode -notin 0, 3010) {
+            $log = Get-Content "$env:RUNNER_TEMP\install.log"
+            $hit = ($log | Select-String -Pattern 'Return value 3' | Select-Object -First 1).LineNumber
+            if ($hit) { $log[[math]::Max(0, $hit - 60)..($hit + 2)] } else { $log | Select-Object -Last 120 }
+            throw "msi install failed"
+          }
+
+          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'sluhk.dll', 'SHA256SUMS', 'SHA256SUMS.sig', 'catpet\CatPet.exe', 'windows-theme\Feline.ps1', 'static') {
+            if (Test-Path (Join-Path $dir $f)) { Write-Host "OK   $f" } else { Fail "missing after install: $f" }
+          }
+          if (Test-Path (Join-Path $dir 'seelen-ui.exe')) { Fail 'old seelen-ui.exe name found' }
+          $task = Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue
+          if ($task) { Write-Host "OK   service task, runs as $($task.Principal.UserId), run level $($task.Principal.RunLevel)" } else { Fail 'service task not registered' }
+          Select-String -Path "$env:RUNNER_TEMP\install.log" -Pattern 'FelineKill|FelineSvcInstall' | Select-Object -First 6 | ForEach-Object { $_.Line }
+
+          # turn on the cat Explorer icons from the installed copy, so uninstall has something to undo
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'windows-theme\Feline.ps1') -Module Explorer -Action Apply -Quiet
+          $si = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
+          if ((Get-ItemProperty $si -ErrorAction SilentlyContinue).'3') { Write-Host 'OK   cat folder icons applied' } else { Fail 'Explorer apply did not set folder icons' }
+
+          $p = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart /l*v `"$env:RUNNER_TEMP\uninstall.log`"" -Wait -PassThru
+          Write-Host "uninstall exit code: $($p.ExitCode)"
+          if ($p.ExitCode -notin 0, 3010) { Get-Content "$env:RUNNER_TEMP\uninstall.log" -Tail 80; throw "msi uninstall failed" }
+          Select-String -Path "$env:RUNNER_TEMP\uninstall.log" -Pattern 'FelineUndo|FelineSvc' | Select-Object -First 12 | ForEach-Object { $_.Line }
+
+          if (Test-Path (Join-Path $dir 'feline-ui.exe')) { Fail 'feline-ui.exe still there after uninstall' } else { Write-Host 'OK   program files removed' }
+          if (Get-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service' -ErrorAction SilentlyContinue) { Fail 'service task still registered' } else { Write-Host 'OK   service task removed' }
+          if ((Get-ItemProperty $si -ErrorAction SilentlyContinue).'3') { Fail 'cat folder icons still set after uninstall' } else { Write-Host 'OK   folder icons back to Windows default' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'FelineUI\backup\explorer-user.json')) { Fail 'user folder icons not undone' } else { Write-Host 'OK   user folders back to normal' }
+          if (Get-Process feline-ui, slu-service, CatPet -ErrorAction SilentlyContinue) { Fail 'Feline processes still running' }
+          if ($bad) { throw 'MSI TEST FAILED' }
+          Write-Host 'MSI INSTALL + UNINSTALL TEST OK'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: msi-test-logs
+          path: ${{ runner.temp }}/*.log
