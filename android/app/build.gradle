@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+def ks = System.getenv("FELINE_KEYSTORE")   // path to a keystore file, only set in CI from secrets
+
+android {
+    namespace 'io.github.dev129.felineui'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.dev129.felineui'
+        minSdk 26
+        targetSdk 35
+        versionCode 300
+        versionName '3.0.0'
+    }
+    signingConfigs {
+        if (ks) {
+            release {
+                storeFile file(ks)
+                storePassword System.getenv("FELINE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("FELINE_KEY_ALIAS")
+                keyPassword System.getenv("FELINE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig ks ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi', 'GradleDependency', 'NewerVersionAvailable', 'IconMissingDensityFolder', 'IconLocation'
+    }
+    applicationVariants.all { v ->
+        v.outputs.all { outputFileName = "Feline-UI-Android-${v.versionName}${v.buildType.name == 'release' ? '' : '-' + v.buildType.name}.apk" }
+    }
+}

@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Feline UI</string>
+    <string name="wallpaper_name">Feline cat wallpaper</string>
+    <string name="wallpaper_desc">Your Feline cat lives on the home screen. Tap the cat or tap where it should walk.</string>
+    <string name="cover_name">Feline Cat Cover</string>
+    <string name="tile_name">Feline cat</string>
+    <string name="widget_name">Feline cat</string>
+    <string name="channel_name">Floating cat</string>
+</resources>

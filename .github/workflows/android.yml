@@ -1,0 +1,117 @@
+name: Android app
+
+# Builds Feline UI for Android, tests it on Android 8.0 (API 26) and Android 14 (API 34) emulators,
+# and (manual run with publish=true) publishes the APK as a public GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the APK as a GitHub Release (true/false)"
+        default: "false"
+  push:
+    branches: [master, main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Signing key (from repository secrets only)
+        env:
+          KS: ${{ secrets.FELINE_ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/feline.jks"; echo "FELINE_KEYSTORE=$RUNNER_TEMP/feline.jks" >> "$GITHUB_ENV"; echo "signed with the Feline key"; else echo "no key secret: debug-signed build"; fi
+      - name: Build + lint
+        working-directory: android
+        env:
+          FELINE_KEYSTORE_PASSWORD: ${{ secrets.FELINE_ANDROID_KEYSTORE_PASSWORD }}
+          FELINE_KEY_ALIAS: feline
+        run: ./gradlew --no-daemon assembleRelease lintRelease
+      - id: v
+        name: Check the APK
+        run: |
+          apk=$(ls android/app/build/outputs/apk/release/*.apk); ls -la "$apk"
+          aapt=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          $aapt dump badging "$apk" | grep -E "^package|sdkVersion|targetSdkVersion|uses-permission"
+          $aapt dump badging "$apk" | grep -q "sdkVersion:'26'"
+          ! $aapt dump badging "$apk" | grep -q "android.permission.INTERNET"
+          apksigner=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1); $apksigner verify --print-certs "$apk" | head -3
+          sha256sum "$apk" | tee "$apk.sha256"
+          echo "version=$($aapt dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feline-android-apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/release/*.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lint-report, path: android/app/build/reports/lint-results-release.html, if-no-files-found: ignore }
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, target: default, arch: x86 }
+          - { api: 34, target: google_apis, arch: x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: feline-android-apk, path: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash android/ci/emulator-test.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "emulator-api-${{ matrix.api }}", path: out }
+
+  publish:
+    needs: [build, emulator]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: feline-android-apk, path: apk }
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.build.outputs.version }}
+        run: |
+          apk=$(ls apk/*.apk); sha=$(cut -d' ' -f1 apk/*.sha256)
+          cat > notes.md <<NOTES
+          ## Feline UI for Android ${VER} 🐾
+
+          **Download \`$(basename "$apk")\` below** and open it on your phone (Android 8.0 or newer).
+          Android will ask once to allow installs from your browser or file app: allow it, then tap Install.
+
+          - Floating cat over your apps: tap it for a meow and a purr vibration, drag it and let go
+          - Cat Cover: a sleeping cat, clock and battery milk bowl, as a screen saver while charging or with "Cat Cover now"
+          - Cat live wallpaper, home screen widget (Feed / Play) and a Quick Settings tile
+          - Laser Dot game, 8 cat breeds, Christmas hat and snow (15 Dec – 6 Jan)
+          - Light: no internet permission, no tracking, made for 4 GB RAM phones
+
+          Tested on Android 8.0 and Android 14 emulators. SHA-256: \`${sha}\`
+          NOTES
+          gh release create "android-v${VER}" "$apk" --repo "$GITHUB_REPOSITORY" --title "Feline UI for Android ${VER}" --notes-file notes.md --latest=false

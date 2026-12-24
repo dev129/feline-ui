@@ -1,0 +1,80 @@
+package io.github.dev129.felineui;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+
+import java.util.Calendar;
+import java.util.Random;
+
+/** Home screen scene: sky that follows the time of day, a floor, and the cat living on it. */
+final class WallpaperRenderer {
+    private final CatState state;
+    private final Paint sky = new Paint(), floor = new Paint(), dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+    CatActor cat;
+    private Bitmap[] frames;
+    private int w, h, skyHour = -1;
+    private float floorY, dp;
+    private boolean xmas;
+    private final Random rnd = new Random(3);
+    private float[] sx, sy, sv;
+
+    WallpaperRenderer(Context c) { state = new CatState(c); dp = c.getResources().getDisplayMetrics().density; }
+
+    void resize(int width, int height, long now) {
+        w = width; h = height;
+        cat = new CatActor(Math.max(2, state.size()) * dp * 1.2f, now);
+        floorY = h * 0.80f - cat.h;
+        cat.x = w * 0.5f - cat.w / 2f;
+        cat.y = floorY;
+        sx = new float[50]; sy = new float[50]; sv = new float[50];
+        for (int i = 0; i < 50; i++) { sx[i] = rnd.nextFloat() * w; sy[i] = rnd.nextFloat() * h; sv[i] = 18 + rnd.nextFloat() * 40; }
+        skyHour = -1;
+        reload();
+    }
+
+    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas); skyHour = -1; }
+
+    boolean animated() { return xmas || cat.moving(); }
+
+    void touch(float x, float y, long now) {
+        if (cat == null) return;
+        if (cat.hit(x, y)) { cat.meow(now); return; }
+        cat.touched(now);
+        cat.walkTo(CatActor.clamp(x - cat.w / 2f, 0, w - cat.w), true, now);
+    }
+
+    private void makeSky() {
+        int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        skyHour = hr;
+        int top, bottom;
+        if (hr >= 6 && hr < 17) { top = 0xFF7EC8F2; bottom = 0xFFFDE7C8; }
+        else if (hr >= 17 && hr < 19) { top = 0xFF5B3C88; bottom = 0xFFF28C38; }
+        else { top = 0xFF0E1230; bottom = 0xFF2D2350; }
+        sky.setShader(new LinearGradient(0, 0, 0, h, top, bottom, Shader.TileMode.CLAMP));
+        floor.setColor(xmas ? 0xFFF1F4FA : (hr >= 6 && hr < 19 ? 0xFF9BC47A : 0xFF2A3A2E));
+    }
+
+    long draw(Canvas c, long now, long dtMs) {
+        if (cat == null) return 1000;
+        if (skyHour != Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) makeSky();
+        c.drawRect(0, 0, w, h, sky);
+        c.drawRect(0, h * 0.80f, w, h, floor);
+        cat.tick(now, dtMs, 0, w - cat.w, floorY, state.hungry(), CatState.isNight(), dp);
+        cat.draw(c, frames, now);
+        if (xmas) {
+            dot.setColor(0xE6FFFFFF);
+            float dt = dtMs / 1000f;
+            for (int i = 0; i < sx.length; i++) {
+                sy[i] += sv[i] * dt;
+                if (sy[i] > h * 0.8f) { sy[i] = -4; sx[i] = rnd.nextFloat() * w; }
+                c.drawCircle(sx[i], sy[i], 2 + (i % 3), dot);
+            }
+        }
+        if (cat.moving()) return 66;
+        return xmas ? 120 : cat.frameDelay();
+    }
+}

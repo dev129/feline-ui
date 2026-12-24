@@ -1,0 +1,105 @@
+package io.github.dev129.felineui;
+
+import android.app.Activity;
+import android.content.res.AssetFileDescriptor;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Bundle;
+import android.os.SystemClock;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Calendar;
+
+/** CI check: draws every surface to PNG files and writes results.txt (PASS / FAIL lines). Opens no network. */
+public class SelfTestActivity extends Activity {
+    private final StringBuilder log = new StringBuilder();
+    private boolean ok = true;
+
+    private void check(String what, boolean pass) { ok &= pass; log.append(pass ? "PASS " : "FAIL ").append(what).append('\n'); }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        File dir = new File(getExternalFilesDir(null), "selftest");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        try {
+            long now = SystemClock.uptimeMillis();
+            // 1. every frame of every breed, with and without the hat
+            int s = 4;
+            Bitmap sheet = Bitmap.createBitmap(CatArt.W * s * CatArt.FRAMES, CatArt.H * s * CatArt.BREEDS.length * 2, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(sheet);
+            c.drawColor(0xFF8899AA);
+            int empty = 0;
+            for (int br = 0; br < CatArt.BREEDS.length; br++)
+                for (int hat = 0; hat < 2; hat++) {
+                    Bitmap[] fr = CatArt.frames(br, hat == 1);
+                    for (int f = 0; f < CatArt.FRAMES; f++) {
+                        if (opaque(fr[f * 2]) < 150) empty++;
+                        c.drawBitmap(Bitmap.createScaledBitmap(fr[f * 2], CatArt.W * s, CatArt.H * s, false), f * CatArt.W * s, (br * 2 + hat) * CatArt.H * s, null);
+                    }
+                }
+            check("all " + CatArt.BREEDS.length * 2 * CatArt.FRAMES + " frames drawn (empty: " + empty + ")", empty == 0);
+            save(sheet, new File(dir, "sprites.png"));
+
+            // 2. cover and wallpaper at a phone size
+            int w = 1080, h = 2340;
+            Bitmap cover = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            CoverRenderer cr = new CoverRenderer(this);
+            cr.resize(w, h, now);
+            cr.draw(new Canvas(cover), now, 16);
+            check("cover drawn", opaque(cover) == w * h);
+            save(cover, new File(dir, "cover.png"));
+
+            Bitmap wall = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            WallpaperRenderer wr = new WallpaperRenderer(this);
+            wr.resize(w, h, now);
+            wr.draw(new Canvas(wall), now, 16);
+            check("wallpaper drawn", opaque(wall) == w * h);
+            save(wall, new File(dir, "wallpaper.png"));
+
+            Bitmap widget = CatWidget.picture(this, false);
+            check("widget picture drawn", opaque(widget) > 1000);
+            save(widget, new File(dir, "widget.png"));
+
+            // 3. sounds packed and readable
+            int[] raw = {R.raw.meow, R.raw.mew, R.raw.mrrp, R.raw.purr, R.raw.meow_hungry};
+            for (int r : raw) {
+                try (AssetFileDescriptor fd = getResources().openRawResourceFd(r)) { check("sound " + getResources().getResourceEntryName(r) + " " + fd.getLength() + " bytes", fd.getLength() > 10000); }
+            }
+
+            // 4. Christmas dates
+            Calendar cal = Calendar.getInstance();
+            cal.set(2026, Calendar.DECEMBER, 24); boolean d24 = CatState.isChristmasSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 6); boolean j6 = CatState.isChristmasSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 7); boolean j7 = CatState.isChristmasSeason(cal);
+            cal.set(2026, Calendar.OCTOBER, 20); boolean oct = CatState.isChristmasSeason(cal);
+            check("Christmas only from 15 Dec to 6 Jan", d24 && j6 && !j7 && !oct);
+
+            // 5. tap means meow (never sleep)
+            CatActor a = new CatActor(3, now);
+            a.set(CatActor.SLEEP, now);
+            a.meow(now);
+            check("tap on a sleeping cat gives a meow", a.frame(now) == CatArt.MEOW);
+        } catch (Throwable t) {
+            check("crash: " + t, false);
+        }
+        log.append(ok ? "RESULT PASS\n" : "RESULT FAIL\n");
+        try (FileOutputStream o = new FileOutputStream(new File(dir, "results.txt"))) { o.write(log.toString().getBytes("UTF-8")); }
+        catch (IOException ignored) { }
+        finish();
+    }
+
+    private static int opaque(Bitmap b) {
+        int[] px = new int[b.getWidth() * b.getHeight()];
+        b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+        int n = 0;
+        for (int p : px) if ((p >>> 24) != 0) n++;
+        return n;
+    }
+
+    private static void save(Bitmap b, File f) throws IOException {
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
+}
