@@ -193,6 +193,18 @@ impl AppSettings {
     }
 }
 
+/// Feline UI: change the in-memory settings from the cat buddy's bridge file and notify widgets.
+/// `f` returns true when it changed something.
+pub fn feline_update_settings(f: impl Fn(&mut seelen_core::state::Settings) -> bool) {
+    FULL_STATE.rcu(|state| {
+        let mut state = state.cloned();
+        if f(&mut state.settings) {
+            state.emit_settings().log_error();
+        }
+        state
+    });
+}
+
 pub fn initialize_user_resources_watcher() -> Result<()> {
     log::trace!("Starting Seelen UI Files Watcher");
     let mut debouncer = new_debouncer(

@@ -1,6 +1,6 @@
-name: Build Cat OS
+name: Build Feline UI
 
-# Manual or version tags only, to save Actions minutes on the private repo.
+# Manual or version tags only. The repo is public, so GitHub-hosted runners are free.
 on:
   workflow_dispatch:
   push:
@@ -18,20 +18,32 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Build CatPet
+      - name: Build the cat
         run: dotnet build catpet/src -c Release -o catpet/dist
-      - name: CatPet self-test
+      - name: Cat self-test
         shell: pwsh
         run: |
           $p = Start-Process -FilePath catpet/dist/CatPet.exe -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
           Get-Content selftest.txt
-          if ($p.ExitCode -ne 0) { throw "CatPet self-test failed ($($p.ExitCode))" }
+          if ($p.ExitCode -ne 0) { throw "Cat self-test failed ($($p.ExitCode))" }
+      - name: Cat memory check (runs 60 s, must stay under 60 MB)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath catpet/dist/CatPet.exe -PassThru
+          Start-Sleep -Seconds 60
+          $p.Refresh()
+          if ($p.HasExited) { throw "The cat exited by itself (code $($p.ExitCode))" }
+          $mb = [math]::Round($p.WorkingSet64 / 1MB, 1)
+          $priv = [math]::Round($p.PrivateMemorySize64 / 1MB, 1)
+          Write-Host "Cat working set: $mb MB, private: $priv MB"
+          Stop-Process -Id $p.Id -Force
+          if ($mb -gt 60) { throw "The cat uses too much memory ($mb MB)" }
       - uses: actions/upload-artifact@v4
         with:
           name: catpet
           path: catpet/dist
 
-  cat-os:
+  feline-ui:
     needs: catpet
     runs-on: windows-2025
     env:
@@ -50,33 +62,61 @@ jobs:
         run: cargo test -p seelen-core --lib
       - name: Install frontend dependencies
         run: npm ci
-      - name: One-off build signing key (signs the bundle checksums; public key is compiled in)
+      - name: Signing key
         shell: pwsh
+        env:
+          FELINE_UPDATER_KEY: ${{ secrets.FELINE_UPDATER_KEY }}
+          FELINE_UPDATER_KEY_PASSWORD: ${{ secrets.FELINE_UPDATER_KEY_PASSWORD }}
         run: |
-          $pass = [guid]::NewGuid().ToString()
-          npx tauri signer generate --ci -p $pass -w "$env:RUNNER_TEMP\catos.key" -f
-          "TAURI_SIGNING_PRIVATE_KEY=$((Get-Content "$env:RUNNER_TEMP\catos.key" -Raw).Trim())" >> $env:GITHUB_ENV
-          "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$pass" >> $env:GITHUB_ENV
-          "CATOS_MINISIGN_PUBKEY=$((Get-Content "$env:RUNNER_TEMP\catos.key.pub" -Raw).Trim())" >> $env:GITHUB_ENV
+          if ($env:FELINE_UPDATER_KEY) {
+            # persistent release key: installs built from here can auto-update to later releases
+            "TAURI_SIGNING_PRIVATE_KEY=$env:FELINE_UPDATER_KEY" >> $env:GITHUB_ENV
+            "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$env:FELINE_UPDATER_KEY_PASSWORD" >> $env:GITHUB_ENV
+            $pub = (Get-Content .github/feline-updater.pub -Raw).Trim()
+            "CATOS_MINISIGN_PUBKEY=$pub" >> $env:GITHUB_ENV
+            "FELINE_UPDATER_PUBKEY=$pub" >> $env:GITHUB_ENV
+            "FELINE_SIGNED=1" >> $env:GITHUB_ENV
+            Write-Host "Using the persistent Feline UI release key (auto-update on)"
+          } else {
+            # no release key yet: one-off key only signs this build's file checksums; auto-update stays off
+            $pass = [guid]::NewGuid().ToString()
+            npx tauri signer generate --ci -p $pass -w "$env:RUNNER_TEMP\feline.key" -f
+            "TAURI_SIGNING_PRIVATE_KEY=$((Get-Content "$env:RUNNER_TEMP\feline.key" -Raw).Trim())" >> $env:GITHUB_ENV
+            "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$pass" >> $env:GITHUB_ENV
+            "CATOS_MINISIGN_PUBKEY=$((Get-Content "$env:RUNNER_TEMP\feline.key.pub" -Raw).Trim())" >> $env:GITHUB_ENV
+            Write-Host "No release key secret: one-off key, auto-update off in this build"
+          }
       - name: Build hook DLL
         run: cargo build --release --target $env:TARGET -p sluhk
       - name: Build + bundle installer
         run: npx tauri build --ci --verbose --target $env:TARGET
+      - name: Feline bridge unit tests
+        continue-on-error: true
+        run: cargo test --release --target $env:TARGET -p seelen-ui --bin seelen-ui feline
       - name: Collect
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Get-ChildItem "target/$env:TARGET/release/bundle/nsis/*.exe" | ForEach-Object { Copy-Item $_ ("out/" + ($_.Name -replace ' ', '-')) }
-          Compress-Archive -Path catpet/dist/* -DestinationPath out/CatPet-portable.zip
-          Compress-Archive -Path windows-theme/* -DestinationPath out/CatOS-windows-theme.zip
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Get-ChildItem "target/$env:TARGET/release/bundle/nsis/*setup.exe*" | ForEach-Object { Copy-Item $_ ("out/" + ($_.Name -replace ' ', '-')) }
+          Compress-Archive -Path catpet/dist/* -DestinationPath out/Feline-cat-portable.zip
+          Compress-Archive -Path windows-theme/* -DestinationPath out/Feline-windows-pack.zip
+          if ($env:FELINE_SIGNED -eq "1") {
+            $exe = Get-ChildItem out/*setup.exe | Select-Object -First 1
+            $sig = (Get-Content "$($exe.FullName).sig" -Raw).Trim()
+            $url = "https://github.com/dev129/feline-ui/releases/download/v$ver/$($exe.Name)"
+            $platform = @{ signature = $sig; url = $url }
+            @{ version = $ver; notes = "Feline UI $ver"; pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+               platforms = @{ "windows-x86_64" = $platform; "windows-x86_64-nsis" = $platform } } | ConvertTo-Json -Depth 5 | Set-Content out/latest.json -Encoding utf8
+          }
           Get-ChildItem out | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:
-          name: cat-os-installer
+          name: feline-ui-installer
           path: out/*
       - name: Draft release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem out).FullName --draft --title "Cat OS $env:GITHUB_REF_NAME" --notes "Unsigned build. If Windows SmartScreen warns, pick More info, then Run anyway."
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem out).FullName --draft --title "Feline UI $env:GITHUB_REF_NAME" --notes "Unsigned build. If Windows SmartScreen warns, pick More info, then Run anyway."

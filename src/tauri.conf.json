@@ -33,7 +33,7 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "publisher": "Feline UI",
     "category": "Utility",
     "copyright": "Feline UI (AGPL-3.0), based on Seelen UI © eythaann",

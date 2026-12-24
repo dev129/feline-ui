@@ -1,4 +1,10 @@
+@property --feline-glass { syntax: "<number>"; inherits: true; initial-value: 60; }
 :root {
+  /* Glass: --feline-glass 0 (solid) .. 100 (very see-through). Set from Feline Settings > Look. */
+  --feline-alpha: calc(1 - var(--feline-glass) * 0.0062);
+  --feline-sheen: linear-gradient(180deg, rgb(255 255 255 / calc(var(--feline-glass) * 0.0028)) 0%, rgb(255 255 255 / 0) 55%);
+  --feline-edge: inset 0 1px 0 rgb(255 255 255 / calc(0.12 + var(--feline-glass) * 0.003)), 0 8px 28px rgb(20 12 30 / 0.22);
+  --feline-blur: calc(var(--feline-glass) * 0.22px);
   /* Feline UI palette: warm cream days, purple cat nights */
   --cat-orange: #f28c38; --cat-peach: #ffb38a; --cat-cream: #fff4e6; --cat-pink: #ff8fab;
   --cat-ink: #2a1f26; --cat-night: #1e1b3a; --cat-dusk: #3b2f63; --cat-mint: #7ed6c1;

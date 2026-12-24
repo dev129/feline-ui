@@ -1,5 +1,6 @@
 pub mod bond;
 pub mod catpet;
+pub mod feline;
 pub mod constants;
 pub mod discord;
 pub mod event_manager;
