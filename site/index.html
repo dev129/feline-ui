@@ -64,11 +64,19 @@
     ol.steps li { padding: 12px 14px 12px 54px; }
     ol.steps li::before { left: 12px; }
   }
+  nav.top a.on { color: var(--peach); text-decoration: underline; text-underline-offset: 5px; }
+  .pick { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 16px; }
+  .pick a.card { text-decoration:none; color: inherit; display:block; }
+  .pick a.card:hover { border-color: var(--orange); }
+  .pick .go { margin-top: 10px; font-weight: 700; color: #c9651e; }
+  #chai[hidden] { display:none; }
+  .chai { text-align:center; }
+  .chai img.qr { width: 220px; border-radius: 12px; background:#fff; padding: 8px; }
 </style>
 </head>
 <body>
-<nav class="top" aria-label="Sections"><a href="#windows">Windows</a><a href="#android">Android</a><a href="#guide">Install</a><a href="https://github.com/dev129/feline-ui">GitHub</a></nav>
-<header id="windows">
+<nav class="top" aria-label="Pages"><a href="/" class="on" aria-current="page">Home</a><a href="/windows">Windows</a><a href="/android">Android</a><a href="https://github.com/dev129/feline-ui">GitHub</a></nav>
+<header>
   <img class="logo" src="img/logo.png" alt="Feline UI cat logo" />
   <h1>Feline UI</h1>
   <p>A cat-only desktop for Windows 10 and 11. Cat dock, cat folders, cat cursors, a cat on your sign-in screen and a little pixel cat who lives in the corner of your screen. Free for every cat lover, forever.</p>
@@ -89,75 +97,21 @@
 
 <main>
   <section>
-    <h2>Everything is cats</h2>
-    <div class="grid">
-      <div class="card"><h3>🐾 Cat dock &amp; top bar</h3><p>Cat ears on the dock, paw-print dots for open apps, a cat tail on the top bar and paw watermarks in every menu.</p></div>
-      <div class="card"><h3>🧊 Glass look</h3><p>Frosted, see-through panels. Pick how much glass you like in Feline Settings.</p></div>
-      <div class="card"><h3>📁 Cat File Explorer</h3><p>Cat folders with their own badges for Documents, Downloads, Pictures and more, a cat drive and cat cursors.</p></div>
-      <div class="card"><h3>🔒 Cat sign-in screen</h3><p>A cat on your lock and sign-in screens, an optional cat greeting, one click to undo. No system files touched.</p></div>
-      <div class="card"><h3>🐈 A living cat</h3><p>It gets hungry after long work, asks to play, purrs when you stroke it and meows back when you click it.</p></div>
-      <div class="card"><h3>🐭 Pip the mouse</h3><p>Every now and then Pip runs along the bottom of your screen and your cat gives chase.</p></div>
-      <div class="card"><h3>🎮 Three little games</h3><p>Laser Dot, Catch the Mice and Yarn Toss, with high scores for your breaks.</p></div>
-      <div class="card"><h3>🎄 Christmas</h3><p>From 18 Dec to 1 Jan your cat wears a Santa hat and the wallpaper turns Christmassy, morning in light mode and night in dark mode.</p></div>
-      <div class="card"><h3>📸 Your own cat</h3><p>Pick a photo of your cat and the pixel cat takes its colours. The photo never leaves your PC.</p></div>
-      <div class="card"><h3>🔊 Real meows</h3><p>Recordings of real cats under free licences, credited by name.</p></div>
-      <div class="card"><h3>🛡️ Private</h3><p>No telemetry. The cat counts that you type, never what you type.</p></div>
+    <h2>Pick your device</h2>
+    <div class="pick">
+      <a class="card" href="/windows"><h3>🪟 Feline UI for Windows</h3><p>Cat dock, cat folders and cursors, a cat sign-in screen, Christmas wallpapers, Feline Studio and a living pixel cat. Windows 10 and 11.</p><div class="go">See Windows →</div></a>
+      <a class="card" href="/android"><h3>📱 Feline UI for Android</h3><p>A floating cat over your apps, Cat Cover while charging, a live wallpaper, a widget and Laser Dot. Android 8.0 and newer.</p><div class="go">See Android →</div></a>
     </div>
   </section>
 
-  <section>
-    <h2>Wallpapers</h2>
-    <div class="walls">
-      <figure><img src="img/cat-christmas-day.jpg" alt="" /><figcaption>Christmas morning (light)</figcaption></figure>
-      <figure><img src="img/cat-christmas-night.jpg" alt="" /><figcaption>Christmas night (dark)</figcaption></figure>
-      <figure><img src="img/cat-rainy.jpg" alt="" /><figcaption>Rainy window</figcaption></figure>
-      <figure><img src="img/cat-sunset.jpg" alt="" /><figcaption>Rooftop sunset</figcaption></figure>
-      <figure><img src="img/cat-day.jpg" alt="" /><figcaption>Sunny hill</figcaption></figure>
-      <figure><img src="img/cat-night.jpg" alt="" /><figcaption>Rooftop moon</figcaption></figure>
-    </div>
-    <div class="icons">
-      <img src="img/folder.png" alt="cat folder icon" /><img src="img/folder-documents.png" alt="cat documents folder" />
-      <img src="img/folder-downloads.png" alt="cat downloads folder" /><img src="img/folder-pictures.png" alt="cat pictures folder" />
-      <img src="img/drive.png" alt="cat drive icon" />
-    </div>
-  </section>
-
-  <section id="guide">
-    <h2>Install in 4 steps</h2>
-    <ol class="steps">
-      <li>Click <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64.msi"><b>Download for Windows</b></a>. The file is <b>Feline-UI_2.9.2_x64.msi</b> (no zip, no sign-in). Want the classic setup wizard instead? <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.2/Feline-UI_2.9.2_x64-setup.exe">Feline-UI_2.9.2_x64-setup.exe</a>. All versions: <a href="https://github.com/dev129/feline-ui/releases">releases</a>.</li>
-      <li>Double-click it. If Windows says <i>"Windows protected your PC"</i>, click <b>More info</b>, then <b>Run anyway</b> (Feline UI is new and not code-signed yet).</li>
-      <li>Click <b>Yes</b> when Windows asks for permission, then <b>Install</b>.</li>
-      <li>Your cat drops into the bottom-right corner. Right-click it and choose <b>Feline Studio…</b> to pick wallpapers, your cat, glass and sounds with a live preview, or <b>Feline Settings…</b> to make File Explorer, cursors and the sign-in screen cat too.</li>
-    </ol>
-    <details><summary>How do I undo things or uninstall?</summary><p>Every change has an <b>Undo</b> or <b>Turn off</b> button in Feline Settings &gt; Windows. To remove Feline UI: Windows Settings &gt; Apps &gt; Installed apps &gt; Feline UI &gt; Uninstall. The uninstaller undoes the Explorer icons, sign-in screen and theme first.</p></details>
-    <details><summary>Is it safe for my sign-in screen?</summary><p>Yes. Feline UI only changes documented Windows settings and never patches system files. It's off until you turn it on, and the <a href="https://github.com/dev129/feline-ui#if-the-sign-in-screen-looks-wrong">recovery steps</a> are in the guide.</p></details>
-    <details><summary>Will it slow my PC down?</summary><p>The cat is a tiny app (tested to stay under 60 MB of memory). The glass blur is optional; turn it off in Feline Settings &gt; Look if your PC is older.</p></details>
-    <details><summary>Does it cost anything?</summary><p>No. Feline UI is free and open source under the GNU AGPL-3.0, for every cat lover.</p></details>
-  </section>
-
-  <section id="android">
-    <h2>Feline UI for Android 🐾</h2>
-    <p>Your cat on your phone too: Android 8.0 or newer, light enough for a 4 GB RAM phone, no internet permission and no tracking. Follows your phone's light and dark mode.</p>
-    <div class="grid">
-      <div class="card"><h3>🐈 Floating cat</h3><p>Walks along the bottom of your screen over any app. Tap it for a meow and a purr vibration. Drag it and let go: it lands on its feet.</p></div>
-      <div class="card"><h3>🌙 Cat Cover</h3><p>A sleeping cat, the time and your battery as a milk bowl. Use it as the screen saver while charging, or open "Cat Cover now".</p></div>
-      <div class="card"><h3>🏡 Live wallpaper</h3><p>The cat lives on your home screen: tap it, or tap where it should run. Sky changes with the time of day.</p></div>
-      <div class="card"><h3>🔴 Widget, tile and Laser Dot</h3><p>Home screen widget with Feed and Play, a Quick Settings tile to show or hide the cat, and a 30-second Laser Dot game.</p></div>
-    </div>
-    <div class="cats" style="gap:14px">
-      <img src="img/android-app-light.jpg" alt="Feline UI app in light mode" style="height:300px;border-radius:14px" />
-      <img src="img/android-app-dark.jpg" alt="Feline UI app in dark mode" style="height:300px;border-radius:14px" />
-      <img src="img/android-floating-cat.jpg" alt="floating cat over the Android home screen" style="height:300px;border-radius:14px" />
-      <img src="img/android-cat-cover.jpg" alt="Cat Cover screen saver with clock and milk bowl" style="height:300px;border-radius:14px" />
-      <img src="img/android-wallpaper.jpg" alt="cat live wallpaper with snow" style="height:300px;border-radius:14px" />
-    </div>
-    <ol class="steps">
-      <li>On your phone, tap <a href="https://github.com/dev129/feline-ui/releases/download/android-v3.0.3/Feline-UI-Android-3.0.3.apk"><b>Download for Android</b></a>. The file is <b>Feline-UI-Android-3.0.3.apk</b> (about 0.4 MB). Already have an older Feline UI on the phone? Uninstall it first (test builds have different signatures).</li>
-      <li>Open it. Android asks once to allow installs from your browser or file app: allow it, then tap <b>Install</b>. If Play Protect asks, tap <b>More details &gt; Install anyway</b> (the app isn't on the Play Store).</li>
-      <li>Open <b>Feline UI</b> and tap <b>Show floating cat</b>. Allow <b>Display over other apps</b> for Feline UI, then go back.</li>
-      <li>Optional: <b>Set cat live wallpaper</b>, add the widget (long-press home screen &gt; Widgets), and pick <b>Feline Cat Cover</b> as the screen saver.</li>
-    </ol>
+  <!-- Grab me a chai: stays hidden until the GitHub Sponsors link and the UPI QR image are added.
+       To turn on: put the Sponsors URL in the first link, save the QR as img/upi-qr.png, and remove the word hidden. -->
+  <section id="chai" class="chai" hidden>
+    <h2>Grab me a chai ☕</h2>
+    <p>Feline UI is free forever. If it made you smile, you can buy the developer a chai.</p>
+    <div class="dl-row"><a class="btn" href="SPONSORS_URL">Sponsor on GitHub</a></div>
+    <p>From India? Scan to pay with any UPI app:</p>
+    <img class="qr" src="img/upi-qr.png" alt="UPI QR code to support Feline UI" />
   </section>
 
   <section>

@@ -20,7 +20,7 @@ jobs:
           shot studio.html 1200,740 1500 studio.png
           shot snow.html 1280,720 2000 snow-1.png
           shot snow.html 1280,720 5000 snow-2.png
-          for w in 360,6000 768,3600 1440,2600; do n=${w%%,*}; google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=$w --virtual-time-budget=4000 --screenshot=/tmp/png/site-$n.png "file://$PWD/site/index.html" 2>/dev/null; ls -la /tmp/png/site-$n.png; done
+          for pg in index windows android; do for w in 360,6000 1440,2600; do n=${w%%,*}; google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=$w --virtual-time-budget=4000 --screenshot=/tmp/png/site-$pg-$n.png "file://$PWD/site/$pg.html" 2>/dev/null; ls -la /tmp/png/site-$pg-$n.png; done; done
           for t in wall cat anim; do [ -f docs/mockups/studio-live-$t.html ] && shot studio-live-$t.html 1200,740 9000 studio-live-$t.png; done
       - name: Push to the mockups branch
         run: |
