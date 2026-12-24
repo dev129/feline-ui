@@ -1,0 +1,26 @@
+name: Fetch real cat sounds (CC0 / CC BY only)
+
+# Downloads licensed cat recordings from Wikimedia Commons, trims and normalises them, and pushes
+# them to the `sounds-candidates` branch for review. Nothing is added to main automatically.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q ffmpeg > /dev/null
+      - run: python3 art/fetch_sounds.py
+      - name: Push candidates for review
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan sounds-candidates
+          git rm -rq --cached . 
+          git add sounds-candidates
+          git commit -qm "Cat sound candidates from Wikimedia Commons (licensed only)"
+          git push -f origin sounds-candidates
