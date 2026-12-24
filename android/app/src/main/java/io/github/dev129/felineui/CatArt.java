@@ -14,8 +14,8 @@ final class CatArt {
     static final int W = 40, H0 = 32, TOP = 6, H = H0 + TOP;
 
     // frames
-    static final int SIT = 0, BLINK = 1, MEOW = 2, WALK0 = 3, RUN0 = 7, SLEEP0 = 11, SLEEP1 = 12, HELD = 13, FALL = 14, ALERT0 = 15, ALERT1 = 16;
-    static final int FRAMES = 17;
+    static final int SIT = 0, BLINK = 1, MEOW = 2, WALK0 = 3, RUN0 = 7, SLEEP0 = 11, SLEEP1 = 12, HELD = 13, FALL = 14, ALERT0 = 15, ALERT1 = 16, EAT0 = 17, EAT1 = 18;
+    static final int FRAMES = 19;
 
     // palette indexes
     static final byte T = 0, INK = 1, FUR = 2, LIGHT = 3, MARK = 4, EYE = 5, PINK = 6, SHINE = 7, POINT = 8, PATCH = 9, RED = 10, SNOW = 11, OUTLINE = 12;
@@ -212,6 +212,12 @@ final class CatArt {
             sitBody(false); rect(19, 24, 20, 30, FUR); paw(19, 30);
             line(23, 21, up ? 29 : 30, up ? 12 : 15, 1, FUR); paw(up ? 29 : 30, up ? 11 : 14);
             head(22, 9, 6, "wide");
+        } else if (f == EAT0 || f == EAT1) {
+            // head down in the bowl, chewing (EAT1 a little higher, tongue out)
+            boolean up = f == EAT1;
+            sitBody(true);
+            head(22, up ? 13 : 14, 6, "closed");
+            if (up) { px(22, 18, PINK); px(23, 18, PINK); }
         }
     }
 
@@ -243,6 +249,7 @@ final class CatArt {
         else if (f >= RUN0 && f < RUN0 + 4) { cx = 30; top = (f - RUN0) % 2 == 0 ? 12 : 11; }
         else if (f == SLEEP0 || f == SLEEP1) { cx = 29; top = 20; }
         else if (f == HELD || f == FALL) { cx = 20; top = 4; }
+        else if (f == EAT0 || f == EAT1) { cx = 22; top = f == EAT0 ? 9 : 8; }
         else { cx = 22; top = 4; }
         boolean sleeping = f == SLEEP0 || f == SLEEP1;
         // red cone, tip flopping to the side

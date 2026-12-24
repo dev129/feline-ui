@@ -29,6 +29,7 @@ public class GameActivity extends Activity {
         private final Random rnd = new Random();
         private CatActor cat;
         private Bitmap[] frames;
+        private SmoothCat smooth;
         private float dotX, floorY, dp;
         private long start, last, dotAt;
         private int score;
@@ -45,6 +46,7 @@ public class GameActivity extends Activity {
             text.setTextSize(22 * dp);
             floor.setColor(0xFF2A2430);
             frames = CatArt.frames(state.breed(), state.christmas(), true);
+            smooth = SmoothCat.pick(state, true);
             Sfx.init(c);
         }
 
@@ -90,6 +92,7 @@ public class GameActivity extends Activity {
                 }
             }
             cat.tick(now, dt, 0, getWidth() - cat.w, floorY, false, false, dp);
+            cat.smooth = smooth;
             cat.draw(c, frames, now);
             if (!over) {
                 float dy = getHeight() * 0.72f - 4 * dp;

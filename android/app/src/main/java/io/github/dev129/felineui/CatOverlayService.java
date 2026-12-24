@@ -45,6 +45,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
     private CatState state;
     private CatActor cat;
     private Bitmap[] frames;
+    private SmoothCat smooth;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean screenOn = true;
     private long lastTick;
@@ -128,6 +129,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
 
     private void loadArt() {
         frames = CatArt.frames(state.breed(), state.christmas(), Look.dark(this));
+        smooth = SmoothCat.pick(state, Look.dark(this));
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -186,11 +188,14 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
         boolean hungry = state.hungry();
         cat.speedMul = state.speedMul();
         cat.roam = state.roam();
+        cat.smooth = smooth;
         cat.tick(now, dt, 0, maxX, floorY, hungry, CatState.isNight(), dp);
         if (hungry && cat.state == CatActor.ASK && (lastHungrySound == 0 || now - lastHungrySound > 30 * 60 * 1000L)) {
             lastHungrySound = now;
             Sfx.hungry(this);
         }
+        int vis = CoverActivity.showing ? View.INVISIBLE : View.VISIBLE;
+        if (view.getVisibility() != vis) view.setVisibility(vis);
         move();
         view.invalidate();
         if (now % 5000 < cat.frameDelay()) updateNote();
@@ -205,7 +210,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
 
     @Override public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
         if (view == null || key == null) return;
-        if (key.equals("breed") || key.equals("christmas") || key.equals("look")) { loadArt(); view.invalidate(); }
+        if (key.equals("breed") || key.equals("christmas") || key.equals("look") || key.equals("catstyle")) { loadArt(); view.invalidate(); }
         if (key.equals("size")) {
             float oldX = cat.x;
             cat = new CatActor(state.size() * dp, SystemClock.uptimeMillis());
@@ -234,7 +239,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
 
     private final class CatView extends View {
         CatView(Context c) { super(c); }
-        @Override protected void onDraw(Canvas c) { if (cat != null) cat.drawAt(c, frames, SystemClock.uptimeMillis(), 0, 0); }
+        @Override protected void onDraw(Canvas c) { if (cat != null) { cat.smooth = smooth; cat.drawAt(c, frames, SystemClock.uptimeMillis(), 0, 0); } }
     }
 
     /** Tap = meow. Drag = pick the cat up; let go and it falls back down. */

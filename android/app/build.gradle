@@ -1,16 +1,21 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
 
 def ks = System.getenv("FELINE_KEYSTORE")   // path to a keystore file, only set in CI from secrets
 
 android {
     namespace 'io.github.dev129.felineui'
-    compileSdk 35
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     defaultConfig {
         applicationId 'io.github.dev129.felineui'
         minSdk 26
         targetSdk 35
-        versionCode 311
-        versionName '3.1.1'
+        versionCode 320
+        versionName '3.2.0'
     }
     signingConfigs {
         if (ks) {
@@ -39,7 +44,16 @@ android {
         checkReleaseBuilds true
         disable 'ExpiredTargetSdkVersion', 'OldTargetApi', 'GradleDependency', 'NewerVersionAvailable', 'IconMissingDensityFolder', 'IconLocation'
     }
-    applicationVariants.all { v ->
-        v.outputs.all { outputFileName = "Feline-UI-Android-${v.versionName}${v.buildType.name == 'release' ? '' : '-' + v.buildType.name}.apk" }
-    }
+    buildFeatures { compose true }
+}
+
+kotlin { jvmToolchain(17) }
+
+dependencies {
+    def bom = platform('androidx.compose:compose-bom:2026.12.00')
+    implementation bom
+    implementation 'androidx.compose.material3:material3:1.5.0'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.activity:activity-compose:1.12.4'
 }

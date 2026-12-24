@@ -61,6 +61,27 @@ A shell settings put secure screensaver_components $PKG/.CoverDream
 A shell am start -n com.android.systemui/.Somnambulator >/dev/null 2>&1; sleep 5; shot screensaver
 A shell input keyevent KEYCODE_WAKEUP; sleep 1
 
+echo "== charging cover: screen off (like AOD), then the charger goes in"
+A shell am start -W -n $PKG/.SelfTestActivity --ez charge_cover true >/dev/null; sleep 3
+A shell input keyevent KEYCODE_HOME; sleep 1
+if A shell dumpsys activity services $PKG | grep -q "ChargeWatchService"; then echo "charge watcher running: OK"; else echo "CHARGE WATCHER MISSING"; fail=1; fi
+A shell dumpsys battery unplug; A shell dumpsys battery set level 64; sleep 1
+A shell input keyevent KEYCODE_SLEEP; sleep 3
+A shell dumpsys power | grep -E "mWakefulness=" | head -1
+A shell dumpsys battery set ac 1; sleep 8
+A shell dumpsys power | grep -E "mWakefulness=" | head -1 | tee "$OUT/wake-after-plug.txt"
+A shell dumpsys activity activities > "$OUT/activities-plugged.txt"
+if grep -E "mResumedActivity|topResumedActivity|ResumedActivity" "$OUT/activities-plugged.txt" | grep -q "CoverActivity"; then echo "cover opened on plug-in from screen off: OK"; else echo "COVER DID NOT OPEN ON PLUG-IN"; fail=1; fi
+grep -q "Awake" "$OUT/wake-after-plug.txt" && echo "screen turned on: OK" || { echo "SCREEN DID NOT TURN ON"; fail=1; }
+shot charging-cover-eating
+A shell dumpsys battery set level 100; sleep 12; shot charging-cover-full
+A shell dumpsys battery set ac 0; sleep 4
+A shell dumpsys activity activities > "$OUT/activities-unplugged.txt"
+if grep -E "mResumedActivity|topResumedActivity|ResumedActivity" "$OUT/activities-unplugged.txt" | grep -q "CoverActivity"; then echo "COVER STILL OPEN AFTER UNPLUG"; fail=1; else echo "cover closed on unplug: OK"; fi
+A shell dumpsys battery reset
+A shell input keyevent KEYCODE_WAKEUP; sleep 1; A shell wm dismiss-keyguard >/dev/null 2>&1; sleep 1
+A shell am start -W -n $PKG/.SelfTestActivity --ez charge_cover false >/dev/null; sleep 2
+
 echo "== hide cat from the notification action path"
 A shell am startservice -n $PKG/.CatOverlayService -a io.github.dev129.felineui.STOP >/dev/null 2>&1 || A shell am start-foreground-service -n $PKG/.CatOverlayService -a io.github.dev129.felineui.STOP
 sleep 3

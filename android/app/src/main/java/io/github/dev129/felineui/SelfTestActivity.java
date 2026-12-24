@@ -19,8 +19,15 @@ public class SelfTestActivity extends Activity {
 
     private void check(String what, boolean pass) { ok &= pass; log.append(pass ? "PASS " : "FAIL ").append(what).append('\n'); }
 
+    @android.annotation.SuppressLint("ThreadConstraint")   // CI only: writes test PNGs right away
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // CI hook: turn on Charging Cover (as the switch in the app does), then leave
+        if (getIntent() != null && getIntent().hasExtra("charge_cover")) {
+            ChargeWatchService.set(this, getIntent().getBooleanExtra("charge_cover", false));
+            finish();
+            return;
+        }
         File dir = new File(getExternalFilesDir(null), "selftest");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
@@ -107,6 +114,43 @@ public class SelfTestActivity extends Activity {
             CatState.copyLook(this, CatState.UNDO, CatState.MAIN);
             boolean undone = new CatState(this).breed() == before;
             check("Studio apply and undo", applied && undone);
+
+            // 4c. Charging Cover scenes: eating (pixel + smooth), full tummy, unplugged; smooth cat in every pose
+            CatState st = new CatState(this);
+            int style = st.catStyle();
+            String[] names = {"cover-eating-pixel", "cover-eating-smooth", "cover-full-smooth", "cover-unplugged-pixel"};
+            int[][] cases = {{0, 64, 1}, {1, 64, 1}, {1, 100, 1}, {0, 12, 0}};
+            for (int k = 0; k < cases.length; k++) {
+                st.setCatStyle(cases[k][0]); st.prefs().edit().commit();
+                Bitmap cb = Bitmap.createBitmap(1080 / 2, 2340 / 2, Bitmap.Config.ARGB_8888);
+                CoverRenderer r2 = new CoverRenderer(this);
+                r2.resize(cb.getWidth(), cb.getHeight(), now);
+                r2.fakeBattery(cases[k][1], cases[k][2] == 1);
+                r2.draw(new Canvas(cb), now, 16);
+                r2.draw(new Canvas(cb), now + 400, 16);
+                check(names[k] + " drawn", opaque(cb) == cb.getWidth() * cb.getHeight());
+                save(cb, new File(dir, names[k] + ".png"));
+            }
+            st.setCatStyle(style); st.prefs().edit().commit();
+            int[] poses = {CatActor.SIT, CatActor.MEOW, CatActor.ASK, CatActor.EAT, CatActor.WALK, CatActor.RUN, CatActor.SLEEP, CatActor.FALL};
+            int sc = 5, cw = CatArt.W * sc, ch = CatArt.H * sc, emptySmooth = 0;
+            Bitmap smoothSheet = Bitmap.createBitmap(cw * poses.length, ch * CatArt.BREEDS.length, Bitmap.Config.ARGB_8888);
+            Canvas sc2 = new Canvas(smoothSheet);
+            sc2.drawColor(0xFF8899AA);
+            for (int br = 0; br < CatArt.BREEDS.length; br++) {
+                SmoothCat sm = new SmoothCat(br, br % 2 == 0, false);
+                for (int i = 0; i < poses.length; i++) {
+                    Bitmap one = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
+                    CatActor ac = new CatActor(sc, now);
+                    ac.set(poses[i], now);
+                    ac.smooth = sm;
+                    ac.drawAt(new Canvas(one), CatArt.frames(br, false), now + 300, 0, 0);
+                    if (opaque(one) < cw * ch / 12) emptySmooth++;
+                    sc2.drawBitmap(one, i * cw, br * ch, null);
+                }
+            }
+            check("smooth 2D cat drawn in " + poses.length * CatArt.BREEDS.length + " poses (empty: " + emptySmooth + ")", emptySmooth == 0);
+            save(smoothSheet, new File(dir, "smooth-cats.png"));
 
             // 5. tap means meow (never sleep)
             CatActor a = new CatActor(3, now);

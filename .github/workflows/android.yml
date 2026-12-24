@@ -12,7 +12,7 @@ on:
         description: "Hand the build over for signing and release (true/false)"
         default: "false"
   push:
-    branches: [master, main]
+    branches: [master, main, "android-*"]
     paths: ["android/**", ".github/workflows/android.yml"]
 
 permissions:
