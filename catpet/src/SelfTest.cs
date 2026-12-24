@@ -37,9 +37,9 @@ namespace CatPet
             int r = (rgb[0] >> 16) & 255, g = (rgb[0] >> 8) & 255, bl = rgb[0] & 255;
             Check(r > 200 && g > 110 && g < 160 && bl < 80, $"photo palette fur = #{rgb[0]:X6} ({pat})");
             using (var photo = new Bitmap(100, 100)) { using (var gr = Graphics.FromImage(photo)) gr.Clear(Color.FromArgb(60, 60, 70)); Check(PhotoPalette.FromImage(photo).rgb.Length == 6, "photo palette from image"); }
-            foreach (var s in new[] { "meow", "mew", "mrrp", "meow-alert", "purr", "chirp" })
+            foreach (var s in new[] { "meow", "mew", "mrrp", "meow-alert", "meow-hungry", "purr", "chirp" })
                 Check(typeof(Sprites).Assembly.GetManifestResourceStream("sounds." + s + ".wav") != null, "sound " + s);
-            Check(Sprites.Credits().Length > 20, "sound credits embedded");
+            Check(Sprites.Credits().Contains("freemaster2") && Sprites.Credits().Contains("CC BY 4.0"), "sound credits embedded");
             if (Environment.OSVersion.Platform == PlatformID.Win32NT) { var aw = new ActivityWatcher(); aw.Poll(); Check(aw.IdleSeconds >= 0, "activity watcher polls"); }
             else Console.WriteLine("SKIP activity watcher (not Windows)");
 

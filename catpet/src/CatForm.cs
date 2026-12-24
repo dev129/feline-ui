@@ -119,7 +119,7 @@ namespace CatPet
             if (!AtHome) { targetX = HomeTarget(Area); Go(CatState.Walk, 30 * 12); }
             else Go(CatState.Sit, 30 * 6);
             Say(w == Want.Food ? "Food? :3" : "Play? :3", 30 * 8);
-            if (mgr.Settings.Sound && !mgr.Quiet) Sprites.PlayMeow();
+            if (mgr.Settings.Sound && !mgr.Quiet) { if (w == Want.Food) Sprites.Play("meow-hungry"); else Sprites.PlayMeow(); }
         }
         public void ClearWant() { want = Want.None; }
         public void Sulk() { want = Want.None; Say("hmph", 40); Go(CatState.Sleep, 30 * 60); }
@@ -132,7 +132,7 @@ namespace CatPet
         {
             mgr.Needs.Feed(); want = Want.None; eatTicks = 30 * 5;
             Go(CatState.Eat, eatTicks); Say("nom nom", 30 * 3);
-            if (mgr.Settings.Sound) Sprites.Play("crunch");
+            if (mgr.Settings.Sound) Sprites.Play("mrrp");
             mgr.Settings.Save();
         }
 
