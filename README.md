@@ -138,8 +138,8 @@ Feline UI only changes documented Windows settings (no system files), so this sh
 The same pixel cat on your phone (Android 8.0 or newer, light enough for 4 GB RAM phones, no internet permission).
 
 1. On the phone, open **[Feline-UI-Android-3.1.0.apk](https://github.com/dev129/feline-ui/releases/download/android-v3.1.0/Feline-UI-Android-3.1.0.apk)** and tap **Install** (allow installs from your browser once; if Play Protect asks, **More details > Install anyway**).
-2. Open **Feline UI** > **Show floating cat** and allow **Display over other apps**.
-3. Optional: **Set cat live wallpaper**, add the **Feline cat** widget, add the Quick Settings tile, and pick **Feline Cat Cover** in Settings > Display > Screen saver.
+2. Open **Feline UI** > **Let me roam your screen** and allow **Display over other apps**.
+3. Optional: **Set me as live wallpaper**, add the **Feline cat** widget, add the Quick Settings tile, and pick **Feline Cat Cover** in Settings > Display > Screen saver.
 
 What it does: floating cat over your apps (tap = meow + purr vibration, drag and drop), Cat Cover (sleeping cat, clock, battery milk bowl),
 live wallpaper, widget with Feed / Play, Quick Settings tile, Laser Dot, Feline Studio (live preview, looks, colours, voice, Apply / Undo), 8 breeds, Christmas hat and snow (18 Dec – 1 Jan).
