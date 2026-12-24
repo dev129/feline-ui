@@ -49,7 +49,8 @@ function Diff($a, $b) {
     }
 }
 
-$before = Snapshot
+$before = [string](Snapshot)
+Write-Host "snapshot: $($before.Length) chars"
 
 # ---- Explorer ----
 Check ((Run 'Explorer' 'Apply' @()) -eq 0) 'Explorer apply exits 0'
@@ -62,9 +63,9 @@ Check ($txt -match 'IconResource=.*folder-documents\.ico,0') 'Documents desktop.
 Check (Test-Path (Join-Path $env:ProgramData 'FelineUI\backup\explorer-machine.json')) 'machine backup written'
 Check ((Run 'Explorer' 'Apply' @()) -eq 0) 'Explorer re-apply (idempotent)'
 Check ((Run 'Explorer' 'Undo' @()) -eq 0) 'Explorer undo exits 0'
-$after = Snapshot
-Check ($after -ceq $before) 'Explorer undo restores everything exactly'
-if ($after -cne $before) { Diff $before $after }
+$after = [string](Snapshot)
+Check ([string]::Equals($after, $before))  'Explorer undo restores everything exactly'
+if (-not [string]::Equals($after, $before)) { Diff $before $after }
 
 # ---- Sign-in ----
 Check ((Run 'SignIn' 'Apply' @('-Greeting', '-AccountPicture')) -eq 0) 'Sign-in apply exits 0'
@@ -74,14 +75,14 @@ Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Polici
 Check ((Get-FileHash (Join-Path $pics 'user.png')).Hash -ne (($before -split "`n" | Where-Object { $_ -like 'P user.png *' }) -replace '^P user.png ', '').Trim()) 'default account picture replaced'
 Check ((Run 'SignIn' 'Apply' @()) -eq 0) 'Sign-in re-apply (idempotent)'
 Check ((Run 'SignIn' 'Undo' @()) -eq 0) 'Sign-in undo exits 0'
-$after2 = Snapshot
-Check ($after2 -ceq $before) 'Sign-in undo restores everything exactly'
-if ($after2 -cne $before) { Diff $before $after2 }
+$after2 = [string](Snapshot)
+Check ([string]::Equals($after2, $before))  'Sign-in undo restores everything exactly'
+if (-not [string]::Equals($after2, $before)) { Diff $before $after2 }
 
 # ---- undo with nothing applied is harmless ----
 Check ((Run 'Explorer' 'Undo' @('-Quiet')) -eq 0) 'Explorer undo with nothing applied'
 Check ((Run 'SignIn' 'Undo' @('-Quiet')) -eq 0) 'Sign-in undo with nothing applied'
-Check ((Snapshot) -ceq $before) 'still identical'
+Check ([string]::Equals([string](Snapshot), $before)) 'still identical'
 
 Write-Host $(if ($fails -eq 0) { 'WINDOWS PACK TESTS OK' } else { "WINDOWS PACK TESTS FAILED ($fails)" })
 exit $fails
