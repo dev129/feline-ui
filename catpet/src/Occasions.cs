@@ -11,9 +11,9 @@ namespace CatPet
         public Func<DateTime, bool> Active;
     }
 
-    /// Offline occasion calendar. For now only Christmas (18 Dec to 1 Jan), by the owner's choice;
-    /// more occasions can come back later with an update. Same dates as the shell
-    /// (src/background/utils/feline.rs, occasion_wallpapers).
+    /// Offline occasion calendar: Christmas (18 to 25 Dec) and New Year (26 Dec to 5 Jan), by the
+    /// owner's choice. Same dates as the shell (src/background/utils/feline.rs, occasion_wallpapers)
+    /// and the native cat (cat/src/logic.rs, occasion_on).
     static class Occasions
     {
         static bool Between(DateTime d, int m0, int d0, int m1, int d1)
@@ -24,7 +24,9 @@ namespace CatPet
         public static readonly Occasion[] All =
         {
             new Occasion { Id = "christmas", Name = "Christmas", Acc = Accessory.SantaHat, WallLight = "@catos/wallpaper-christmas-day", WallDark = "@catos/wallpaper-christmas-night",
-                           Active = d => Between(d, 12, 18, 12, 31) || Between(d, 1, 1, 1, 1) },
+                           Active = d => Between(d, 12, 18, 12, 25) },
+            new Occasion { Id = "newyear", Name = "New Year", Acc = Accessory.PartyHat, WallLight = "@catos/wallpaper-newyear-day", WallDark = "@catos/wallpaper-newyear-night",
+                           Active = d => Between(d, 12, 26, 12, 31) || Between(d, 1, 1, 1, 5) },
         };
 
         public static Occasion On(DateTime d)

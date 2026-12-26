@@ -120,6 +120,8 @@ pub fn lite_image_for(wallpaper_id: &str) -> &'static str {
     match id {
         "@catos/wallpaper-christmas-day" => "christmas-day.jpg",
         "@catos/wallpaper-christmas-night" => "christmas-night.jpg",
+        "@catos/wallpaper-newyear-day" => "newyear-day.jpg",
+        "@catos/wallpaper-newyear-night" => "newyear-night.jpg",
         "@catos/wallpaper-night" => "night.jpg",
         "@catos/wallpaper-sunset" => "sunset.jpg",
         "@catos/wallpaper-rainy" => "rainy.jpg",
@@ -194,12 +196,14 @@ pub fn apply_to_settings(settings: &mut Settings, b: &Bridge, system_light: bool
 
 /// Occasion wallpapers decided by date in the shell itself, so they work even when the cat app
 /// isn't running and never stay stuck after the occasion ends. Same calendar as the cat
-/// (catpet/src/Occasions.cs). For now only Christmas (18 Dec to 1 Jan), by the owner's choice.
-/// Returns (light, dark) wallpaper ids.
+/// (cat/src/logic.rs and catpet/src/Occasions.cs): Christmas 18 to 25 Dec, then New Year
+/// 26 Dec to 5 Jan, by the owner's choice. Returns (light, dark) wallpaper ids.
 pub fn occasion_wallpapers(_year: i32, month: u8, day: u8) -> Option<(&'static str, &'static str)> {
     let md = month as u32 * 100 + day as u32;
-    if (1218..=1231).contains(&md) || md == 101 {
+    if (1218..=1225).contains(&md) {
         Some(("@catos/wallpaper-christmas-day", "@catos/wallpaper-christmas-night"))
+    } else if (1226..=1231).contains(&md) || (101..=105).contains(&md) {
+        Some(("@catos/wallpaper-newyear-day", "@catos/wallpaper-newyear-night"))
     } else {
         None
     }
@@ -613,6 +617,8 @@ mod tests {
         assert!(!lite_on("off", 4.0));
         assert_eq!(lite_image_for("@catos/wallpaper-christmas-night-moresnow"), "christmas-night.jpg");
         assert_eq!(lite_image_for("@catos/wallpaper-christmas-day-nosnow"), "christmas-day.jpg");
+        assert_eq!(lite_image_for("@catos/wallpaper-newyear-night"), "newyear-night.jpg");
+        assert_eq!(lite_image_for("@catos/wallpaper-newyear-day"), "newyear-day.jpg");
         assert_eq!(lite_image_for("@catos/wallpaper-night"), "night.jpg");
         assert_eq!(lite_image_for("@user/my-photo"), "day.jpg");
     }
@@ -663,14 +669,31 @@ mod tests {
         let mut off = Bridge::default();
         off.occasions = false;
         assert_eq!(pick_wallpaper(&effective_bridge(off, (2026, 12, 25)), false), "@catos/wallpaper-night");
-        // Christmas only for now: 18 Dec to 1 Jan, nothing else
-        assert_eq!(occasion_wallpapers(2026, 12, 31).unwrap().1, "@catos/wallpaper-christmas-night");
-        assert_eq!(occasion_wallpapers(2027, 1, 1).unwrap().0, "@catos/wallpaper-christmas-day");
-        assert!(occasion_wallpapers(2027, 1, 2).is_none());
+        // Christmas 18 to 25 Dec, New Year 26 Dec to 5 Jan, nothing else
+        assert_eq!(occasion_wallpapers(2026, 12, 18).unwrap().1, "@catos/wallpaper-christmas-night");
+        assert_eq!(occasion_wallpapers(2026, 12, 25).unwrap().0, "@catos/wallpaper-christmas-day");
+        assert_eq!(occasion_wallpapers(2026, 12, 26).unwrap(), ("@catos/wallpaper-newyear-day", "@catos/wallpaper-newyear-night"));
+        assert_eq!(occasion_wallpapers(2026, 12, 31).unwrap().1, "@catos/wallpaper-newyear-night");
+        assert_eq!(occasion_wallpapers(2027, 1, 1).unwrap().0, "@catos/wallpaper-newyear-day");
+        assert_eq!(occasion_wallpapers(2027, 1, 5).unwrap().1, "@catos/wallpaper-newyear-night");
+        assert!(occasion_wallpapers(2027, 1, 6).is_none());
         assert!(occasion_wallpapers(2026, 12, 17).is_none());
         for (y, m, d) in [(2027, 10, 29), (2027, 3, 22), (2027, 8, 8), (2027, 2, 14), (2027, 10, 31), (2027, 6, 3)] {
             assert!(occasion_wallpapers(y, m, d).is_none(), "no other festival on {y}-{m}-{d}");
         }
+    }
+
+    #[test]
+    fn new_year_follows_light_and_dark_and_ignores_snow() {
+        let mut b = Bridge::default();
+        b.snow = "more".into();
+        let e = effective_bridge(b.clone(), (2026, 12, 31));
+        assert_eq!(pick_wallpaper(&e, true), "@catos/wallpaper-newyear-day");
+        assert_eq!(pick_wallpaper(&e, false), "@catos/wallpaper-newyear-night");
+        // Christmas Day still has its own wallpaper, with the snow level
+        assert_eq!(pick_wallpaper(&effective_bridge(b.clone(), (2026, 12, 25)), false), "@catos/wallpaper-christmas-night-moresnow");
+        // after 5 Jan: the Studio picks again
+        assert_eq!(pick_wallpaper(&effective_bridge(b, (2027, 1, 6)), true), "@catos/wallpaper-day");
     }
 
     #[test]

@@ -1,0 +1,7 @@
+id: "@catos/wallpaper-newyear-night"
+type: layered
+metadata:
+  displayName: "Feline UI: New Year night"
+  description: Original Feline UI wallpaper
+html: !include bg.html
+css: !include styles.css

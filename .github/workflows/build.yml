@@ -321,6 +321,8 @@ jobs:
           Start-Feline; Start-Sleep 40
           $w = [L.W]::Wall(); Write-Host "Lite wallpaper: $w"
           if ($w -notlike '*feline-lite*') { Fail "Lite mode did not set the still cat wallpaper" } else { Write-Host 'OK   still cat wallpaper set in Windows' }
+          $md = (Get-Date).Month * 100 + (Get-Date).Day
+          if ((($md -ge 1226) -or ($md -le 105)) -and $w -notlike '*newyear-*') { Fail "New Year is on: Lite should use the still New Year picture, got $w" } elseif ($w -like '*newyear-*') { Write-Host 'OK   still New Year picture in Lite mode' }
           $lite1 = Shell-Windows; Write-Host "Lite, first start: $lite1 shell windows"
           Stop-Feline; Start-Feline; Start-Sleep 30
           $lite2 = Shell-Windows; $liteMB = Web-MB; $liteN = Web-Count; $en = Wall-Enabled
@@ -392,3 +394,79 @@ jobs:
         with:
           name: msi-upgrade-logs
           path: ${{ runner.temp }}/*.log
+
+  newyear-test:
+    # the setup .exe installs and uninstalls cleanly, then (with the .msi) the real desktop on today's
+    # date: New Year wallpaper in light mode, then live switch to dark mode, with screenshots of both
+    # pushed to the newyear-shots branch
+    needs: feline-ui
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feline-ui-installer
+          path: out
+      - name: setup.exe install and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bad = $false; function Fail($m) { Write-Host "::error::$m"; $script:bad = $true }
+          $exe = (Get-ChildItem out/*setup.exe | Select-Object -First 1).FullName
+          $dir = Join-Path $env:ProgramFiles 'Feline UI'
+          function Entries { Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Feline UI*' } }
+          $p = Start-Process $exe -ArgumentList '/S' -Wait -PassThru
+          Write-Host "setup.exe /S exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "setup.exe install failed" }
+          foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'catpet\CatPet.exe', 'catpet\feline-cat.exe', 'static\wallpapers\cat-newyear-day\bg.html', 'static\wallpapers\cat-newyear-night\bg.html', 'static\feline-lite\newyear-night.jpg', 'uninstall.exe') {
+            if (Test-Path (Join-Path $dir $f)) { Write-Host "OK   $f" } else { Fail "missing after setup.exe install: $f" }
+          }
+          $e = @(Entries); Write-Host "installed apps entries: $($e.Count), version $($e.DisplayVersion -join ',')"
+          if ($e.Count -ne 1) { Fail "expected one Feline UI entry, found $($e.Count)" }
+          Start-Sleep 5; Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+          # the NSIS uninstaller re-runs itself from a temp copy: wait for it to finish
+          for ($i = 0; $i -lt 60 -and (Test-Path (Join-Path $dir 'feline-ui.exe')); $i++) { Start-Sleep 2 }
+          if (Test-Path (Join-Path $dir 'feline-ui.exe')) { Fail 'feline-ui.exe still there after uninstall' } else { Write-Host 'OK   program files removed' }
+          if (@(Entries).Count -ne 0) { Fail 'Feline UI still listed after uninstall' } else { Write-Host 'OK   not listed in Installed apps' }
+          if ($bad) { throw 'SETUP.EXE TEST FAILED' }
+          Write-Host 'SETUP.EXE INSTALL + UNINSTALL TEST OK'
+      - name: New Year desktop, light then dark, with screenshots
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bad = $false; function Fail($m) { Write-Host "::error::$m"; $script:bad = $true }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -Name B -Namespace N -MemberDefinition @'
+          [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r);
+          public static void Theme() { UIntPtr r; SendMessageTimeout((IntPtr)0xffff, 0x1A, UIntPtr.Zero, "ImmersiveColorSet", 2, 3000, out r); }
+          '@
+          $shots = Join-Path $env:RUNNER_TEMP 'shots'; New-Item -ItemType Directory -Force $shots | Out-Null
+          function Shot($name) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save((Join-Path $shots $name), [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); Write-Host "screenshot $name ($($b.Width)x$($b.Height))" }
+          function Mode($light) { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; New-Item -Force $k -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $k AppsUseLightTheme ([int]$light) -Type DWord; Set-ItemProperty $k SystemUsesLightTheme ([int]$light) -Type DWord; [N.B]::Theme() }
+          function Wall { $f = Get-Item "$env:APPDATA\io.github.dev129.felineui\settings.json" -ErrorAction SilentlyContinue; if (-not $f) { return '' }; $t = Get-Content $f -Raw; if ($t -match '@catos/wallpaper-newyear-(day|night)') { $Matches[0] } elseif ($t -match '@catos/wallpaper-[a-z-]+') { $Matches[0] } else { '' } }
+          Write-Host "runner date (local): $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+          $msi = (Get-ChildItem out/*.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart AUTOLAUNCHAPP=0" -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "msi install failed" }
+          Start-Sleep 5; Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
+          Mode $true
+          Start-ScheduledTask -TaskPath '\FelineUI\' -TaskName 'Feline UI Service'; Start-Sleep 50
+          $w = Wall; Write-Host "light mode wallpaper: $w"
+          $md = (Get-Date).Month * 100 + (Get-Date).Day; $ny = ($md -ge 1226) -or ($md -le 105)
+          if ($ny -and $w -ne '@catos/wallpaper-newyear-day') { Fail "light mode during New Year should show newyear-day, got '$w'" }
+          if (Get-Process feline-cat -ErrorAction SilentlyContinue) { Write-Host 'OK   cat running' } else { Fail 'cat not running' }
+          Shot 'newyear-light.png'
+          Mode $false; Start-Sleep 25
+          $w = Wall; Write-Host "dark mode wallpaper: $w"
+          if ($ny -and $w -ne '@catos/wallpaper-newyear-night') { Fail "dark mode during New Year should show newyear-night, got '$w'" }
+          Shot 'newyear-dark.png'
+          Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($bad) { throw 'NEW YEAR DESKTOP TEST FAILED' }
+          Write-Host 'NEW YEAR DESKTOP TEST OK'
+      - name: Push the screenshots to the newyear-shots branch
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/shots" 2>/dev/null || exit 0
+          git init -q -b newyear-shots && git config user.name "github-actions[bot]" && git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "New Year desktop screenshots from ${GITHUB_SHA::7}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" newyear-shots

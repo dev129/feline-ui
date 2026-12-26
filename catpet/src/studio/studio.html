@@ -107,11 +107,14 @@ const flip = (k) => { S[k] = on(k) ? "0" : "1"; change(); };
 function set(k, v) { S[k] = String(v); change(); }
 function change() { dirty = true; render(); document.getElementById("status").textContent = "Not applied yet. Press Apply to use it, or Undo all."; }
 
-function christmasNow() { const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(); return (md >= 1218 && md <= 1231) || md === 101; }
+// same calendar as the shell and the cat: Christmas 18-25 Dec, New Year 26 Dec-5 Jan
+function occasionNow() { const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(); return (md >= 1218 && md <= 1225) ? "christmas" : (md >= 1226 || md <= 105) ? "newyear" : null; }
 function wallById(id) { return walls.find(w => w.id === id); }
 function snowId(id) { if (!id.startsWith("@catos/wallpaper-christmas-")) return id; return S.snow === "off" ? id + "-nosnow" : S.snow === "more" ? id + "-moresnow" : id; }
 function shownWall(dark) {
-  if (S.occasions !== "0" && christmasNow()) return { id: snowId(dark ? "@catos/wallpaper-christmas-night" : "@catos/wallpaper-christmas-day"), christmas: true };
+  const occ = S.occasions !== "0" ? occasionNow() : null;
+  if (occ === "christmas") return { id: snowId(dark ? "@catos/wallpaper-christmas-night" : "@catos/wallpaper-christmas-day"), occasion: occ };
+  if (occ === "newyear") return { id: dark ? "@catos/wallpaper-newyear-night" : "@catos/wallpaper-newyear-day", occasion: occ };
   const pick = dark ? S.walldark : S.walllight;
   if (pick === "own") return { own: true };
   return { id: snowId(pick || (dark ? "@catos/wallpaper-night" : "@catos/wallpaper-day")) };
@@ -145,8 +148,9 @@ function renderPreview() {
     const w = wallById(sw.id) || wallById(sw.id.replace(/-(no|more)snow$/, ""));
     if (w && lastPv !== w.id) { pv.srcdoc = doc(w, false); lastPv = w.id; }
   }
-  note.style.display = sw.christmas ? "block" : "none";
-  note.textContent = "Christmas (18 Dec to 1 Jan): the Christmas wallpaper shows now. Your own picks come back on 2 Jan.";
+  note.style.display = sw.occasion ? "block" : "none";
+  note.textContent = sw.occasion === "newyear" ? "New Year (26 Dec to 5 Jan): the New Year wallpaper shows now. Your own picks come back on 6 Jan."
+                                               : "Christmas (18 to 25 Dec): the Christmas wallpaper shows now. New Year follows from 26 Dec.";
   const g = Math.max(0, Math.min(100, +S.glass || 60)), alpha = (1 - g * 0.0062).toFixed(2);
   const panel = dark ? "rgba(30,27,58," + alpha + ")" : "rgba(255,244,230," + alpha + ")";
   document.getElementById("tb").style.background = panel;
@@ -196,7 +200,7 @@ const panels = {
     d.append(el("<div>Light / dark</div>"), seg([["auto", "Follow Windows"], ["light", "Always light"], ["dark", "Always dark"]], S.look || "auto", v => set("look", v)));
     d.append(el("<div><b>☀️ Light mode</b></div>"), wallGrid("walllight"), el("<div><b>🌙 Dark mode</b></div>"), wallGrid("walldark"));
     const b = el('<button class="btn">➕ Use my own photo or video</button>'); b.onclick = () => { pendingOwnFor = previewDark ? "walldark" : "walllight"; send("pickown"); };
-    d.append(b, toggle("Christmas wallpaper from 18 Dec to 1 Jan", "occasions"));
+    d.append(b, toggle("Christmas (18-25 Dec) and New Year (26 Dec-5 Jan) wallpapers", "occasions"));
     return d;
   },
   cat() {

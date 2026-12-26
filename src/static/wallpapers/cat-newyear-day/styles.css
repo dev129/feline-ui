@@ -1,0 +1,12 @@
+svg{width:100vw;height:100vh;display:block}
+/* confetti: each piece falls, sways and spins; transform-only so it stays cheap (GPU) */
+@keyframes fall{from{transform:translateY(-140px)}to{transform:translateY(1240px)}}
+@keyframes sway{from{translate:-18px 0}to{translate:18px 0}}
+@keyframes spin{from{rotate:0deg}to{rotate:360deg}}
+.cf{animation-name:fall,sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate;will-change:transform}
+.cf>*{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite}
+.c0{animation-duration:15s,3.1s}.c1{animation-duration:19s,4s;animation-delay:-5s,-1s}.c2{animation-duration:12s,2.6s;animation-delay:-9s,-2s}.c3{animation-duration:17s,3.7s;animation-delay:-3s,-.4s}.c4{animation-duration:21s,4.4s;animation-delay:-12s,-3s}
+.c1>*{animation-duration:4.2s}.c3>*{animation-duration:2.4s;animation-direction:reverse}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}.bl{animation:bob 6s ease-in-out infinite}.b1{animation-delay:-2s}.b2{animation-delay:-4s}
+@keyframes flick{0%,100%{transform:scale(1,1)}50%{transform:scale(.8,1.15)}}.flame{animation:flick .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.cf,.cf>*,.bl,.flame{animation:none}}

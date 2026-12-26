@@ -480,11 +480,35 @@ impl Needs {
 
 // ---------------- occasions ----------------
 pub struct Occasion { pub id: &'static str, pub acc: Accessory, pub wall_light: &'static str, pub wall_dark: &'static str }
-/// Christmas only (18 Dec to 1 Jan), the owner's choice. Same calendar as CatPet and the shell.
+/// Christmas 18 to 25 Dec, New Year 26 Dec to 5 Jan (the owner's choice). Same calendar as CatPet
+/// and the shell (src/background/utils/feline.rs).
 pub fn occasion_on(month: u32, day: u32) -> Option<Occasion> {
     let v = month * 100 + day;
-    if (1218..=1231).contains(&v) || v == 101 {
+    if (1218..=1225).contains(&v) {
         return Some(Occasion { id: "christmas", acc: Accessory::SantaHat, wall_light: "@catos/wallpaper-christmas-day", wall_dark: "@catos/wallpaper-christmas-night" });
+    }
+    if (1226..=1231).contains(&v) || (101..=105).contains(&v) {
+        return Some(Occasion { id: "newyear", acc: Accessory::PartyHat, wall_light: "@catos/wallpaper-newyear-day", wall_dark: "@catos/wallpaper-newyear-night" });
+    }
+    None
+}
+
+/// New Year's Eve countdown line for the cat's speech bubble at this local time, or None.
+/// 31 Dec: every half hour from 6 PM, every 10 minutes after 11 PM, every minute from 11:55,
+/// 10..1 in the last ten seconds; 1 Jan just after midnight: "Happy New Year <year>!".
+/// The caller says a line once, when it changes.
+pub fn new_year_line(year: i32, month: u32, day: u32, h: u32, mi: u32, s: u32) -> Option<String> {
+    if month == 1 && day == 1 && h == 0 && mi < 2 { return Some(format!("Happy New Year {year}!")); }
+    if month != 12 || day != 31 || h < 18 { return None; }
+    let next = year + 1;
+    let left_min = 24 * 60 - (h * 60 + mi);   // whole minutes until midnight, counting this one
+    if h == 23 && mi == 59 && s >= 50 { return Some(format!("{}", 60 - s)); }
+    if h == 23 && mi >= 55 { return Some(if left_min == 1 { format!("1 minute to {next}!") } else { format!("{left_min} minutes to {next}!") }); }
+    if h == 23 && mi % 10 == 0 { return Some(format!("{left_min} minutes to {next}!")); }
+    if h < 23 && mi % 30 == 0 {
+        let (hh, mm) = (left_min / 60, left_min % 60);
+        let hrs = if hh == 1 { "1 hour".to_string() } else { format!("{hh} hours") };
+        return Some(if mm == 0 { format!("{hrs} to {next}!") } else { format!("{hrs} {mm} min to {next}!") });
     }
     None
 }
@@ -583,7 +607,28 @@ mod tests {
 
     #[test]
     fn christmas_dates() {
-        assert!(occasion_on(12, 24).is_some()); assert!(occasion_on(1, 1).is_some());
-        assert!(occasion_on(12, 17).is_none()); assert!(occasion_on(1, 2).is_none());
+        assert_eq!(occasion_on(12, 24).unwrap().id, "christmas"); assert_eq!(occasion_on(12, 25).unwrap().id, "christmas");
+        assert_eq!(occasion_on(12, 26).unwrap().id, "newyear"); assert_eq!(occasion_on(1, 1).unwrap().id, "newyear");
+        assert_eq!(occasion_on(1, 5).unwrap().acc, Accessory::PartyHat);
+        assert!(occasion_on(12, 17).is_none()); assert!(occasion_on(1, 6).is_none());
+    }
+
+    #[test]
+    fn new_year_countdown() {
+        assert_eq!(new_year_line(2026, 12, 31, 17, 30, 0), None);
+        assert_eq!(new_year_line(2026, 12, 31, 18, 0, 0).as_deref(), Some("6 hours to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 21, 30, 5).as_deref(), Some("2 hours 30 min to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 22, 30, 0).as_deref(), Some("1 hour 30 min to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 22, 15, 0), None);
+        assert_eq!(new_year_line(2026, 12, 31, 23, 0, 0).as_deref(), Some("60 minutes to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 23, 40, 0).as_deref(), Some("20 minutes to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 23, 41, 0), None);
+        assert_eq!(new_year_line(2026, 12, 31, 23, 57, 30).as_deref(), Some("3 minutes to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 23, 59, 10).as_deref(), Some("1 minute to 2027!"));
+        assert_eq!(new_year_line(2026, 12, 31, 23, 59, 50).as_deref(), Some("10"));
+        assert_eq!(new_year_line(2026, 12, 31, 23, 59, 59).as_deref(), Some("1"));
+        assert_eq!(new_year_line(2027, 1, 1, 0, 0, 3).as_deref(), Some("Happy New Year 2027!"));
+        assert_eq!(new_year_line(2027, 1, 1, 0, 2, 0), None);
+        assert_eq!(new_year_line(2026, 12, 30, 23, 59, 55), None);
     }
 }

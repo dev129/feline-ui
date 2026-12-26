@@ -181,6 +181,8 @@ struct App {
     last_slow: Instant, active_for_chase: f64, next_chase: f64, bridge_tick: u64, stroke: (i64, i32),
     uac_checks: i32, uac_next: Instant, uac_was_up: bool,
     acc: Accessory, occasion: Option<logic::Occasion>,
+    /// last New Year's Eve countdown line said (said once, when it changes)
+    ny_last: String,
     quitting: bool, quit_at: Option<Instant>, keep_cats: Vec<String>,
     demo: Option<Demo>,
     exe_dir: PathBuf,
@@ -201,7 +203,7 @@ impl App {
             text: Text::new(s), rng: Rng::new(now_ms() as u64),
             last_input: 0, last_cursor: POINT::default(), last_key_like: -1_000_000, typing: false, idle_s: 0.0, last_mouse: POINT::default(), last_mouse_move: 0,
             last_slow: Instant::now(), active_for_chase: 0.0, next_chase: 30.0, bridge_tick: 0, stroke: (0, 0),
-            uac_checks: 0, uac_next: Instant::now(), uac_was_up: false, acc: Accessory::None, occasion: None,
+            uac_checks: 0, uac_next: Instant::now(), uac_was_up: false, acc: Accessory::None, occasion: None, ny_last: String::new(),
             quitting: false, quit_at: None, keep_cats: vec![], demo: demo.then(|| Demo { start: Instant::now(), phase: 0, phase_at: Instant::now(), seen: vec![], done: None, report: false }),
             exe_dir, busy: std::cell::Cell::new(false), busy_at: Instant::now() - Duration::from_secs(1),
             frames: 0, max_gap: Duration::ZERO, last_frame: None,
@@ -282,6 +284,21 @@ impl App {
         let (m, d) = local_month_day();
         self.occasion = logic::occasion_on(m, d);
         self.acc = if self.ini.occasions() { self.occasion.as_ref().map(|o| o.acc).unwrap_or(Accessory::None) } else { Accessory::None };
+    }
+    /// 31 Dec evening: the cats count down to midnight in their speech bubbles, then wish a happy
+    /// New Year (with a meow if sounds are on). Skipped while quiet (Do not disturb, full screen).
+    fn new_year_countdown(&mut self) {
+        if self.demo.is_some() || !self.ini.occasions() { return; }
+        let (y, mo, d, h, mi, sec) = local_time();
+        let line = logic::new_year_line(y, mo, d, h, mi, sec).unwrap_or_default();
+        if line == self.ny_last { return; }
+        if !line.is_empty() && !self.quiet() {
+            let happy = line.starts_with("Happy");
+            let t30 = if line.len() <= 2 { 34 } else if happy { 30 * 25 } else { 30 * 8 };
+            for c in self.cats.iter_mut().filter(|c| !c.cat.leaving && !c.cat.hidden && !matches!(c.cat.state, State::Cover | State::Alert)) { c.cat.say(&line, t30); }
+            if happy && self.ini.sound() { self.play_meow(); }
+        }
+        self.ny_last = line;
     }
     fn quiet(&self) -> bool { self.ini.dnd() || self.busy.get() }
     fn play(&self, name: &str) {
@@ -389,6 +406,7 @@ impl App {
         if self.needs.wanting == Want::None { for c in self.cats.iter_mut() { if c.cat.want != Want::None { c.cat.clear_want(); } } }
         if active { self.active_for_chase += elapsed / 60.0; }
         if self.demo.is_none() && self.ini.mouse_chase() && self.pips.is_empty() && !self.cats.is_empty() && self.active_for_chase >= self.next_chase && !self.quiet() && self.needs.wanting == Want::None { self.start_chase(); }
+        self.new_year_countdown();
         self.bridge_tick += 1;
         if self.bridge_tick % 60 == 1 {
             let before = self.acc; self.update_occasion();
@@ -800,6 +818,10 @@ fn process_running(name: &str) -> bool {
         let _ = CloseHandle(snap);
         found
     }
+}
+fn local_time() -> (i32, u32, u32, u32, u32, u32) {
+    let st = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+    (st.wYear as i32, st.wMonth as u32, st.wDay as u32, st.wHour as u32, st.wMinute as u32, st.wSecond as u32)
 }
 fn local_month_day() -> (u32, u32) { let st = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() }; (st.wMonth as u32, st.wDay as u32) }
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");

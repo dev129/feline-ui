@@ -76,7 +76,8 @@ namespace CatPet
             sb.Append("\"ini\":").Append(Q(s.ToIni())).Append(',');
             sb.Append("\"wallpapers\":[");
             bool first = true;
-            var ids = BaseWallpapers.Concat(new[] { "-nosnow", "-moresnow" }.SelectMany(x => new[] { "@catos/wallpaper-christmas-day" + x, "@catos/wallpaper-christmas-night" + x }));
+            var ids = BaseWallpapers.Concat(new[] { "-nosnow", "-moresnow" }.SelectMany(x => new[] { "@catos/wallpaper-christmas-day" + x, "@catos/wallpaper-christmas-night" + x }))
+                                     .Concat(new[] { "@catos/wallpaper-newyear-day", "@catos/wallpaper-newyear-night" });
             foreach (var id in ids)
             {
                 string dir = wallDir == null ? null : Path.Combine(wallDir, Folder(id));

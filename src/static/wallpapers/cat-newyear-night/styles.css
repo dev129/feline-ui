@@ -1,0 +1,14 @@
+svg{width:100vw;height:100vh;display:block}
+/* confetti: each piece falls, sways and spins; transform-only so it stays cheap (GPU) */
+@keyframes fall{from{transform:translateY(-140px)}to{transform:translateY(1240px)}}
+@keyframes sway{from{translate:-18px 0}to{translate:18px 0}}
+@keyframes spin{from{rotate:0deg}to{rotate:360deg}}
+.cf{animation-name:fall,sway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate;will-change:transform}
+.cf>*{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite}
+.c0{animation-duration:15s,3.1s}.c1{animation-duration:19s,4s;animation-delay:-5s,-1s}.c2{animation-duration:12s,2.6s;animation-delay:-9s,-2s}.c3{animation-duration:17s,3.7s;animation-delay:-3s,-.4s}.c4{animation-duration:21s,4.4s;animation-delay:-12s,-3s}
+.c1>*{animation-duration:4.2s}.c3>*{animation-duration:2.4s;animation-direction:reverse}
+@keyframes pop{0%{transform:scale(.15);opacity:0}15%{opacity:1}70%{opacity:.9}100%{transform:scale(1.12);opacity:0}}
+.fw{animation:pop 3.8s ease-out infinite}.w1{animation-delay:-1s}.w2{animation-delay:-2s}.w3{animation-delay:-2.9s}
+@keyframes rise{0%{stroke-dashoffset:0;opacity:.6}100%{stroke-dashoffset:-240;opacity:0}}.trail{animation:rise 3.8s linear infinite}.t1{animation-delay:-1s}.t2{animation-delay:-2s}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.25}}.star{animation:twinkle 4s ease-in-out infinite}.s1{animation-delay:1s}.s2{animation-delay:2s}.s3{animation-delay:3s}
+@media (prefers-reduced-motion:reduce){.cf,.cf>*,.fw,.trail,.star{animation:none}}

@@ -52,6 +52,14 @@ jobs:
 
           Windows may say "Windows protected your PC" because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
 
+          ### New in 3.1.0: New Year edition 🎉
+          - **New Year wallpapers** (26 Dec to 5 Jan): *New Year morning* in light mode (balloons, bunting, falling confetti, a cake) and *New Year night* in dark mode (cat-shaped fireworks over the rooftops, confetti). They follow Windows light/dark mode live, like the Christmas ones
+          - **Party hat** on your cat from 26 Dec to 5 Jan (Christmas now runs 18 to 25 Dec with the Santa hat)
+          - **Countdown on New Year's Eve**: on 31 Dec your cat counts down to midnight in its speech bubble (every half hour from 6 PM, more often after 11 PM, 10 to 1 in the last seconds), then wishes you a happy New Year with a meow. Quiet while Do not disturb is on or an app is full screen
+          - Lite mode uses still New Year pictures; Feline Studio shows the New Year preview
+          - Turn occasions off any time in Feline Settings (the wallpapers and hats go back to your own picks)
+          - Everything from 3.0.0 below is in this release too
+
           ### New in 3.0.0: light and smooth
           - **New cat engine written in Rust** (`feline-cat.exe`) replaces the old .NET cat: about 4 MB of memory instead of 39 MB, and almost no CPU
           - **Smooth animation**: the cat and Pip now move 60 times a second with gentle speed-up and slow-down (before: about 21 times a second, in jumps up to twice as big). Paws keep step with the ground, and the cat is drawn with real transparency (clean edges, no pink fringe)
