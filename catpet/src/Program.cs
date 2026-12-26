@@ -81,6 +81,7 @@ namespace CatPet
             if (System.IO.Directory.Exists(Settings.Folder)) System.IO.Directory.Delete(Settings.Folder, true);
             var mgr = new PetManager();
             mgr.Settings.Sound = false;
+            mgr.Settings.NapSeconds = 3600;   // a CI runner has had no keyboard/mouse input for minutes: don't let the cat take an idle nap mid-demo
             var seen = new System.Collections.Generic.List<string>();
             int code = 1, ms = 0, shot = 0, phase = 0, phaseAt = 0;
             var wa = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
