@@ -69,6 +69,8 @@ jobs:
           '@
           $shots = Join-Path $env:RUNNER_TEMP 'shots'; New-Item -ItemType Directory -Force $shots | Out-Null
           function Shot($name) { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 4; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save((Join-Path $shots $name), [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); Write-Host "screenshot $name ($($b.Width)x$($b.Height))" }
+          # average brightness of a wallpaper patch on the right (clear of desktop icons, dock and dialogs)
+          function Bright($name) { $bmp = [System.Drawing.Bitmap]::FromFile((Join-Path $shots $name)); $w = $bmp.Width; $h = $bmp.Height; $sum = 0; $n = 0; for ($x = [int]($w * .78); $x -lt [int]($w * .97); $x += 6) { for ($y = [int]($h * .3); $y -lt [int]($h * .55); $y += 6) { $c = $bmp.GetPixel($x, $y); $sum += 0.299 * $c.R + 0.587 * $c.G + 0.114 * $c.B; $n++ } }; $bmp.Dispose(); [math]::Round($sum / $n) }
           function Mode($light) { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; New-Item -Force $k -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $k AppsUseLightTheme ([int]$light) -Type DWord; Set-ItemProperty $k SystemUsesLightTheme ([int]$light) -Type DWord; [N.B]::Theme() }
           function Wall { $f = Get-Item "$env:APPDATA\io.github.dev129.felineui\settings.json" -ErrorAction SilentlyContinue; if (-not $f) { return '' }; $t = Get-Content $f -Raw; if ($t -match '@catos/wallpaper-newyear-(day|night)') { $Matches[0] } elseif ($t -match '@catos/wallpaper-[a-z-]+') { $Matches[0] } else { '' } }
           Write-Host "runner date (local): $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
@@ -83,10 +85,14 @@ jobs:
           if ($ny -and $w -ne '@catos/wallpaper-newyear-day') { Fail "light mode during New Year should show newyear-day, got '$w'" }
           if (Get-Process feline-cat -ErrorAction SilentlyContinue) { Write-Host 'OK   cat running' } else { Fail 'cat not running' }
           Shot 'newyear-light.png'
+          $bl = Bright 'newyear-light.png'; Write-Host "light screenshot brightness: $bl"
+          if ($bl -lt 150) { Fail "light mode desktop looks dark ($bl)" }
           Mode $false; Start-Sleep 45
           $w = Wall; Write-Host "dark mode wallpaper: $w"
           if ($ny -and $w -ne '@catos/wallpaper-newyear-night') { Fail "dark mode during New Year should show newyear-night, got '$w'" }
           Shot 'newyear-dark.png'
+          $bd = Bright 'newyear-dark.png'; Write-Host "dark screenshot brightness: $bd"
+          if ($ny -and $bd -gt 110) { Fail "the wallpaper on screen did not switch to the dark New Year night ($bd)" } else { Write-Host 'OK   wallpaper on screen switched live to dark' }
           Get-Process feline-ui, slu-service, CatPet, feline-cat -ErrorAction SilentlyContinue | Stop-Process -Force
           if ($bad) { throw 'NEW YEAR DESKTOP TEST FAILED' }
           Write-Host 'NEW YEAR DESKTOP TEST OK'

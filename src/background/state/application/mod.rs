@@ -201,6 +201,10 @@ pub fn feline_update_settings(f: impl Fn(&mut seelen_core::state::Settings) -> b
         if f(&mut state.settings) {
             // saved too, so the next sign-in starts with it (Lite mode: no web wallpaper window at all)
             state.write_settings().log_error();
+            // tell the wallpaper manager, theme and widgets right away: the settings file watcher
+            // doesn't re-emit settings, so without this a light/dark or date switch only showed
+            // after the next sign-in
+            state.emit_settings().log_error();
         }
         state
     });
