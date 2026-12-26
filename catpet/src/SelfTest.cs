@@ -191,8 +191,8 @@ namespace CatPet
                 if (dir == null) { Console.WriteLine("  (no wallpaper folder next to the cat, skipped)"); return; }
                 string j = StudioData.InitJson(new Settings(), dir);
                 int walls = j.Split(new[] { "\"html\":" }, StringSplitOptions.None).Length - 1;
-                if (walls != 10) throw new Exception($"{walls} wallpapers in {dir}");
-                if (!j.Contains("@catos/wallpaper-christmas-night-moresnow") || !j.Contains("data:image/png;base64,") || !j.Contains("data:image/jpeg;base64,") || !j.Contains("\"purr\"")) throw new Exception("missing parts");
+                if (walls != 12) throw new Exception($"{walls} wallpapers in {dir}");
+                if (!j.Contains("@catos/wallpaper-christmas-night-moresnow") || !j.Contains("@catos/wallpaper-newyear-night") || !j.Contains("data:image/png;base64,") || !j.Contains("data:image/jpeg;base64,") || !j.Contains("\"purr\"")) throw new Exception("missing parts");
                 if (j.Contains("</script")) throw new Exception("unescaped html");
                 Console.WriteLine($"  studio init: {walls} wallpapers, {j.Length / 1024} KB");
             });
