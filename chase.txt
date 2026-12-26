@@ -1,0 +1,13 @@
+   0.1s cat=Fall pip=off
+   0.7s cat=Run pip=off
+   2.5s cat=Sit pip=off
+-> Pip roams
+   2.6s cat=Hunt pip=on
+  10.3s cat=Away pip=off
+  18.0s cat=Return pip=off
+  30.0s cat=Sit pip=off
+-> send the cat away
+  30.1s cat=Hunt pip=on
+  32.2s cat=Away pip=off
+  33.5s cat=none pip=off
+CHASE DEMO OK: Fall > Run > Sit > Hunt > Away > Return > Sit > Hunt > Away > none
