@@ -9,15 +9,15 @@ and a little pixel cat who lives in the corner of your screen, gets hungry, want
 
 <p align="center">
   <a href="https://feline-ui.vercel.app/">Website</a> ·
-  <a href="https://github.com/dev129/feline-ui/releases/download/v2.9.3/Feline-UI_2.9.3_x64.msi">Download for Windows</a> ·
+  <a href="https://github.com/dev129/feline-ui/releases/download/v3.1.0/Feline-UI_3.1.0_x64.msi">Download for Windows</a> ·
   <a href="https://github.com/dev129/feline-ui/releases/download/android-v3.2.0/Feline-UI-Android-3.2.0.apk">Download for Android</a> ·
   <a href="#guide-for-everyone-no-coding-needed">Guide (no coding needed)</a> ·
   <a href="#if-the-sign-in-screen-looks-wrong">Undo &amp; recovery</a>
 </p>
 
 <p align="center">
-  <img src="site/img/cat-christmas-night.jpg" width="49%" alt="Christmas night wallpaper with a cat in a Santa hat at a cosy window" />
-  <img src="site/img/cat-christmas-day.jpg" width="49%" alt="Christmas morning wallpaper with cats in the snow next to a tree" />
+  <img src="site/img/cat-newyear-night.jpg" width="49%" alt="New Year night wallpaper: cats in party hats watching cat-shaped fireworks over the rooftops" />
+  <img src="site/img/cat-newyear-day.jpg" width="49%" alt="New Year morning wallpaper: cats in party hats with balloons and confetti" />
 </p>
 
 ---
@@ -41,8 +41,9 @@ scripts in [`art/`](art); no copyrighted characters.
 |---|---|
 | **Cat theme** | Cream-and-orange days, purple cat nights. Cat ears on the dock, paw-print open-app dots, a cat tail on the top bar, paw watermarks in menus. Light and dark. |
 | **Glass look** | Translucent, frosted panels for the dock, top bar and menus. Choose how see-through in Feline Settings. Optional real blur behind the dock and top bar on Windows 11 (experimental). |
-| **Wallpapers** | 6 original animated wallpapers: Sunny hill, Rooftop moon, Christmas morning, Christmas night, Rainy window, Rooftop sunset. Follows Windows light/dark. |
-| **Christmas** | From 18 Dec to 1 Jan the wallpaper turns Christmassy by itself (Christmas morning in light mode, Christmas night in dark mode, switching live) and your cat wears a Santa hat. Works offline. |
+| **Wallpapers** | 8 original animated wallpapers: Sunny hill, Rooftop moon, Christmas morning, Christmas night, New Year morning, New Year night, Rainy window, Rooftop sunset. Follows Windows light/dark. |
+| **Christmas** | From 18 to 25 Dec the wallpaper turns Christmassy by itself (Christmas morning in light mode, Christmas night in dark mode, switching live) and your cat wears a Santa hat. Works offline. |
+| **New Year** | From 26 Dec to 5 Jan: New Year morning (confetti, balloons) in light mode, New Year night (cat-shaped fireworks) in dark mode, and a party hat on your cat. On 31 Dec the cat counts down to midnight in its speech bubble and wishes you a happy New Year. |
 | **The cat** | A pixel cat (8 breeds, or recoloured from a photo of *your* cat, offline) that lives in a bottom corner, away from your desktop icons. It types along when you type, naps when you're away, covers its eyes on password boxes and tells you when an app or Windows needs your approval. |
 | **Living cat** | After a long stretch of work it asks for food (click the bowl), sometimes wants to play (click the yarn), purrs when you stroke it with the pointer, grooms itself, naps on its own, and meows back when you click it. Quiet in do-not-disturb and while a full-screen app or presentation runs. |
 | **Pip the mouse** | Now and then Pip, a little grey mouse, runs along the bottom of the screen and your cat chases it. Sometimes it even catches Pip. |
@@ -71,8 +72,8 @@ scripts in [`art/`](art); no copyrighted characters.
 - About 200 MB of free space.
 
 ### 1. Download
-1. Click **[Download Feline UI for Windows](https://github.com/dev129/feline-ui/releases/download/v2.9.3/Feline-UI_2.9.3_x64.msi)** (`Feline-UI_2.9.3_x64.msi`, 44 MB). It's a normal Windows installer, no zip and no sign-in.
-   Prefer a classic setup wizard? [`Feline-UI_2.9.3_x64-setup.exe`](https://github.com/dev129/feline-ui/releases/download/v2.9.3/Feline-UI_2.9.3_x64-setup.exe) (49 MB) installs the same app.
+1. Click **[Download Feline UI for Windows](https://github.com/dev129/feline-ui/releases/download/v3.1.0/Feline-UI_3.1.0_x64.msi)** (`Feline-UI_3.1.0_x64.msi`, 45 MB). It's a normal Windows installer, no zip and no sign-in.
+   Prefer a classic setup wizard? [`Feline-UI_3.1.0_x64-setup.exe`](https://github.com/dev129/feline-ui/releases/download/v3.1.0/Feline-UI_3.1.0_x64-setup.exe) (50 MB) installs the same app.
 2. Newer versions show up on the [Releases page](https://github.com/dev129/feline-ui/releases).
 
 ### 2. Install
