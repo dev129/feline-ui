@@ -417,6 +417,13 @@ jobs:
           $p = Start-Process $exe -ArgumentList '/S' -Wait -PassThru
           Write-Host "setup.exe /S exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "setup.exe install failed" }
+          # where the setup wizard put it (from its Installed apps entry)
+          for ($i = 0; $i -lt 30 -and -not (Entries); $i++) { Start-Sleep 2 }
+          $en = @(Entries) | Select-Object -First 1
+          $loc = $en.InstallLocation; if (-not $loc -and $en.UninstallString) { $loc = Split-Path ($en.UninstallString.Trim('"') -replace '"\s.*$', '') }
+          if ($loc) { $dir = $loc.Trim('"').TrimEnd('\') }
+          Write-Host "installed to: $dir"
+          for ($i = 0; $i -lt 30 -and -not (Test-Path (Join-Path $dir 'feline-ui.exe')); $i++) { Start-Sleep 2 }
           foreach ($f in 'feline-ui.exe', 'slu-service.exe', 'catpet\CatPet.exe', 'catpet\feline-cat.exe', 'static\wallpapers\cat-newyear-day\bg.html', 'static\wallpapers\cat-newyear-night\bg.html', 'static\feline-lite\newyear-night.jpg', 'uninstall.exe') {
             if (Test-Path (Join-Path $dir $f)) { Write-Host "OK   $f" } else { Fail "missing after setup.exe install: $f" }
           }
