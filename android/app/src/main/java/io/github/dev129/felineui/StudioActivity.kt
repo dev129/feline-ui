@@ -203,7 +203,8 @@ class StudioActivity : ComponentActivity() {
                     item {
                         FelineCard("🏡 Wallpaper scene", "For the cat live wallpaper and this preview.") {
                             Chips(listOf("🌗 Match light/dark", "🌤️ Day", "🌇 Sunset", "🌙 Night"), { i -> draft.scene() == i }, t) { i -> draft.setScene(i) }
-                            Toggle("🎄 Christmas hat and snow (18 Dec – 1 Jan)", t >= 0 && draft.christmasOn()) { draft.setChristmasOn(it) }
+                            Toggle("🎄 Christmas hat and snow (18 – 25 Dec)", t >= 0 && draft.christmasOn()) { draft.setChristmasOn(it) }
+                            Toggle("🎆 New Year party hat, fireworks and confetti (26 Dec – 5 Jan)", t >= 0 && draft.newYearOn()) { draft.setNewYearOn(it) }
                         }
                     }
                     item {

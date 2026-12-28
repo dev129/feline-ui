@@ -128,7 +128,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
     }
 
     private void loadArt() {
-        frames = CatArt.frames(state.breed(), state.christmas(), Look.dark(this));
+        frames = CatArt.frames(state.breed(), state.hat(), Look.dark(this));
         smooth = SmoothCat.pick(state, Look.dark(this));
     }
 
@@ -210,7 +210,7 @@ public class CatOverlayService extends Service implements SharedPreferences.OnSh
 
     @Override public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
         if (view == null || key == null) return;
-        if (key.equals("breed") || key.equals("christmas") || key.equals("look") || key.equals("catstyle")) { loadArt(); view.invalidate(); }
+        if (key.equals("breed") || key.equals("christmas") || key.equals("newyear") || key.equals("look") || key.equals("catstyle")) { loadArt(); view.invalidate(); }
         if (key.equals("size")) {
             float oldX = cat.x;
             cat = new CatActor(state.size() * dp, SystemClock.uptimeMillis());

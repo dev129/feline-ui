@@ -41,7 +41,7 @@ public class CatWidget extends AppWidgetProvider {
     /** glow = light outline, used by the dark widget (layout-night). */
     static Bitmap picture(Context c, boolean meowing, boolean glow) {
         CatState s = new CatState(c);
-        Bitmap[] f = CatArt.frames(s.breed(), s.christmas(), glow);
+        Bitmap[] f = CatArt.frames(s.breed(), s.hat(), glow);
         int fr = meowing ? CatArt.MEOW : s.hungry() ? CatArt.ALERT0 : CatState.isNight() ? CatArt.SLEEP0 : CatArt.SIT;
         return Bitmap.createScaledBitmap(f[fr * 2], CatArt.W * 4, CatArt.H * 4, false);
     }

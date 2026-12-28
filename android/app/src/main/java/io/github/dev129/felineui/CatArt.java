@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * Original procedural pixel cats, ported from catpet/src/SpriteGrid.cs so the phone cat
  * looks exactly like the Windows cat. Each frame is a 40x38 indexed grid (6 spare rows on top
- * for the Christmas Santa hat), painted to a small ARGB bitmap and scaled up without smoothing.
+ * for the Santa hat or the New Year party hat), painted to a small ARGB bitmap and scaled up without smoothing.
  */
 final class CatArt {
     static final int W = 40, H0 = 32, TOP = 6, H = H0 + TOP;
@@ -18,7 +18,7 @@ final class CatArt {
     static final int FRAMES = 19;
 
     // palette indexes
-    static final byte T = 0, INK = 1, FUR = 2, LIGHT = 3, MARK = 4, EYE = 5, PINK = 6, SHINE = 7, POINT = 8, PATCH = 9, RED = 10, SNOW = 11, OUTLINE = 12;
+    static final byte T = 0, INK = 1, FUR = 2, LIGHT = 3, MARK = 4, EYE = 5, PINK = 6, SHINE = 7, POINT = 8, PATCH = 9, RED = 10, SNOW = 11, OUTLINE = 12, GOLD = 13, PARTY = 14;
 
     static final int PLAIN = 0, TABBY = 1, CALICO = 2, SIAMESE = 3;
 
@@ -42,7 +42,7 @@ final class CatArt {
 
     /** glow = light outline so the cat stays visible on dark backgrounds (dark mode, night, cover). */
     static int[] palette(Breed b, boolean glow) {
-        return new int[]{0, INK_RGB, b.rgb[0], b.rgb[1], b.rgb[2], b.rgb[3], 0xFF8FAB, 0xFFFFFF, b.rgb[4], b.rgb[5], 0xD62839, 0xFFFFFF, glow ? GLOW_RGB : INK_RGB};
+        return new int[]{0, INK_RGB, b.rgb[0], b.rgb[1], b.rgb[2], b.rgb[3], 0xFF8FAB, 0xFFFFFF, b.rgb[4], b.rgb[5], 0xD62839, 0xFFFFFF, glow ? GLOW_RGB : INK_RGB, 0xFFD447, 0x8B5CF6};
     }
 
     static int[] palette(Breed b) { return palette(b, false); }
@@ -50,9 +50,12 @@ final class CatArt {
     private static final Map<String, Bitmap[]> CACHE = new HashMap<>();
 
     /** Frames for one breed, index [frame*2 + (mirror?1:0)]. 1 px per grid cell; scale when drawing. */
-    static Bitmap[] frames(int breed, boolean hat) { return frames(breed, hat, false); }
+    static Bitmap[] frames(int breed, boolean hat) { return frames(breed, hat ? CatState.HAT_SANTA : CatState.HAT_NONE, false); }
+    static Bitmap[] frames(int breed, boolean hat, boolean glow) { return frames(breed, hat ? CatState.HAT_SANTA : CatState.HAT_NONE, glow); }
+    static Bitmap[] frames(int breed, int hat) { return frames(breed, hat, false); }
 
-    static synchronized Bitmap[] frames(int breed, boolean hat, boolean glow) {
+    /** hat: CatState.HAT_NONE, HAT_SANTA or HAT_PARTY. */
+    static synchronized Bitmap[] frames(int breed, int hat, boolean glow) {
         String key = breed + "|" + hat + "|" + glow;
         Bitmap[] hit = CACHE.get(key);
         if (hit != null) return hit;
@@ -84,12 +87,13 @@ final class CatArt {
     private static byte[][] g;   // current grid while drawing (single-threaded, under the class lock)
     private static int oy;       // y offset (TOP rows reserved for the hat)
 
-    static synchronized byte[][] frame(int f, int pattern, boolean hat) {
+    static synchronized byte[][] frame(int f, int pattern, int hat) {
         g = new byte[H][W];
         oy = TOP;
         draw(f);
         applyPattern(f, pattern);
-        if (hat) hat(f);
+        if (hat == CatState.HAT_SANTA) hat(f, false);
+        else if (hat == CatState.HAT_PARTY) hat(f, true);
         outline();
         byte[][] r = g; g = null;
         return r;
@@ -240,8 +244,8 @@ final class CatArt {
         }
     }
 
-    /** Santa hat sitting between the ears. Head centre per frame comes from draw(). */
-    private static void hat(int f) {
+    /** Santa hat (or party hat) sitting between the ears. Head centre per frame comes from draw(). */
+    private static void hat(int f, boolean party) {
         int cx, top;   // top = y of the top of the skull
         if (f == SIT || f == BLINK) { cx = 22; top = 5; }
         else if (f == MEOW) { cx = 22; top = 4; }
@@ -252,6 +256,18 @@ final class CatArt {
         else if (f == EAT0 || f == EAT1) { cx = 22; top = f == EAT0 ? 9 : 8; }
         else { cx = 22; top = 4; }
         boolean sleeping = f == SLEEP0 || f == SLEEP1;
+        if (party) {
+            // purple cone with gold stripes, standing up (tilted while napping), gold pompom
+            int tx = sleeping ? cx - 5 : cx + 1, ty = top - 7;
+            tri(cx - 3, top, cx + 3, top, tx, ty, PARTY);
+            for (int y = top - 6; y <= top; y++) {
+                if (((y - top) & 3) != 2) continue;   // a gold stripe every 4 rows
+                for (int x = cx - 5; x <= cx + 5; x++) if (get(x, y) == PARTY) px(x, y, GOLD);
+            }
+            rect(cx - 4, top, cx + 4, top, GOLD);
+            ell(tx, ty, 1.2, 1.2, GOLD);
+            return;
+        }
         // red cone, tip flopping to the side
         int tipX = sleeping ? cx - 7 : cx + 5, tipY = top - 6;
         tri(cx - 4, top, cx + 4, top, tipX, tipY, RED);

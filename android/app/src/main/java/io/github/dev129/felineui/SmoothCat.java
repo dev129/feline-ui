@@ -14,13 +14,16 @@ import android.graphics.RectF;
 final class SmoothCat {
     private final int fur, light, mark, eye, point, patch, outline;
     private final int pattern;
-    private final boolean hat;
+    private final int hat;
     private final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG), s = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path p = new Path();
     private final RectF r = new RectF();
     private boolean pass0;   // true while drawing the outline pass
 
-    SmoothCat(int breed, boolean hat, boolean glow) {
+    SmoothCat(int breed, boolean hat, boolean glow) { this(breed, hat ? CatState.HAT_SANTA : CatState.HAT_NONE, glow); }
+
+    /** hat: CatState.HAT_NONE, HAT_SANTA or HAT_PARTY. */
+    SmoothCat(int breed, int hat, boolean glow) {
         CatArt.Breed b = CatArt.BREEDS[Math.max(0, Math.min(CatArt.BREEDS.length - 1, breed))];
         fur = 0xFF000000 | b.rgb[0]; light = 0xFF000000 | b.rgb[1]; mark = 0xFF000000 | b.rgb[2];
         eye = 0xFF000000 | b.rgb[3]; point = 0xFF000000 | b.rgb[4]; patch = 0xFF000000 | b.rgb[5];
@@ -33,7 +36,7 @@ final class SmoothCat {
     }
 
     static SmoothCat pick(CatState st, boolean glow) {
-        return st.smooth() ? new SmoothCat(st.breed(), st.christmas(), glow) : null;
+        return st.smooth() ? new SmoothCat(st.breed(), st.hat(), glow) : null;
     }
 
     void draw(Canvas c, CatActor a, long now, float left, float top) {
@@ -166,7 +169,8 @@ final class SmoothCat {
     }
 
     private void santa(Canvas c, float cx, float topY, boolean flop) {
-        if (!hat) return;
+        if (hat == CatState.HAT_NONE) return;
+        if (hat == CatState.HAT_PARTY) { party(c, cx, topY, flop); return; }
         float tipX = flop ? cx - 6.5f : cx + 5f, tipY = topY - 6f;
         p.reset();
         p.moveTo(cx - 4.4f, topY + 0.4f);
@@ -179,6 +183,32 @@ final class SmoothCat {
         if (pass0) c.drawRoundRect(r, 1f, 1f, s);
         else { f.setColor(0xFFFFFFFF); c.drawRoundRect(r, 1f, 1f, f); }
         oval(c, tipX, tipY, 1.2f, 1.2f, 0xFFFFFFFF);
+    }
+
+    /** New Year party hat: purple cone with gold stripes and a gold pompom, upright (tilted while napping). */
+    private void party(Canvas c, float cx, float topY, boolean flop) {
+        float tipX = flop ? cx - 4.5f : cx + 0.8f, tipY = topY - 7.2f;
+        p.reset();
+        p.moveTo(cx - 3.6f, topY + 0.4f);
+        p.lineTo(tipX, tipY);
+        p.lineTo(cx + 3.6f, topY + 0.4f);
+        p.close();
+        if (pass0) { s.setColor(outline); s.setStrokeWidth(1.5f); c.drawPath(p, s); }
+        else {
+            f.setColor(0xFF8B5CF6); c.drawPath(p, f);
+            // two gold stripes across the cone
+            c.save(); c.clipPath(p);
+            s.setColor(0xFFFFD447); s.setStrokeWidth(0.9f);
+            for (int i = 1; i <= 2; i++) {
+                float k = i / 3f, y = topY + 0.4f + (tipY - topY - 0.4f) * k, x = cx + (tipX - cx) * k;
+                c.drawLine(x - 4f, y + 0.8f, x + 4f, y - 0.8f, s);
+            }
+            c.restore();
+        }
+        r.set(cx - 4.4f, topY - 0.4f, cx + 4.4f, topY + 1.1f);
+        if (pass0) c.drawRoundRect(r, 0.7f, 0.7f, s);
+        else { f.setColor(0xFFFFD447); c.drawRoundRect(r, 0.7f, 0.7f, f); }
+        oval(c, tipX, tipY, 1.3f, 1.3f, 0xFFFFD447);
     }
 
     // ---- poses

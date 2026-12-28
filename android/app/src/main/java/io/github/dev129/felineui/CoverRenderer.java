@@ -37,7 +37,8 @@ final class CoverRenderer {
     private float[] snowX, snowY, snowV;
     private final float[] starX = new float[40], starY = new float[40];
     private final Random rnd = new Random(7);
-    private boolean xmas;
+    private boolean xmas, ny;
+    private final Fireworks fireworks = new Fireworks();
 
     CoverRenderer(Context c) {
         ctx = c;
@@ -59,15 +60,16 @@ final class CoverRenderer {
         small.setTextSize(Math.min(w, h) * 0.045f);
         snowX = new float[60]; snowY = new float[60]; snowV = new float[60];
         for (int i = 0; i < 60; i++) { snowX[i] = rnd.nextFloat() * w; snowY[i] = rnd.nextFloat() * h; snowV[i] = 20 + rnd.nextFloat() * 50; }
+        fireworks.resize(w, h, ctx.getResources().getDisplayMetrics().density);
     }
 
-    void reload() { xmas = state.christmas(); frames = CatArt.frames(state.breed(), xmas, true); smooth = SmoothCat.pick(state, true); }
+    void reload() { xmas = state.christmas(); ny = state.newYear(); frames = CatArt.frames(state.breed(), state.hat(), true); smooth = SmoothCat.pick(state, true); }
 
-    boolean animated() { return xmas || charging || smooth != null; }
+    boolean animated() { return xmas || ny || charging || smooth != null; }
 
     boolean charging() { return charging; }
 
-    long frameMs() { return smooth != null ? 50 : 100; }
+    long frameMs() { return smooth != null || ny ? 50 : 100; }
 
     int battery() { return battery; }
 
@@ -105,6 +107,7 @@ final class CoverRenderer {
 
         dot.setColor(0x55FFFFFF);
         for (int i = 0; i < starX.length; i++) c.drawCircle(starX[i] * w + ox, starY[i] * h + oy, 1.6f, dot);
+        if (ny) fireworks.bursts(c, now, h * 0.5f);   // behind the clock
 
         Date d = new Date();
         String time = DateFormat.getTimeFormat(ctx).format(d);
@@ -133,7 +136,7 @@ final class CoverRenderer {
         bar.setColor(0x33FFFFFF);
         r.set(ex, ey, ex + ew, ey + eh);
         c.drawRoundRect(r, eh / 2, eh / 2, bar);
-        int col = pct <= 15 ? 0xFFFF6B6B : pct <= 40 ? 0xFFFFC857 : 0xFF7BE0A0;
+        int col = CatState.batteryColor(pct);   // 0-20 red, 21-80 yellow, 81-100 green
         bar.setColor(col);
         float fw = Math.max(eh, ew * pct / 100f);
         if (charging && !full) {   // a soft shimmer moving along the bar while it fills
@@ -148,11 +151,15 @@ final class CoverRenderer {
         if (battery < 0) line = "";
         else if (charging && full) line = "Energy 100% · full tummy, nap time 💤";
         else if (charging) line = "⚡ Energy " + battery + "% · " + (milk ? "drinking milk 🥛" : "eating kibble 🐟");
-        else line = "Energy " + battery + "%" + (battery <= 15 ? " · I'm hungry, plug me in 🔌" : "");
+        else line = "Energy " + battery + "%" + (battery <= 20 ? " · I'm hungry, plug me in 🔌" : "");
         c.drawText(line, cx, ey + eh + small.getTextSize() * 1.7f, small);
 
+        if (ny) {
+            fireworks.confetti(c, now, dtMs, h);
+            c.drawText(CatState.newYearLine(CatState.today()), cx, h * 0.93f + oy, small);
+        }
         if (xmas) {
-            Calendar cal = Calendar.getInstance();
+            Calendar cal = CatState.today();
             int day = cal.get(Calendar.DAY_OF_MONTH);
             if (cal.get(Calendar.MONTH) == Calendar.DECEMBER && (day == 24 || day == 25))
                 c.drawText("Merry Christmas 🎄", cx, h * 0.93f + oy, small);

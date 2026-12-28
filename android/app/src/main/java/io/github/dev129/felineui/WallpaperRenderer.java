@@ -21,7 +21,8 @@ final class WallpaperRenderer {
     private SmoothCat smooth;
     private int w, h, skyHour = -1;
     private float floorY, dp;
-    private boolean xmas;
+    private boolean xmas, ny;
+    private final Fireworks fireworks = new Fireworks();
     private final Random rnd = new Random(3);
     private float[] sx, sy, sv;
 
@@ -46,11 +47,12 @@ final class WallpaperRenderer {
         cat.y = floorY;
         sx = new float[50]; sy = new float[50]; sv = new float[50];
         for (int i = 0; i < 50; i++) { sx[i] = rnd.nextFloat() * w; sy[i] = rnd.nextFloat() * h; sv[i] = 18 + rnd.nextFloat() * 40; }
+        fireworks.resize(w, h, dp);
         skyHour = -1;
         reload();
     }
 
-    void reload() { xmas = state.christmas(); skyHour = -1; makeSky(); }
+    void reload() { xmas = state.christmas(); ny = state.newYear(); skyHour = -1; makeSky(); }
 
     /**
      * Dark mode on = night scene, light mode = day scene (like the Windows Christmas wallpaper).
@@ -63,7 +65,7 @@ final class WallpaperRenderer {
         return hr >= 19 || hr < 6;
     }
 
-    boolean animated() { return xmas || cat.moving(); }
+    boolean animated() { return xmas || ny || cat.moving(); }
 
     void touch(float x, float y, long now) {
         if (cat == null) return;
@@ -83,22 +85,24 @@ final class WallpaperRenderer {
         else { top = 0xFF7EC8F2; bottom = 0xFFFDE7C8; }
         sky.setShader(new LinearGradient(0, 0, 0, Math.max(1, h), top, bottom, Shader.TileMode.CLAMP));
         floor.setColor(xmas ? (night ? 0xFFB9C3DA : 0xFFF1F4FA) : (night ? 0xFF2A3A2E : 0xFF9BC47A));
-        frames = CatArt.frames(state.breed(), xmas, night);
+        frames = CatArt.frames(state.breed(), state.hat(), night);
         smooth = SmoothCat.pick(state, night);
     }
 
     long draw(Canvas c, long now, long dtMs) {
         if (cat == null) return 1000;
         boolean d = Look.dark(ctx, state);
-        int key = state.scene() * 31 + state.breed() * 7 + (state.christmasOn() ? 1 : 0) + state.catStyle() * 1000;
-        if (d != lastDark || key != lastKey) { lastDark = d; lastKey = key; skyHour = -1; xmas = state.christmas(); }
+        int key = state.scene() * 31 + state.breed() * 7 + (state.christmasOn() ? 1 : 0) + (state.newYearOn() ? 2 : 0) + state.catStyle() * 1000;
+        if (d != lastDark || key != lastKey) { lastDark = d; lastKey = key; skyHour = -1; xmas = state.christmas(); ny = state.newYear(); }
         cat.speedMul = state.speedMul();
         if (skyHour != Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) makeSky();
         c.drawRect(0, 0, w, h, sky);
         c.drawRect(0, h * 0.80f, w, h, floor);
         cat.tick(now, dtMs, 0, w - cat.w, floorY, state.hungry(), CatState.isNight(), dp);
         cat.smooth = smooth;
+        if (ny) fireworks.bursts(c, now, h * 0.6f);   // bursts behind the cat
         cat.draw(c, frames, now);
+        if (ny) fireworks.confetti(c, now, dtMs, h * 0.8f);   // confetti in front
         if (xmas) {
             dot.setColor(0xE6FFFFFF);
             float dt = dtMs / 1000f;
@@ -108,6 +112,7 @@ final class WallpaperRenderer {
                 c.drawCircle(sx[i], sy[i], 2 + (i % 3), dot);
             }
         }
+        if (ny) return 50;
         if (smooth != null) return Math.min(xmas ? 66 : 1000, cat.frameDelay());
         if (cat.moving()) return 66;
         return xmas ? 120 : cat.frameDelay();

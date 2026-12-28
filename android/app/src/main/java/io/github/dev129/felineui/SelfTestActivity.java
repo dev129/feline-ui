@@ -33,21 +33,21 @@ public class SelfTestActivity extends Activity {
         dir.mkdirs();
         try {
             long now = SystemClock.uptimeMillis();
-            // 1. every frame of every breed, with and without the hat
+            // 1. every frame of every breed: no hat, Santa hat, New Year party hat
             int s = 4;
-            Bitmap sheet = Bitmap.createBitmap(CatArt.W * s * CatArt.FRAMES, CatArt.H * s * CatArt.BREEDS.length * 2, Bitmap.Config.ARGB_8888);
+            Bitmap sheet = Bitmap.createBitmap(CatArt.W * s * CatArt.FRAMES, CatArt.H * s * CatArt.BREEDS.length * 3, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(sheet);
             c.drawColor(0xFF8899AA);
             int empty = 0;
             for (int br = 0; br < CatArt.BREEDS.length; br++)
-                for (int hat = 0; hat < 2; hat++) {
-                    Bitmap[] fr = CatArt.frames(br, hat == 1);
+                for (int hat = 0; hat < 3; hat++) {
+                    Bitmap[] fr = CatArt.frames(br, hat);
                     for (int f = 0; f < CatArt.FRAMES; f++) {
                         if (opaque(fr[f * 2]) < 150) empty++;
-                        c.drawBitmap(Bitmap.createScaledBitmap(fr[f * 2], CatArt.W * s, CatArt.H * s, false), f * CatArt.W * s, (br * 2 + hat) * CatArt.H * s, null);
+                        c.drawBitmap(Bitmap.createScaledBitmap(fr[f * 2], CatArt.W * s, CatArt.H * s, false), f * CatArt.W * s, (br * 3 + hat) * CatArt.H * s, null);
                     }
                 }
-            check("all " + CatArt.BREEDS.length * 2 * CatArt.FRAMES + " frames drawn (empty: " + empty + ")", empty == 0);
+            check("all " + CatArt.BREEDS.length * 3 * CatArt.FRAMES + " frames drawn (empty: " + empty + ")", empty == 0);
             save(sheet, new File(dir, "sprites.png"));
 
             // 2. cover and wallpaper at a phone size
@@ -97,11 +97,31 @@ public class SelfTestActivity extends Activity {
             // 4. Christmas dates
             Calendar cal = Calendar.getInstance();
             cal.set(2026, Calendar.DECEMBER, 24); boolean d24 = CatState.isChristmasSeason(cal);
-            cal.set(2027, Calendar.JANUARY, 1); boolean j6 = CatState.isChristmasSeason(cal);
-            cal.set(2027, Calendar.JANUARY, 2); boolean j7 = CatState.isChristmasSeason(cal);
+            cal.set(2026, Calendar.DECEMBER, 25); boolean d25 = CatState.isChristmasSeason(cal);
+            cal.set(2026, Calendar.DECEMBER, 26); boolean d26 = CatState.isChristmasSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 1); boolean j1 = CatState.isChristmasSeason(cal);
             cal.set(2026, Calendar.OCTOBER, 20); boolean oct = CatState.isChristmasSeason(cal);
             cal.set(2026, Calendar.DECEMBER, 17); boolean d17 = CatState.isChristmasSeason(cal);
-            check("Christmas only from 18 Dec to 1 Jan", d24 && j6 && !j7 && !oct && !d17);
+            check("Christmas only from 18 to 25 Dec", d24 && d25 && !d26 && !j1 && !oct && !d17);
+
+            // 4a. New Year dates, countdown and battery colours
+            cal.set(2026, Calendar.DECEMBER, 25); boolean n25 = CatState.isNewYearSeason(cal);
+            cal.set(2026, Calendar.DECEMBER, 26); boolean n26 = CatState.isNewYearSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 5); boolean n5 = CatState.isNewYearSeason(cal);
+            cal.set(2027, Calendar.JANUARY, 6); boolean n6 = CatState.isNewYearSeason(cal);
+            cal.set(2026, Calendar.JULY, 1); boolean jul = CatState.isNewYearSeason(cal);
+            check("New Year only from 26 Dec to 5 Jan", !n25 && n26 && n5 && !n6 && !jul);
+            String l26, l31, l31b, lj1;
+            cal.set(2026, Calendar.DECEMBER, 26, 10, 0, 0); l26 = CatState.newYearLine(cal);
+            cal.set(2026, Calendar.DECEMBER, 31, 21, 30, 0); l31 = CatState.newYearLine(cal);
+            cal.set(2026, Calendar.DECEMBER, 31, 23, 58, 30); l31b = CatState.newYearLine(cal);
+            cal.set(2027, Calendar.JANUARY, 1, 0, 0, 5); lj1 = CatState.newYearLine(cal);
+            log.append("     lines: ").append(l26).append(" | ").append(l31).append(" | ").append(l31b).append(" | ").append(lj1).append('\n');
+            check("New Year countdown lines", l26.startsWith("6 days to 2027") && l31.startsWith("2027 in 2h 30m") && l31b.startsWith("2027 in 1m 30s") && lj1.startsWith("Happy New Year 2027"));
+            int red = CatState.batteryColor(0), yellow = CatState.batteryColor(50), green = CatState.batteryColor(100);
+            check("battery colours: 0-20 red, 21-80 yellow, 81-100 green",
+                    CatState.batteryColor(20) == red && CatState.batteryColor(21) == yellow && CatState.batteryColor(80) == yellow
+                    && CatState.batteryColor(81) == green && red != yellow && yellow != green);
 
             // 4b. Studio: draft -> apply -> undo keeps the right breed
             CatState main = new CatState(this), dr = new CatState(this, CatState.DRAFT);
@@ -131,6 +151,42 @@ public class SelfTestActivity extends Activity {
                 check(names[k] + " drawn", opaque(cb) == cb.getWidth() * cb.getHeight());
                 save(cb, new File(dir, names[k] + ".png"));
             }
+            // 4d. New Year cover + wallpaper (pretend dates), and the bar colour actually drawn
+            boolean nyWas = st.newYearOn(); st.setNewYearOn(true); st.prefs().edit().commit();
+            Calendar[] days = {null, null, null};
+            days[0] = Calendar.getInstance(); days[0].set(2026, Calendar.DECEMBER, 31, 23, 50, 0);
+            days[1] = Calendar.getInstance(); days[1].set(2027, Calendar.JANUARY, 1, 0, 10, 0);
+            days[2] = Calendar.getInstance(); days[2].set(2026, Calendar.DECEMBER, 28, 9, 0, 0);
+            String[] nyNames = {"cover-newyear-countdown", "cover-newyear-day", "cover-newyear-28dec"};
+            int[][] nyCases = {{1, 15, 0}, {0, 50, 0}, {1, 95, 0}};
+            for (int k = 0; k < days.length; k++) {
+                CatState.fakeToday = days[k];
+                st.setCatStyle(nyCases[k][0]); st.prefs().edit().commit();
+                check("New Year on for " + nyNames[k], st.newYear() && st.hat() == CatState.HAT_PARTY);
+                Bitmap cb = Bitmap.createBitmap(1080 / 2, 2340 / 2, Bitmap.Config.ARGB_8888);
+                CoverRenderer r3 = new CoverRenderer(this);
+                r3.resize(cb.getWidth(), cb.getHeight(), now);
+                r3.fakeBattery(nyCases[k][1], nyCases[k][2] == 1);
+                for (int f = 0; f < 6; f++) r3.draw(new Canvas(cb), now + 1200 + f * 300, 50);
+                int want = CatState.batteryColor(nyCases[k][1]);
+                check(nyNames[k] + " drawn, bar " + nyCases[k][1] + "% in its colour (" + count(cb, want) + " px)", opaque(cb) == cb.getWidth() * cb.getHeight() && count(cb, want) > 200);
+                save(cb, new File(dir, nyNames[k] + ".png"));
+            }
+            CatState.fakeToday = days[1];
+            Bitmap nyWall = Bitmap.createBitmap(w / 2, h / 2, Bitmap.Config.ARGB_8888);
+            WallpaperRenderer wr2 = new WallpaperRenderer(this);
+            wr2.resize(nyWall.getWidth(), nyWall.getHeight(), now);
+            for (int f = 0; f < 6; f++) wr2.draw(new Canvas(nyWall), now + 1200 + f * 300, 50);
+            check("New Year wallpaper drawn", opaque(nyWall) == nyWall.getWidth() * nyWall.getHeight() && wr2.animated());
+            save(nyWall, new File(dir, "wallpaper-newyear.png"));
+            Calendar off = Calendar.getInstance(); off.set(2027, Calendar.FEBRUARY, 10, 12, 0, 0);
+            CatState.fakeToday = off;
+            check("no hat after the New Year season", st.hat() == CatState.HAT_NONE);
+            st.setNewYearOn(false); st.prefs().edit().commit();
+            CatState.fakeToday = days[1];
+            check("New Year switch off = no party hat", st.hat() == CatState.HAT_NONE);
+            CatState.fakeToday = null;
+            st.setNewYearOn(nyWas);
             st.setCatStyle(style); st.prefs().edit().commit();
             int[] poses = {CatActor.SIT, CatActor.MEOW, CatActor.ASK, CatActor.EAT, CatActor.WALK, CatActor.RUN, CatActor.SLEEP, CatActor.FALL};
             int sc = 5, cw = CatArt.W * sc, ch = CatArt.H * sc, emptySmooth = 0;
@@ -138,7 +194,7 @@ public class SelfTestActivity extends Activity {
             Canvas sc2 = new Canvas(smoothSheet);
             sc2.drawColor(0xFF8899AA);
             for (int br = 0; br < CatArt.BREEDS.length; br++) {
-                SmoothCat sm = new SmoothCat(br, br % 2 == 0, false);
+                SmoothCat sm = new SmoothCat(br, br % 3, false);   // no hat, Santa hat, party hat
                 for (int i = 0; i < poses.length; i++) {
                     Bitmap one = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
                     CatActor ac = new CatActor(sc, now);
@@ -171,6 +227,14 @@ public class SelfTestActivity extends Activity {
         b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
         int n = 0;
         for (int p : px) if ((p >>> 24) != 0) n++;
+        return n;
+    }
+
+    private static int count(Bitmap b, int argb) {
+        int[] px = new int[b.getWidth() * b.getHeight()];
+        b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+        int n = 0;
+        for (int p : px) if (p == argb) n++;
         return n;
     }
 

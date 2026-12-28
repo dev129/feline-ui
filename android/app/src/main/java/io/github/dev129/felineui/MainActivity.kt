@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity() {
         state.bored() -> "Play with me? I love the laser dot! 🔴"
         CatState.isNight() -> "Zzz… it's late and I'm cosy. Tap me to wake me 💤"
         state.christmas() -> "Meowy Christmas! Tap me for a purr 🎄"
+        state.newYear() -> CatState.newYearLine(CatState.today()) + " Tap me for a purr"
         else -> "Hi! I'm so happy you're here. Tap me 🐾"
     }
 
@@ -219,7 +220,8 @@ class MainActivity : ComponentActivity() {
                                     LinearWavyProgressIndicator(
                                         progress = { pct / 100f },
                                         modifier = Modifier.padding(top = 6.dp).width(220.dp),
-                                        color = if (pct <= 15) Color(0xFFE5484D) else cs.primary,
+                                        color = Color(CatState.batteryColor(pct)),   // 0-20 red, 21-80 yellow, 81-100 green
+                                        trackColor = Color(CatState.batteryColor(pct)).copy(alpha = 0.22f),
                                     )
                                 }
                             }

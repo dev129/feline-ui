@@ -15,7 +15,7 @@ final class CatState {
     static final String MAIN = "feline", DRAFT = "feline_draft", UNDO = "feline_undo";
 
     /** The look settings Feline Studio edits (not the cat's needs or scores). */
-    static final String[] LOOK_KEYS = {"breed", "size", "sounds", "haptics", "christmas", "look", "scene", "accent", "voice", "speed", "roam", "catstyle"};
+    static final String[] LOOK_KEYS = {"breed", "size", "sounds", "haptics", "christmas", "newyear", "look", "scene", "accent", "voice", "speed", "roam", "catstyle"};
 
     CatState(Context c) { this(c, MAIN); }
 
@@ -97,13 +97,54 @@ final class CatState {
     boolean christmasOn() { return p.getBoolean("christmas", true); }
     void setChristmasOn(boolean b) { p.edit().putBoolean("christmas", b).apply(); }
 
-    /** Santa hat and snow: 18 Dec to 1 Jan (same dates as Feline UI on Windows), unless turned off. */
-    boolean christmas() { return christmasOn() && isChristmasSeason(Calendar.getInstance()); }
+    boolean newYearOn() { return p.getBoolean("newyear", true); }
+    void setNewYearOn(boolean b) { p.edit().putBoolean("newyear", b).apply(); }
+
+    /** CI self test only: pretend today is this day (null = the real clock). */
+    static Calendar fakeToday;
+    static Calendar today() { return fakeToday != null ? (Calendar) fakeToday.clone() : Calendar.getInstance(); }
+
+    /** Santa hat and snow: 18 to 25 Dec (same dates as Feline UI on Windows), unless turned off. */
+    boolean christmas() { return christmasOn() && isChristmasSeason(today()); }
+
+    /** Party hat, fireworks and confetti: 26 Dec to 5 Jan (same as Windows), unless turned off. */
+    boolean newYear() { return newYearOn() && isNewYearSeason(today()); }
 
     static boolean isChristmasSeason(Calendar c) {
         int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
-        return (m == Calendar.DECEMBER && d >= 18) || (m == Calendar.JANUARY && d <= 1);
+        return m == Calendar.DECEMBER && d >= 18 && d <= 25;
     }
+
+    static boolean isNewYearSeason(Calendar c) {
+        int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
+        return (m == Calendar.DECEMBER && d >= 26) || (m == Calendar.JANUARY && d <= 5);
+    }
+
+    static final int HAT_NONE = 0, HAT_SANTA = 1, HAT_PARTY = 2;
+
+    /** Which hat the cat wears today. */
+    int hat() { return christmas() ? HAT_SANTA : newYear() ? HAT_PARTY : HAT_NONE; }
+
+    /** True when the season animates the scene (snow or fireworks). */
+    boolean festive() { return hat() != HAT_NONE; }
+
+    /** The year that starts on the coming (or just passed) 1 January. */
+    static int newYearNumber(Calendar c) { return c.get(Calendar.MONTH) == Calendar.DECEMBER ? c.get(Calendar.YEAR) + 1 : c.get(Calendar.YEAR); }
+
+    /** Cover line in the New Year season: days left, then a live countdown on 31 Dec, then the greeting. */
+    static String newYearLine(Calendar c) {
+        int y = newYearNumber(c);
+        if (c.get(Calendar.MONTH) == Calendar.JANUARY) return "Happy New Year " + y + " 🎆";
+        int d = c.get(Calendar.DAY_OF_MONTH);
+        if (d < 31) { int left = 31 - d + 1; return left + " days to " + y + " 🎉"; }
+        int secs = (23 - c.get(Calendar.HOUR_OF_DAY)) * 3600 + (59 - c.get(Calendar.MINUTE)) * 60 + (60 - c.get(Calendar.SECOND));
+        if (secs >= 3600) return y + " in " + secs / 3600 + "h " + (secs % 3600) / 60 + "m 🎉";
+        if (secs >= 60) return y + " in " + secs / 60 + "m " + secs % 60 + "s 🎉";
+        return y + " in " + secs + "… 🎆";
+    }
+
+    /** Battery bar colour: 0-20 red, 21-80 yellow, 81-100 green. */
+    static int batteryColor(int pct) { return pct <= 20 ? 0xFFFF5A5F : pct <= 80 ? 0xFFFFC83D : 0xFF4CD37A; }
 
     boolean hungry() { return System.currentTimeMillis() - p.getLong("lastFed", 0) > HUNGRY_AFTER_MS; }
     boolean bored() { return System.currentTimeMillis() - p.getLong("lastPlayed", 0) > BORED_AFTER_MS; }

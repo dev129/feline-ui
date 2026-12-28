@@ -24,7 +24,7 @@ final class CatStageView extends View {
 
     void reload(boolean darkUi) {
         dark = darkUi;
-        frames = CatArt.frames(state.breed(), state.christmas(), dark);
+        frames = CatArt.frames(state.breed(), state.hat(), dark);
         smooth = SmoothCat.pick(state, dark);
         if (getWidth() > 0) make();
         invalidate();
