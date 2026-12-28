@@ -9,7 +9,7 @@ import android.graphics.Paint;
  */
 final class Fireworks {
     private static final int[] COLS = {0xFFFFD447, 0xFFFF6B9E, 0xFF7BE0A0, 0xFF6FB7E8, 0xFFB28DFF, 0xFFFF8C42};
-    private static final int SLOTS = 3, SPARKS = 18, CONFETTI = 36;
+    private static final int SLOTS = 3, SPARKS = 24, CONFETTI = 36;
     private static final long PERIOD = 2600;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float[] cx = new float[CONFETTI], cy = new float[CONFETTI], cv = new float[CONFETTI], cs = new float[CONFETTI];
@@ -46,13 +46,17 @@ final class Fireworks {
                 c.drawCircle(bx, y + 6 * u, 1.4f * u, p);
             } else {           // burst: sparks fly out, fall a little and fade
                 float k = (ph - 0.3f) / 0.7f;
-                float rad = (1 - (1 - k) * (1 - k)) * Math.min(w, skyH) * 0.16f;
-                int a = (int) (255 * (1 - k));
-                p.setColor((a << 24) | (col & 0x00FFFFFF));
+                float rad = (1 - (1 - k) * (1 - k)) * Math.min(w, skyH) * 0.26f;
+                int a = (int) (255 * (1 - k * k));
+                int a2 = a / 3;
                 for (int i = 0; i < SPARKS; i++) {
                     double ang = i * Math.PI * 2 / SPARKS + seed;
-                    float x = bx + (float) Math.cos(ang) * rad, y = by + (float) Math.sin(ang) * rad + k * k * 30 * u;
-                    c.drawCircle(x, y, (2.4f - k * 1.2f) * u, p);
+                    float dx = (float) Math.cos(ang), dy = (float) Math.sin(ang), drop = k * k * 30 * u;
+                    float x = bx + dx * rad, y = by + dy * rad + drop;
+                    p.setColor((a2 << 24) | (col & 0x00FFFFFF));   // short fading trail
+                    c.drawCircle(bx + dx * rad * 0.82f, by + dy * rad * 0.82f + drop * 0.8f, (2.2f - k) * u, p);
+                    p.setColor((a << 24) | (col & 0x00FFFFFF));
+                    c.drawCircle(x, y, (3.2f - k * 1.6f) * u, p);
                 }
                 if (k < 0.15f) { p.setColor(0xCCFFFFFF); c.drawCircle(bx, by, 5 * u * (1 - k / 0.15f), p); }
             }
